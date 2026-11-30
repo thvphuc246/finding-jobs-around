@@ -121,6 +121,7 @@ export default function JobsMap({ locations }: { locations: Location[] }) {
       <MapView
         ref={mapRef}
         mapStyle={MAP_STYLE}
+        attributionControl={false}
         initialViewState={initialViewState}
         interactiveLayerIds={['clusters', 'points']}
         onClick={handleClick}
