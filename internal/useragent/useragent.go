@@ -1,11 +1,13 @@
 package useragent
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"io"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 
 	"github.com/temoto/robotstxt"
@@ -70,9 +72,24 @@ func (f *Fetcher) RobotsAllowed(ctx context.Context, site *url.URL) (bool, error
 	if err != nil {
 		return false, fmt.Errorf("fetch robots.txt: %w", err)
 	}
-	robots, err := robotstxt.FromStatusAndBytes(status, body)
+	robots, err := robotstxt.FromStatusAndBytes(status, groupedRules(body))
 	if err != nil {
 		return false, fmt.Errorf("parse robots.txt: %w", err)
 	}
 	return robots.FindGroup(Agent).Test(site.RequestURI()), nil
+}
+
+func groupedRules(body []byte) []byte {
+	var kept [][]byte
+	inGroup := false
+	for _, line := range bytes.Split(body, []byte("\n")) {
+		field := strings.ToLower(strings.TrimSpace(string(line)))
+		if strings.HasPrefix(field, "user-agent") {
+			inGroup = true
+		}
+		if inGroup && !strings.HasPrefix(field, "crawl-delay") {
+			kept = append(kept, line)
+		}
+	}
+	return bytes.Join(kept, []byte("\n"))
 }
