@@ -16,59 +16,89 @@ export default function LocationPopup({ location, onClose, onFlyTo, isOnMap }: P
       latitude={location.lat}
       onClose={onClose}
       closeOnClick={false}
-      maxWidth="320px"
+      className="location-popup"
+      maxWidth="360px"
     >
       <div className="popup">
-        <h2>{location.companyName}</h2>
-        <p className="address">
-          {location.street}, {location.postalCode} {location.city}
-        </p>
-        <p>{location.kind === 'head_office' ? 'Head office' : 'Branch'}</p>
-        {location.approximate ? <p>Approximate location</p> : null}
-        {location.careersUrl ? (
-          <p>
-            <a href={location.careersUrl} target="_blank" rel="noopener noreferrer">
-              Careers page
-            </a>
+        <header className="popup-header">
+          <div className="popup-meta">
+            <span className="popup-kind">
+              {location.kind === 'head_office' ? 'Head office' : 'Branch'}
+            </span>
+            <span className={`status-pill status-${location.status}`}>
+              <span className="status-pill-dot" />
+              {STATUS[location.status].label}
+            </span>
+          </div>
+          <h2>{location.companyName}</h2>
+          <p className="popup-address">
+            {location.street}, {location.postalCode} {location.city}
+            {location.approximate ? ' · Approximate location' : ''}
           </p>
-        ) : (
-          <p>No careers page known</p>
-        )}
-        <p className={`status status-${location.status}`}>{STATUS[location.status].label}</p>
-        {location.jobs.length === 0 ? (
-          <p>No open jobs</p>
-        ) : (
-          <ul className="jobs">
-            {location.jobs.map((job) => (
-              <li key={job.id}>
-                <a href={job.url} target="_blank" rel="noopener noreferrer">
-                  {job.title}
-                </a>
-                {job.isNew ? <span className="badge">New</span> : null}
-                {job.openApplication ? <span className="tag">Open application</span> : null}
-                {job.otherPlaces.length > 0 ? (
-                  <p className="places">
-                    Also in:{' '}
-                    {job.otherPlaces.map((place, index) => {
-                      const locationId = place.locationId
-                      return (
-                        <span key={place.city}>
-                          {index > 0 ? ', ' : ''}
-                          {locationId !== null && isOnMap(locationId) ? (
-                            <button type="button" onClick={() => onFlyTo(locationId)}>
-                              {place.city}
-                            </button>
-                          ) : (
-                            place.city
-                          )}
+        </header>
+        <section className="popup-jobs">
+          <div className="popup-section-heading">
+            <span>Open jobs</span>
+            <span className="popup-count">{location.jobs.length}</span>
+          </div>
+          {location.jobs.length === 0 ? (
+            <p className="popup-empty">No open jobs right now.</p>
+          ) : (
+            <ul className="jobs">
+              {location.jobs.map((job) => (
+                <li key={job.id} className={job.openApplication ? 'job job-open' : 'job'}>
+                  <a className="job-link" href={job.url} target="_blank" rel="noopener noreferrer">
+                    <span className="job-copy">
+                      <span className="job-title">{job.title}</span>
+                      {job.isNew || job.openApplication ? (
+                        <span className="tags">
+                          {job.isNew ? <span className="tag tag-new">New</span> : null}
+                          {job.openApplication ? (
+                            <span className="tag tag-open">Open application</span>
+                          ) : null}
                         </span>
-                      )
-                    })}
-                  </p>
-                ) : null}
-              </li>
-            ))}
-          </ul>
+                      ) : null}
+                    </span>
+                    <span className="job-arrow" aria-hidden="true">
+                      ↗
+                    </span>
+                  </a>
+                  {job.otherPlaces.length > 0 ? (
+                    <p className="places">
+                      Also in:{' '}
+                      {job.otherPlaces.map((place, index) => {
+                        const locationId = place.locationId
+                        return (
+                          <span key={place.city}>
+                            {index > 0 ? ', ' : ''}
+                            {locationId !== null && isOnMap(locationId) ? (
+                              <button type="button" onClick={() => onFlyTo(locationId)}>
+                                {place.city}
+                              </button>
+                            ) : (
+                              place.city
+                            )}
+                          </span>
+                        )
+                      })}
+                    </p>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        {location.careersUrl ? (
+          <a
+            className="popup-careers"
+            href={location.careersUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Visit careers page <span aria-hidden="true">↗</span>
+          </a>
+        ) : (
+          <p className="popup-careers popup-careers-none">No careers page known</p>
         )}
       </div>
     </Popup>
