@@ -23,8 +23,8 @@ export default class ErrorBoundary extends Component<Props, State> {
     if (this.state.failed) {
       return (
         <div className="status" role="alert">
-          <p>The map failed to load</p>
-          <button type="button" onClick={() => window.location.reload()}>
+          <p className="status-error">The map failed to load.</p>
+          <button type="button" className="button-primary" onClick={() => window.location.reload()}>
             Reload
           </button>
         </div>

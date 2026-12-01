@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { fetchLocations } from './api'
 import ErrorBoundary from './ErrorBoundary'
 import JobsMap from './JobsMap'
 import type { Location } from './types'
+import WelcomeGuide from './WelcomeGuide'
 
 type State = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; locations: Location[] }
 
@@ -31,24 +32,43 @@ export default function App() {
     return () => controllerRef.current?.abort()
   }, [load])
 
+  let content: ReactNode
   if (state.kind === 'loading') {
-    return <p className="status">Loading locations…</p>
-  }
-
-  if (state.kind === 'error') {
-    return (
+    content = (
+      <div className="status" role="status">
+        <div className="spinner" />
+        <p>Loading map and locations…</p>
+      </div>
+    )
+  } else if (state.kind === 'error') {
+    content = (
       <div className="status" role="alert">
-        <p>The locations could not be loaded.</p>
-        <button type="button" onClick={load}>
+        <p className="status-error">The locations could not be loaded.</p>
+        <button type="button" className="button-primary" onClick={load}>
           Retry
         </button>
       </div>
     )
+  } else {
+    content = (
+      <ErrorBoundary>
+        <JobsMap locations={state.locations} />
+      </ErrorBoundary>
+    )
   }
 
   return (
-    <ErrorBoundary>
-      <JobsMap locations={state.locations} />
-    </ErrorBoundary>
+    <>
+      <header className="app-header">
+        <h1 className="brand">
+          <span className="brand-dot" aria-hidden="true" />
+          Finding jobs around
+        </h1>
+      </header>
+      <main className="app-main">
+        {content}
+        <WelcomeGuide />
+      </main>
+    </>
   )
 }

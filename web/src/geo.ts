@@ -7,10 +7,10 @@ export type StatusStyle = {
 }
 
 export const STATUS: Record<HiringStatus, StatusStyle> = {
-  hiring: { label: 'Hiring', color: '#15803d' },
-  open_application_only: { label: 'Open application only', color: '#b45309' },
-  no_openings: { label: 'No openings', color: '#6b7280' },
-  unknown: { label: 'Unknown', color: '#ffffff', stroke: '#6b7280' },
+  hiring: { label: 'Hiring', color: '#137d41' },
+  open_application_only: { label: 'Open application only', color: '#934f00' },
+  no_openings: { label: 'No openings', color: '#62748e' },
+  unknown: { label: 'Unknown', color: '#ffffff', stroke: '#62748e' },
 }
 
 export type PointProperties = {

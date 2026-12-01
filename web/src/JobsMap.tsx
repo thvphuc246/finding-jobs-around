@@ -130,8 +130,8 @@ export default function JobsMap({ locations }: { locations: Location[] }) {
         onMoveEnd={handleMoveEnd}
         style={{ width: '100%', height: '100%' }}
       >
-        <NavigationControl position="bottom-right" />
-        <GeolocateControl position="bottom-right" positionOptions={{ enableHighAccuracy: true }} />
+        <NavigationControl position="top-right" />
+        <GeolocateControl position="top-right" positionOptions={{ enableHighAccuracy: true }} />
         <AttributionControl customAttribution="Geocoding: Digitransit" />
         <Source
           id="locations"
@@ -146,7 +146,7 @@ export default function JobsMap({ locations }: { locations: Location[] }) {
             type="circle"
             filter={clusterFilter}
             paint={{
-              'circle-color': '#0f172a',
+              'circle-color': '#0f172b',
               'circle-radius': ['step', ['get', 'point_count'], 16, 10, 20, 50, 26],
               'circle-stroke-color': '#ffffff',
               'circle-stroke-width': 2,
@@ -179,14 +179,14 @@ export default function JobsMap({ locations }: { locations: Location[] }) {
                 STATUS.no_openings.color,
                 'unknown',
                 STATUS.unknown.color,
-                '#6b7280',
+                '#62748e',
               ],
               'circle-radius': 8,
               'circle-stroke-color': [
                 'match',
                 ['get', 'status'],
                 'unknown',
-                STATUS.unknown.stroke ?? '#6b7280',
+                STATUS.unknown.stroke ?? '#62748e',
                 '#ffffff',
               ],
               'circle-stroke-width': 2,
@@ -205,7 +205,7 @@ export default function JobsMap({ locations }: { locations: Location[] }) {
               'text-offset': [0, 1.2],
             }}
             paint={{
-              'text-color': '#111827',
+              'text-color': '#020618',
               'text-halo-color': '#ffffff',
               'text-halo-width': 1.5,
             }}
