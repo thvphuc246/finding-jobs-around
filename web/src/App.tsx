@@ -2,6 +2,8 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { fetchLocations } from './api'
 import ErrorBoundary from './ErrorBoundary'
 import JobsMap from './JobsMap'
+import StorageConsent from './StorageConsent'
+import { type Consent, clearConsent, readConsent, saveConsent } from './storage'
 import type { Location } from './types'
 import WelcomeGuide from './WelcomeGuide'
 
@@ -9,6 +11,7 @@ type State = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; location
 
 export default function App() {
   const [state, setState] = useState<State>({ kind: 'loading' })
+  const [consent, setConsent] = useState(readConsent)
   const controllerRef = useRef<AbortController | null>(null)
 
   const load = useCallback(() => {
@@ -31,6 +34,16 @@ export default function App() {
     load()
     return () => controllerRef.current?.abort()
   }, [load])
+
+  const choose = (choice: Consent) => {
+    saveConsent(choice)
+    setConsent(choice)
+  }
+
+  const changeStorageChoice = () => {
+    clearConsent()
+    setConsent(null)
+  }
 
   let content: ReactNode
   if (state.kind === 'loading') {
@@ -67,7 +80,8 @@ export default function App() {
       </header>
       <main className="app-main">
         {content}
-        <WelcomeGuide />
+        {consent === null ? <StorageConsent onChoose={choose} /> : null}
+        <WelcomeGuide onChangeStorageChoice={changeStorageChoice} />
       </main>
     </>
   )

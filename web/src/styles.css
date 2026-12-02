@@ -118,7 +118,8 @@ body {
   }
 }
 
-.button-primary {
+.button-primary,
+.button-secondary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -136,6 +137,16 @@ body {
 
 .button-primary:hover {
   opacity: 0.9;
+}
+
+.button-secondary {
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.button-secondary:hover {
+  background: var(--accent);
 }
 
 .controls {
@@ -217,6 +228,35 @@ body {
   color: var(--primary);
 }
 
+.consent {
+  position: absolute;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  z-index: 2;
+  width: min(560px, calc(100% - 40px));
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+  font-size: 14px;
+  color: var(--foreground);
+}
+
+.consent p {
+  margin: 0;
+}
+
+.consent-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
 .guide {
   width: min(448px, calc(100% - 40px));
   padding: 0;
@@ -262,6 +302,15 @@ body {
 @media (width < 640px) {
   .guide-body {
     padding: 28px;
+  }
+
+  .consent {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .consent-actions > * {
+    flex: 1;
   }
 }
 
@@ -323,6 +372,22 @@ body {
 .guide .button-primary {
   width: 100%;
   margin-top: 24px;
+}
+
+.guide-privacy {
+  margin: 16px 0 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+
+.guide-privacy button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--primary);
+  text-decoration: underline;
 }
 
 .location-popup .maplibregl-popup-content {

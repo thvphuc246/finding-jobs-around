@@ -14,6 +14,7 @@ import MapView, {
 import Controls from './Controls'
 import { boundsOf, STATUS, toFeatureCollection } from './geo'
 import LocationPopup from './LocationPopup'
+import { readItem } from './storage'
 import type { Location } from './types'
 import { loadView, saveView } from './view'
 
@@ -45,7 +46,7 @@ export default function JobsMap({ locations }: { locations: Location[] }) {
   )
 
   const initialViewState = useMemo(() => {
-    const saved = loadView(localStorage.getItem('map-view'))
+    const saved = loadView(readItem('map-view'))
     if (saved) {
       return saved
     }
