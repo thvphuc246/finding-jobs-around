@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { readItem, writeItem } from './storage'
 
 function XIcon() {
   return (
@@ -100,8 +101,12 @@ function PointerIcon() {
   )
 }
 
-export default function WelcomeGuide() {
-  const [open, setOpen] = useState(() => localStorage.getItem('welcome-dismissed') !== 'true')
+export default function WelcomeGuide({
+  onChangeStorageChoice,
+}: {
+  onChangeStorageChoice: () => void
+}) {
+  const [open, setOpen] = useState(() => readItem('welcome-dismissed') !== 'true')
   const dialogRef = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
@@ -118,8 +123,13 @@ export default function WelcomeGuide() {
   }, [open])
 
   const dismiss = () => {
-    localStorage.setItem('welcome-dismissed', 'true')
+    writeItem('welcome-dismissed', 'true')
     setOpen(false)
+  }
+
+  const changeStorageChoice = () => {
+    onChangeStorageChoice()
+    dismiss()
   }
 
   return (
@@ -149,6 +159,12 @@ export default function WelcomeGuide() {
             Start exploring
             <ArrowRightIcon />
           </button>
+          <p className="guide-privacy">
+            No cookies or tracking.{' '}
+            <button type="button" onClick={changeStorageChoice}>
+              Change storage choice
+            </button>
+          </p>
         </div>
       </dialog>
       <button type="button" className="guide-open" onClick={() => setOpen(true)}>

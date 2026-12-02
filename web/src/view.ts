@@ -1,3 +1,5 @@
+import { writeItem } from './storage'
+
 export type MapView = {
   longitude: number
   latitude: number
@@ -40,7 +42,7 @@ export function loadView(raw: string | null): MapView | null {
 }
 
 export function saveView(view: MapView): void {
-  localStorage.setItem(storageKey, JSON.stringify(view))
+  writeItem(storageKey, JSON.stringify(view))
 }
 
 function isFiniteNumber(value: unknown): value is number {
