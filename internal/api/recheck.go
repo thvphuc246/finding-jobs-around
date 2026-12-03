@@ -47,6 +47,9 @@ func recheck(db *store.Store, feeds *teamtailor.Client, now func() time.Time) ht
 		feedURL, found, err := teamtailor.Discover(r.Context(), feeds, careersURL)
 		if err != nil {
 			slog.Warn("feed discovery failed", "company_id", id, "careers_url", careersURL, "error", err)
+			if markErr := db.MarkCareersUnreachable(r.Context(), id, at); markErr != nil {
+				slog.Error("mark careers unreachable", "company_id", id, "error", markErr)
+			}
 			writeJSON(w, http.StatusBadGateway, map[string]string{"error": "careers page could not be read"})
 			return
 		}

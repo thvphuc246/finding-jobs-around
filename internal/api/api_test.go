@@ -20,8 +20,8 @@ import (
 var fixedNow = time.Date(2026, 11, 27, 12, 0, 0, 0, time.UTC)
 
 func TestHandlerLocations(t *testing.T) {
-	db, _ := testDatabase(t)
-	seed(t, db, fixedNow)
+	db, conn := testDatabase(t)
+	seed(t, db, conn, fixedNow)
 
 	recorder := get(t, Handler(db, localFeeds(), func() time.Time { return fixedNow }))
 
@@ -39,8 +39,8 @@ func TestHandlerLocations(t *testing.T) {
 	if err := json.Unmarshal(recorder.Body.Bytes(), &response); err != nil {
 		t.Fatalf("decode response: %v", err)
 	}
-	if len(response.Locations) != 3 {
-		t.Fatalf("locations = %d, want 3", len(response.Locations))
+	if len(response.Locations) != 5 {
+		t.Fatalf("locations = %d, want 5", len(response.Locations))
 	}
 
 	byID := make(map[int64]Location, len(response.Locations))
@@ -63,6 +63,9 @@ func TestHandlerLocations(t *testing.T) {
 	}
 	if helsinki.CompanyName != "Alpha Oy" || helsinki.Kind != members.KindHeadOffice {
 		t.Errorf("Helsinki company = %q, kind = %q", helsinki.CompanyName, helsinki.Kind)
+	}
+	if !helsinki.HasFeed {
+		t.Error("Helsinki hasFeed is false, want true")
 	}
 
 	wantTitles := []string{"New job", "Boundary job", "Old job", "Open application"}
@@ -120,6 +123,9 @@ func TestHandlerLocations(t *testing.T) {
 	if espoo.Status != StatusUnknown {
 		t.Errorf("Espoo status = %q, want %q", espoo.Status, StatusUnknown)
 	}
+	if espoo.HasFeed {
+		t.Error("Espoo hasFeed is true, want false")
+	}
 	if espoo.CareersURL != nil {
 		t.Errorf("Espoo careers URL = %v, want null", espoo.CareersURL)
 	}
@@ -128,6 +134,22 @@ func TestHandlerLocations(t *testing.T) {
 	}
 	if len(espoo.Jobs) != 0 {
 		t.Errorf("Espoo jobs = %v, want none", espoo.Jobs)
+	}
+
+	delta := byID[40]
+	if delta.Status != StatusNoOpenings {
+		t.Errorf("Delta status = %q, want %q", delta.Status, StatusNoOpenings)
+	}
+	if delta.HasFeed {
+		t.Error("Delta hasFeed is true, want false")
+	}
+
+	epsilon := byID[50]
+	if epsilon.Status != StatusUnknown {
+		t.Errorf("Epsilon status = %q, want %q", epsilon.Status, StatusUnknown)
+	}
+	if epsilon.HasFeed {
+		t.Error("Epsilon hasFeed is true, want false")
 	}
 }
 
@@ -192,15 +214,19 @@ func testDatabase(t *testing.T) (*store.Store, *pgx.Conn) {
 	return db, conn
 }
 
-func seed(t *testing.T, db *store.Store, now time.Time) {
+func seed(t *testing.T, db *store.Store, conn *pgx.Conn, now time.Time) {
 	t.Helper()
 	ctx := context.Background()
 
 	alphaWebsite := "https://alpha.example"
 	betaWebsite := "https://beta.example"
 	gammaWebsite := "https://gamma.example"
+	deltaWebsite := "https://delta.example"
+	epsilonWebsite := "https://epsilon.example"
 	alphaCareers := "https://alpha.example/careers"
 	alphaFeed := "https://alpha.example/jobs.rss"
+	deltaCareers := "https://delta.example/careers"
+	epsilonCareers := "https://epsilon.example/careers"
 
 	companies := []members.Company{
 		{
@@ -229,12 +255,28 @@ func seed(t *testing.T, db *store.Store, now time.Time) {
 				{ID: 30, Kind: members.KindHeadOffice, Street: "Gamma Street 1", PostalCode: "01300", City: "Vantaa"},
 			},
 		},
+		{
+			ID:         4,
+			Name:       "Delta Oy",
+			WebsiteURL: &deltaWebsite,
+			Locations: []members.Location{
+				{ID: 40, Kind: members.KindHeadOffice, Street: "Delta Street 1", PostalCode: "40100", City: "Jyväskylä"},
+			},
+		},
+		{
+			ID:         5,
+			Name:       "Epsilon Oy",
+			WebsiteURL: &epsilonWebsite,
+			Locations: []members.Location{
+				{ID: 50, Kind: members.KindHeadOffice, Street: "Epsilon Street 1", PostalCode: "90100", City: "Oulu"},
+			},
+		},
 	}
 
 	if _, err := db.SaveMembers(ctx, companies, now); err != nil {
 		t.Fatalf("save members: %v", err)
 	}
-	if _, err := db.SaveMembers(ctx, companies[:2], now); err != nil {
+	if _, err := db.SaveMembers(ctx, []members.Company{companies[0], companies[1], companies[3], companies[4]}, now); err != nil {
 		t.Fatalf("deactivate Gamma: %v", err)
 	}
 
@@ -243,6 +285,8 @@ func seed(t *testing.T, db *store.Store, now time.Time) {
 		11: {Lat: 61.50, Lon: 23.76},
 		20: {Lat: 60.20, Lon: 24.66},
 		30: {Lat: 60.29, Lon: 25.04},
+		40: {Lat: 62.24, Lon: 25.75},
+		50: {Lat: 65.01, Lon: 25.47},
 	}
 	for id, point := range points {
 		if err := db.SaveGeocode(ctx, id, &point, false, "key"); err != nil {
@@ -255,6 +299,15 @@ func seed(t *testing.T, db *store.Store, now time.Time) {
 	}
 	if err := db.SaveFeedDiscovery(ctx, 1, &alphaFeed, nil, alphaCareers, now); err != nil {
 		t.Fatalf("save feed discovery: %v", err)
+	}
+	if err := db.SaveDetectedCareers(ctx, 4, &deltaCareers, deltaWebsite); err != nil {
+		t.Fatalf("save Delta careers: %v", err)
+	}
+	if err := db.SaveDetectedCareers(ctx, 5, &epsilonCareers, epsilonWebsite); err != nil {
+		t.Fatalf("save Epsilon careers: %v", err)
+	}
+	if _, err := conn.Exec(ctx, "UPDATE companies SET careers_unreachable_at = $2 WHERE id = $1", 5, now); err != nil {
+		t.Fatalf("mark Epsilon careers unreachable: %v", err)
 	}
 
 	oldJob := teamtailor.Job{

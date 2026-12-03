@@ -47,6 +47,7 @@ type Location struct {
 	Lon         float64 `json:"lon"`
 	Approximate bool    `json:"approximate"`
 	CareersURL  *string `json:"careersUrl"`
+	HasFeed     bool    `json:"hasFeed"`
 	Status      string  `json:"status"`
 	Jobs        []Job   `json:"jobs"`
 }
@@ -55,19 +56,22 @@ type Response struct {
 	Locations []Location `json:"locations"`
 }
 
-func Status(hasFeed bool, jobs []Job) string {
-	if !hasFeed {
-		return StatusUnknown
+func Status(careersReadable, hasFeed bool, jobs []Job) string {
+	if hasFeed {
+		if len(jobs) == 0 {
+			return StatusNoOpenings
+		}
+		for _, job := range jobs {
+			if !job.OpenApplication {
+				return StatusHiring
+			}
+		}
+		return StatusOpenApplicationOnly
 	}
-	if len(jobs) == 0 {
+	if careersReadable {
 		return StatusNoOpenings
 	}
-	for _, job := range jobs {
-		if !job.OpenApplication {
-			return StatusHiring
-		}
-	}
-	return StatusOpenApplicationOnly
+	return StatusUnknown
 }
 
 func Handler(db *store.Store, feeds *teamtailor.Client, now func() time.Time) http.Handler {
@@ -139,6 +143,7 @@ func build(data store.MapData, now time.Time) []Location {
 		if jobs == nil {
 			jobs = []Job{}
 		}
+		careersReadable := location.CareersURL != nil && !location.CareersUnreachable
 		locations = append(locations, Location{
 			ID:          location.ID,
 			CompanyID:   location.CompanyID,
@@ -151,7 +156,8 @@ func build(data store.MapData, now time.Time) []Location {
 			Lon:         location.Lon,
 			Approximate: location.Approximate,
 			CareersURL:  location.CareersURL,
-			Status:      Status(location.HasFeed, jobs),
+			HasFeed:     location.HasFeed,
+			Status:      Status(careersReadable, location.HasFeed, jobs),
 			Jobs:        jobs,
 		})
 	}

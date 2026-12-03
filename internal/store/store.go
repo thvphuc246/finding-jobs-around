@@ -275,7 +275,7 @@ SELECT id, careers_url
 FROM companies
 WHERE inactive_at IS NULL
   AND careers_url IS NOT NULL
-  AND (teamtailor_checked_careers_url IS DISTINCT FROM careers_url OR ($1 AND teamtailor_feed_url IS NULL AND recruitee_feed_url IS NULL))
+  AND (teamtailor_checked_careers_url IS DISTINCT FROM careers_url OR careers_unreachable_at IS NOT NULL OR ($1 AND teamtailor_feed_url IS NULL AND recruitee_feed_url IS NULL))
 ORDER BY id`, recheck)
 	if err != nil {
 		return nil, fmt.Errorf("list pending feed discovery: %w", err)
@@ -299,13 +299,26 @@ ORDER BY id`, recheck)
 func (s *Store) SaveFeedDiscovery(ctx context.Context, id int64, teamtailorFeed, recruiteeFeed *string, careersURL string, checkedAt time.Time) error {
 	result, err := s.pool.Exec(ctx, `
 UPDATE companies
-SET teamtailor_feed_url = $2, recruitee_feed_url = $3, teamtailor_checked_careers_url = $4, teamtailor_checked_at = $5
+SET teamtailor_feed_url = $2, recruitee_feed_url = $3, teamtailor_checked_careers_url = $4, teamtailor_checked_at = $5, careers_unreachable_at = NULL
 WHERE id = $1`, id, teamtailorFeed, recruiteeFeed, careersURL, checkedAt)
 	if err != nil {
 		return fmt.Errorf("save feed discovery for company %d: %w", id, err)
 	}
 	if result.RowsAffected() == 0 {
 		return fmt.Errorf("save feed discovery for company %d: no such company", id)
+	}
+	return nil
+}
+
+func (s *Store) MarkCareersUnreachable(ctx context.Context, id int64, at time.Time) error {
+	result, err := s.pool.Exec(ctx, `
+UPDATE companies SET careers_unreachable_at = COALESCE(careers_unreachable_at, $2)
+WHERE id = $1`, id, at)
+	if err != nil {
+		return fmt.Errorf("mark careers unreachable for company %d: %w", id, err)
+	}
+	if result.RowsAffected() == 0 {
+		return fmt.Errorf("mark careers unreachable for company %d: no such company", id)
 	}
 	return nil
 }

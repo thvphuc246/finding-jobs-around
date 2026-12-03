@@ -7,18 +7,19 @@ import (
 )
 
 type MapLocation struct {
-	ID          int64
-	CompanyID   int64
-	CompanyName string
-	Kind        string
-	Street      string
-	PostalCode  string
-	City        string
-	Lat         float64
-	Lon         float64
-	Approximate bool
-	CareersURL  *string
-	HasFeed     bool
+	ID                 int64
+	CompanyID          int64
+	CompanyName        string
+	Kind               string
+	Street             string
+	PostalCode         string
+	City               string
+	Lat                float64
+	Lon                float64
+	Approximate        bool
+	CareersURL         *string
+	HasFeed            bool
+	CareersUnreachable bool
 }
 
 type MapJob struct {
@@ -87,7 +88,8 @@ func (s *Store) MapData(ctx context.Context) (MapData, error) {
 func (s *Store) mapLocations(ctx context.Context) ([]MapLocation, error) {
 	rows, err := s.pool.Query(ctx, `
 SELECT l.id, c.id, c.name, l.kind, l.street, l.postal_code, l.city, l.lat, l.lon, l.approximate,
-       c.careers_url, (c.teamtailor_feed_url IS NOT NULL OR c.recruitee_feed_url IS NOT NULL)
+       c.careers_url, (c.teamtailor_feed_url IS NOT NULL OR c.recruitee_feed_url IS NOT NULL),
+       c.careers_unreachable_at IS NOT NULL
 FROM locations l
 JOIN companies c ON c.id = l.company_id
 WHERE l.inactive_at IS NULL
@@ -116,6 +118,7 @@ ORDER BY l.id`)
 			&location.Approximate,
 			&location.CareersURL,
 			&location.HasFeed,
+			&location.CareersUnreachable,
 		); err != nil {
 			return nil, fmt.Errorf("read map location: %w", err)
 		}

@@ -623,6 +623,43 @@ func TestRunRechecksMissingFeed(t *testing.T) {
 	}
 }
 
+func TestRunMarksUnreachableCareersPage(t *testing.T) {
+	db, conn := testDatabase(t)
+	geocoder := &fakeGeocoder{}
+	site := newFeedSite(t, jobsFeed(jobItem{guid: "job-a", title: "Engineer", city: "TURKU", country: "Finland"}))
+	site.setCareersStatus(http.StatusNotFound)
+	rows := companyRows(site.server.URL)
+	csv := careersURLRow(t, site)
+
+	firstRun := time.Date(2026, 11, 26, 3, 0, 0, 0, time.UTC)
+	deps := testDepsWithTeamtailor(t, db, geocoder, rows, csv, localTeamtailor())
+	deps.Now = firstRun
+
+	report, err := Run(context.Background(), deps)
+	if err != nil {
+		t.Fatalf("first run: %v", err)
+	}
+	if report.FeedsFailed != 1 {
+		t.Fatalf("first run failed %d feeds, want 1", report.FeedsFailed)
+	}
+	if got := count(t, conn, "SELECT count(*) FROM companies WHERE id = 1 AND careers_unreachable_at IS NOT NULL"); got != 1 {
+		t.Fatalf("careers_unreachable_at set for %d companies, want 1", got)
+	}
+
+	site.setCareersStatus(http.StatusOK)
+	deps.Now = firstRun.Add(24 * time.Hour)
+	report, err = Run(context.Background(), deps)
+	if err != nil {
+		t.Fatalf("second run: %v", err)
+	}
+	if report.FeedsFound != 1 {
+		t.Fatalf("second run found %d feeds, want 1", report.FeedsFound)
+	}
+	if got := count(t, conn, "SELECT count(*) FROM companies WHERE id = 1 AND careers_unreachable_at IS NOT NULL"); got != 0 {
+		t.Fatalf("careers_unreachable_at set for %d companies, want 0", got)
+	}
+}
+
 func TestRunReadsRecruiteeFeed(t *testing.T) {
 	db, conn := testDatabase(t)
 	geocoder := &fakeGeocoder{}
@@ -787,6 +824,7 @@ type feedSite struct {
 	mu              sync.Mutex
 	feed            string
 	status          int
+	careersStatus   int
 	careersRequests atomic.Int32
 }
 
@@ -799,6 +837,13 @@ func newFeedSite(t *testing.T, feed string) *feedSite {
 			_, _ = io.WriteString(w, "User-agent: *\nAllow: /\n")
 		case "/careers":
 			site.careersRequests.Add(1)
+			site.mu.Lock()
+			careersStatus := site.careersStatus
+			site.mu.Unlock()
+			if careersStatus != 0 && careersStatus != http.StatusOK {
+				w.WriteHeader(careersStatus)
+				return
+			}
 			_, _ = io.WriteString(w, `<html><body><script src="https://teamtailor-cdn.com/app.js"></script></body></html>`)
 		case "/jobs.rss":
 			site.mu.Lock()
@@ -827,6 +872,12 @@ func (s *feedSite) setStatus(status int) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.status = status
+}
+
+func (s *feedSite) setCareersStatus(status int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.careersStatus = status
 }
 
 func companyRows(website string) []members.Row {
