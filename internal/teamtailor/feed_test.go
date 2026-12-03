@@ -71,6 +71,38 @@ func TestParse(t *testing.T) {
 	}
 }
 
+func TestIsOpenApplication(t *testing.T) {
+	tests := []struct {
+		title string
+		want  bool
+	}{
+		{title: "OPEN APPLICATION", want: true},
+		{title: "Avoin hakemus — Data", want: true},
+		{title: "Open application for Druid", want: true},
+		{title: "Avoimet hakemukset", want: true},
+		{title: "Avoin työhakemus", want: true},
+		{title: "Vapaa hakemus", want: true},
+		{title: "Data Engineer – avoin hakemus", want: true},
+		{title: "Öppen ansökan", want: true},
+		{title: "Öppna ansökningar", want: true},
+		{title: "Open applications", want: true},
+		{title: "Senior Backend Developer", want: false},
+		{title: "Freelancer Talent Hub", want: false},
+		{title: "Applications Engineer", want: false},
+		{title: "Avoimuuskoordinaattori", want: false},
+		{title: "Hakemusten käsittelijä", want: false},
+		{title: "Reopen applications team", want: false},
+	}
+
+	for _, test := range tests {
+		t.Run(test.title, func(t *testing.T) {
+			if got := IsOpenApplication(test.title); got != test.want {
+				t.Errorf("IsOpenApplication(%q) = %v, want %v", test.title, got, test.want)
+			}
+		})
+	}
+}
+
 func TestParseRejectsNonFeeds(t *testing.T) {
 	tests := []struct {
 		name string
