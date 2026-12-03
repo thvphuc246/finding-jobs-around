@@ -30,7 +30,8 @@ ALTER TABLE companies
 ALTER TABLE companies
     ADD COLUMN IF NOT EXISTS teamtailor_feed_url text,
     ADD COLUMN IF NOT EXISTS teamtailor_checked_careers_url text,
-    ADD COLUMN IF NOT EXISTS teamtailor_checked_at timestamptz;
+    ADD COLUMN IF NOT EXISTS teamtailor_checked_at timestamptz,
+    ADD COLUMN IF NOT EXISTS recruitee_feed_url text;
 
 CREATE TABLE IF NOT EXISTS jobs (
     id bigserial PRIMARY KEY,

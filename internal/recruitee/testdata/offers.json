@@ -1,0 +1,80 @@
+{
+  "offers": [
+    {
+      "id": 2631808,
+      "title": "AI Solution Architect",
+      "careers_url": "https://careers.norrin.com/o/ai-solution-architect-1",
+      "published_at": "2026-06-10 10:10:10 UTC",
+      "remote": false,
+      "hybrid": true,
+      "locations": [
+        {
+          "city": "Espoo",
+          "country_code": "FI"
+        },
+        {
+          "city": "Helsinki",
+          "country_code": "FI"
+        },
+        {
+          "city": "Tampere",
+          "country_code": "FI"
+        }
+      ]
+    },
+    {
+      "id": 2440987,
+      "title": "Software Engineer (Azure)",
+      "careers_url": "https://careers.norrin.com/o/software-engineer-azure",
+      "published_at": "2026-02-02 15:34:23 UTC",
+      "remote": false,
+      "hybrid": true,
+      "locations": [
+        {
+          "city": "Ho Chi Minh",
+          "country_code": "VN"
+        }
+      ]
+    },
+    {
+      "id": 2302073,
+      "title": "Open Application",
+      "careers_url": "https://careers.norrin.com/o/avoin-hakemus-3",
+      "published_at": "2025-10-09 06:53:35 UTC",
+      "remote": false,
+      "hybrid": true,
+      "locations": [
+        {
+          "city": "Helsinki",
+          "country_code": "FI"
+        },
+        {
+          "city": "Espoo",
+          "country_code": "FI"
+        },
+        {
+          "city": "Tampere",
+          "country_code": "FI"
+        }
+      ]
+    },
+    {
+      "id": 2790634,
+      "title": "Product Consultant (m/w/d) Healthcare Analytics",
+      "careers_url": "https://logex.recruitee.com/o/product-consultant-mwd-healthcare-analytics",
+      "published_at": "2026-10-20 11:55:43 UTC",
+      "remote": true,
+      "hybrid": false,
+      "locations": [
+        {
+          "city": "Hamburg",
+          "country_code": "DE"
+        },
+        {
+          "city": "Cologne",
+          "country_code": "DE"
+        }
+      ]
+    }
+  ]
+}

@@ -41,8 +41,9 @@ type PendingFeed struct {
 }
 
 type FeedCompany struct {
-	ID      int64
-	FeedURL string
+	ID        int64
+	FeedURL   string
+	Recruitee bool
 }
 
 type JobStats struct {
@@ -274,7 +275,7 @@ SELECT id, careers_url
 FROM companies
 WHERE inactive_at IS NULL
   AND careers_url IS NOT NULL
-  AND (teamtailor_checked_careers_url IS DISTINCT FROM careers_url OR ($1 AND teamtailor_feed_url IS NULL))
+  AND (teamtailor_checked_careers_url IS DISTINCT FROM careers_url OR ($1 AND teamtailor_feed_url IS NULL AND recruitee_feed_url IS NULL))
 ORDER BY id`, recheck)
 	if err != nil {
 		return nil, fmt.Errorf("list pending feed discovery: %w", err)
@@ -295,11 +296,11 @@ ORDER BY id`, recheck)
 	return pending, nil
 }
 
-func (s *Store) SaveFeedDiscovery(ctx context.Context, id int64, feedURL *string, careersURL string, checkedAt time.Time) error {
+func (s *Store) SaveFeedDiscovery(ctx context.Context, id int64, teamtailorFeed, recruiteeFeed *string, careersURL string, checkedAt time.Time) error {
 	result, err := s.pool.Exec(ctx, `
 UPDATE companies
-SET teamtailor_feed_url = $2, teamtailor_checked_careers_url = $3, teamtailor_checked_at = $4
-WHERE id = $1`, id, feedURL, careersURL, checkedAt)
+SET teamtailor_feed_url = $2, recruitee_feed_url = $3, teamtailor_checked_careers_url = $4, teamtailor_checked_at = $5
+WHERE id = $1`, id, teamtailorFeed, recruiteeFeed, careersURL, checkedAt)
 	if err != nil {
 		return fmt.Errorf("save feed discovery for company %d: %w", id, err)
 	}
@@ -315,6 +316,7 @@ func (s *Store) ClaimFeedRecheck(ctx context.Context, id int64, now time.Time, c
 UPDATE companies SET teamtailor_checked_at = $2
 WHERE id = $1 AND inactive_at IS NULL AND careers_url IS NOT NULL
   AND teamtailor_feed_url IS NULL
+  AND recruitee_feed_url IS NULL
   AND (teamtailor_checked_at IS NULL OR teamtailor_checked_at <= $3)
 RETURNING careers_url`, id, now, now.Add(-cooldown)).Scan(&careersURL)
 	if err == nil {
@@ -329,7 +331,8 @@ RETURNING careers_url`, id, now, now.Add(-cooldown)).Scan(&careersURL)
 SELECT teamtailor_checked_at
 FROM companies
 WHERE id = $1 AND inactive_at IS NULL AND careers_url IS NOT NULL
-  AND teamtailor_feed_url IS NULL`, id).Scan(&checkedAt)
+  AND teamtailor_feed_url IS NULL
+  AND recruitee_feed_url IS NULL`, id).Scan(&checkedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", ErrNotRecheckable
 	}
@@ -344,10 +347,10 @@ WHERE id = $1 AND inactive_at IS NULL AND careers_url IS NOT NULL
 
 func (s *Store) FeedCompanies(ctx context.Context) ([]FeedCompany, error) {
 	rows, err := s.pool.Query(ctx, `
-SELECT id, teamtailor_feed_url
+SELECT id, COALESCE(recruitee_feed_url, teamtailor_feed_url), recruitee_feed_url IS NOT NULL
 FROM companies
 WHERE inactive_at IS NULL
-  AND teamtailor_feed_url IS NOT NULL
+  AND (recruitee_feed_url IS NOT NULL OR teamtailor_feed_url IS NOT NULL)
 ORDER BY id`)
 	if err != nil {
 		return nil, fmt.Errorf("list feed companies: %w", err)
@@ -357,7 +360,7 @@ ORDER BY id`)
 	var companies []FeedCompany
 	for rows.Next() {
 		var company FeedCompany
-		if err := rows.Scan(&company.ID, &company.FeedURL); err != nil {
+		if err := rows.Scan(&company.ID, &company.FeedURL, &company.Recruitee); err != nil {
 			return nil, fmt.Errorf("read feed company: %w", err)
 		}
 		companies = append(companies, company)

@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -22,6 +23,7 @@ import (
 	"github.com/thvphuc246/finding-jobs-around/internal/careers"
 	"github.com/thvphuc246/finding-jobs-around/internal/geocode"
 	"github.com/thvphuc246/finding-jobs-around/internal/members"
+	"github.com/thvphuc246/finding-jobs-around/internal/recruitee"
 	"github.com/thvphuc246/finding-jobs-around/internal/store"
 	"github.com/thvphuc246/finding-jobs-around/internal/teamtailor"
 	"github.com/thvphuc246/finding-jobs-around/internal/useragent"
@@ -621,6 +623,122 @@ func TestRunRechecksMissingFeed(t *testing.T) {
 	}
 }
 
+func TestRunReadsRecruiteeFeed(t *testing.T) {
+	db, conn := testDatabase(t)
+	geocoder := &fakeGeocoder{}
+	website := "https://acme.example"
+	rows := []members.Row{
+		{
+			ID:             1,
+			Title:          "Acme Oy",
+			Type:           "päätoimipaikka",
+			StreetAddress1: "Testikatu 1",
+			PostalCode:     "00100",
+			City:           "HELSINKI",
+			WebsiteURL:     &website,
+		},
+		{
+			ID:             2,
+			Title:          "Acme Oy Espoo",
+			Type:           "toimipaikka",
+			StreetAddress1: "Espookatu 2",
+			PostalCode:     "02100",
+			City:           "ESPOO",
+		},
+		{
+			ID:             3,
+			Title:          "Acme Oy Tampere",
+			Type:           "toimipaikka",
+			StreetAddress1: "Tamperekatu 3",
+			PostalCode:     "33100",
+			City:           "TAMPERE",
+		},
+	}
+
+	fixture, err := os.ReadFile(filepath.Join("..", "recruitee", "testdata", "offers.json"))
+	if err != nil {
+		t.Fatalf("read Recruitee fixture: %v", err)
+	}
+
+	var requests atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests.Add(1)
+		switch r.URL.Path {
+		case "/api/offers/":
+			_, _ = w.Write(fixture)
+		case "/robots.txt":
+			_, _ = io.WriteString(w, "User-agent: *\nAllow: /\n")
+		case "/careers":
+			_, _ = io.WriteString(w, `<html><body>No feed here.</body></html>`)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(server.Close)
+
+	target, err := url.Parse(server.URL)
+	if err != nil {
+		t.Fatalf("parse test server URL: %v", err)
+	}
+	client := &http.Client{Transport: rewriteTransport{target: target}}
+
+	careersPath := writeCareers(t, careersRow{id: 1, name: "Acme Oy", url: "https://acme.recruitee.com"})
+	deps := testDepsWithTeamtailor(t, db, geocoder, rows, careersPath, &teamtailor.Client{HTTP: client})
+	deps.Recruitee = &recruitee.Client{HTTP: client}
+	deps.Now = time.Date(2026, 12, 3, 3, 0, 0, 0, time.UTC)
+
+	report, err := Run(context.Background(), deps)
+	if err != nil {
+		t.Fatalf("first run: %v", err)
+	}
+	if report.FeedsFound != 1 {
+		t.Fatalf("feeds found: %d, want 1", report.FeedsFound)
+	}
+	if report.FeedsFailed != 0 {
+		t.Fatalf("feeds failed: %d, want 0", report.FeedsFailed)
+	}
+	if report.JobsOpen != 4 {
+		t.Fatalf("jobs open: %d, want 4", report.JobsOpen)
+	}
+	if got := count(t, conn, "SELECT count(*) FROM jobs"); got != 4 {
+		t.Fatalf("jobs in database: %d, want 4", got)
+	}
+	if got := requests.Load(); got != 1 {
+		t.Fatalf("test server got %d requests, want only the Recruitee feed", got)
+	}
+
+	assertJobLocations(t, conn, "2631808", []int64{1, 2, 3})
+	assertJobLocations(t, conn, "2302073", []int64{1, 2, 3})
+	assertJobLocations(t, conn, "2440987", nil)
+
+	careersPath = writeCareers(t, careersRow{id: 1, name: "Acme Oy", url: "https://acme.example/careers"})
+	deps.CareersPath = careersPath
+	deps.Now = deps.Now.Add(24 * time.Hour)
+
+	if _, err := Run(context.Background(), deps); err != nil {
+		t.Fatalf("second run: %v", err)
+	}
+
+	var recruiteeFeed *string
+	if err := conn.QueryRow(context.Background(), "SELECT recruitee_feed_url FROM companies WHERE id = 1").Scan(&recruiteeFeed); err != nil {
+		t.Fatalf("read recruitee feed: %v", err)
+	}
+	if recruiteeFeed != nil {
+		t.Fatalf("recruitee feed is %q, want it cleared", *recruiteeFeed)
+	}
+}
+
+type rewriteTransport struct {
+	target *url.URL
+}
+
+func (t rewriteTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	clone := req.Clone(req.Context())
+	clone.URL.Scheme = t.target.Scheme
+	clone.URL.Host = t.target.Host
+	return http.DefaultTransport.RoundTrip(clone)
+}
+
 func TestRunReassignsJobsAfterCityChange(t *testing.T) {
 	db, conn := testDatabase(t)
 	geocoder := &fakeGeocoder{}
@@ -806,6 +924,7 @@ func testDepsWithCareers(t *testing.T, db *store.Store, geocoder Geocoder, rows 
 		Careers:     careersClient,
 		CareersPath: careersPath,
 		Teamtailor:  offlineTeamtailor(),
+		Recruitee:   offlineRecruitee(),
 		Now:         time.Now(),
 		Log:         slog.New(slog.DiscardHandler),
 	}
@@ -822,6 +941,7 @@ func testDepsWithTeamtailor(t *testing.T, db *store.Store, geocoder Geocoder, ro
 		Careers:     offlineCareers(),
 		CareersPath: careersPath,
 		Teamtailor:  teamtailorClient,
+		Recruitee:   offlineRecruitee(),
 		Now:         time.Now(),
 		Log:         slog.New(slog.DiscardHandler),
 	}
@@ -833,6 +953,10 @@ func offlineCareers() *careers.Client {
 
 func offlineTeamtailor() *teamtailor.Client {
 	return &teamtailor.Client{HTTP: &http.Client{Transport: offlineTransport{}}}
+}
+
+func offlineRecruitee() *recruitee.Client {
+	return &recruitee.Client{HTTP: &http.Client{Transport: offlineTransport{}}}
 }
 
 func localTeamtailor() *teamtailor.Client {

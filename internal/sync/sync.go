@@ -10,6 +10,7 @@ import (
 	"github.com/thvphuc246/finding-jobs-around/internal/careers"
 	"github.com/thvphuc246/finding-jobs-around/internal/geocode"
 	"github.com/thvphuc246/finding-jobs-around/internal/members"
+	"github.com/thvphuc246/finding-jobs-around/internal/recruitee"
 	"github.com/thvphuc246/finding-jobs-around/internal/store"
 	"github.com/thvphuc246/finding-jobs-around/internal/teamtailor"
 )
@@ -44,6 +45,7 @@ type Deps struct {
 	Careers      *careers.Client
 	CareersPath  string
 	Teamtailor   *teamtailor.Client
+	Recruitee    *recruitee.Client
 	RecheckFeeds bool
 	Now          time.Time
 	Log          *slog.Logger
@@ -160,6 +162,14 @@ func Run(ctx context.Context, deps Deps) (Report, error) {
 		return report, err
 	}
 	for _, company := range pendingFeeds {
+		if recruiteeFeed, ok := recruitee.FeedURL(company.CareersURL); ok {
+			if err := deps.Store.SaveFeedDiscovery(ctx, company.ID, nil, &recruiteeFeed, company.CareersURL, deps.Now); err != nil {
+				return report, err
+			}
+			report.FeedsFound++
+			continue
+		}
+
 		feedURL, found, err := teamtailor.Discover(ctx, deps.Teamtailor, company.CareersURL)
 		if err != nil {
 			report.FeedsFailed++
@@ -172,7 +182,7 @@ func Run(ctx context.Context, deps Deps) (Report, error) {
 			feed = &feedURL
 			report.FeedsFound++
 		}
-		if err := deps.Store.SaveFeedDiscovery(ctx, company.ID, feed, company.CareersURL, deps.Now); err != nil {
+		if err := deps.Store.SaveFeedDiscovery(ctx, company.ID, feed, nil, company.CareersURL, deps.Now); err != nil {
 			return report, err
 		}
 	}
@@ -182,7 +192,11 @@ func Run(ctx context.Context, deps Deps) (Report, error) {
 		return report, err
 	}
 	for _, company := range feedCompanies {
-		jobs, err := deps.Teamtailor.Fetch(ctx, company.FeedURL)
+		fetch := deps.Teamtailor.Fetch
+		if company.Recruitee {
+			fetch = deps.Recruitee.Fetch
+		}
+		jobs, err := fetch(ctx, company.FeedURL)
 		if err != nil {
 			report.FeedsFailed++
 			deps.Log.Warn("feed fetch failed", "company_id", company.ID, "feed", company.FeedURL, "error", err)

@@ -55,7 +55,7 @@ func recheck(db *store.Store, feeds *teamtailor.Client, now func() time.Time) ht
 		if found {
 			feed = &feedURL
 		}
-		if err := db.SaveFeedDiscovery(r.Context(), id, feed, careersURL, at); err != nil {
+		if err := db.SaveFeedDiscovery(r.Context(), id, feed, nil, careersURL, at); err != nil {
 			slog.Error("save feed discovery", "company_id", id, "error", err)
 			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to save recheck"})
 			return
