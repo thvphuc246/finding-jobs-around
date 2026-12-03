@@ -23,7 +23,7 @@ func TestHandlerLocations(t *testing.T) {
 	db, _ := testDatabase(t)
 	seed(t, db, fixedNow)
 
-	recorder := get(t, Handler(db, func() time.Time { return fixedNow }))
+	recorder := get(t, Handler(db, localFeeds(), func() time.Time { return fixedNow }))
 
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200; body %s", recorder.Code, recorder.Body.String())
@@ -135,7 +135,7 @@ func TestHandlerStoreFailure(t *testing.T) {
 	db, _ := testDatabase(t)
 	db.Close()
 
-	recorder := get(t, Handler(db, time.Now))
+	recorder := get(t, Handler(db, localFeeds(), time.Now))
 
 	if recorder.Code != http.StatusInternalServerError {
 		t.Fatalf("status = %d, want 500", recorder.Code)
@@ -253,7 +253,7 @@ func seed(t *testing.T, db *store.Store, now time.Time) {
 	if err := db.SaveDetectedCareers(ctx, 1, &alphaCareers, alphaWebsite); err != nil {
 		t.Fatalf("save careers: %v", err)
 	}
-	if err := db.SaveFeedDiscovery(ctx, 1, &alphaFeed, alphaCareers); err != nil {
+	if err := db.SaveFeedDiscovery(ctx, 1, &alphaFeed, alphaCareers, now); err != nil {
 		t.Fatalf("save feed discovery: %v", err)
 	}
 

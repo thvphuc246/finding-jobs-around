@@ -630,6 +630,19 @@ body {
   text-align: center;
 }
 
+.popup-recheck {
+  display: grid;
+  gap: 8px;
+  padding: 13px 20px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+}
+
+.popup-recheck p {
+  margin: 0;
+  color: var(--muted-foreground);
+}
+
 .popup-careers {
   display: flex;
   justify-content: space-between;

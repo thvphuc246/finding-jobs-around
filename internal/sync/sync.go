@@ -38,14 +38,15 @@ type Geocoder interface {
 }
 
 type Deps struct {
-	Store       *store.Store
-	Fetch       func(ctx context.Context) ([]members.Row, error)
-	Geocoder    Geocoder
-	Careers     *careers.Client
-	CareersPath string
-	Teamtailor  *teamtailor.Client
-	Now         time.Time
-	Log         *slog.Logger
+	Store        *store.Store
+	Fetch        func(ctx context.Context) ([]members.Row, error)
+	Geocoder     Geocoder
+	Careers      *careers.Client
+	CareersPath  string
+	Teamtailor   *teamtailor.Client
+	RecheckFeeds bool
+	Now          time.Time
+	Log          *slog.Logger
 }
 
 func Run(ctx context.Context, deps Deps) (Report, error) {
@@ -154,7 +155,7 @@ func Run(ctx context.Context, deps Deps) (Report, error) {
 		}
 	}
 
-	pendingFeeds, err := deps.Store.PendingFeedDiscovery(ctx)
+	pendingFeeds, err := deps.Store.PendingFeedDiscovery(ctx, deps.RecheckFeeds)
 	if err != nil {
 		return report, err
 	}
@@ -171,7 +172,7 @@ func Run(ctx context.Context, deps Deps) (Report, error) {
 			feed = &feedURL
 			report.FeedsFound++
 		}
-		if err := deps.Store.SaveFeedDiscovery(ctx, company.ID, feed, company.CareersURL); err != nil {
+		if err := deps.Store.SaveFeedDiscovery(ctx, company.ID, feed, company.CareersURL, deps.Now); err != nil {
 			return report, err
 		}
 	}

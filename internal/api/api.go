@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/thvphuc246/finding-jobs-around/internal/store"
+	"github.com/thvphuc246/finding-jobs-around/internal/teamtailor"
 )
 
 const (
@@ -69,7 +70,7 @@ func Status(hasFeed bool, jobs []Job) string {
 	return StatusOpenApplicationOnly
 }
 
-func Handler(db *store.Store, now func() time.Time) http.Handler {
+func Handler(db *store.Store, feeds *teamtailor.Client, now func() time.Time) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/locations", func(w http.ResponseWriter, r *http.Request) {
 		data, err := db.MapData(r.Context())
@@ -78,8 +79,10 @@ func Handler(db *store.Store, now func() time.Time) http.Handler {
 			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to load locations"})
 			return
 		}
+		w.Header().Set("Cache-Control", "public, max-age=300, s-maxage=3600")
 		writeJSON(w, http.StatusOK, Response{Locations: build(data, now())})
 	})
+	mux.HandleFunc("POST /api/companies/{id}/recheck", recheck(db, feeds, now))
 	return mux
 }
 
@@ -167,9 +170,6 @@ func locationInCity(assignments []store.JobLocation, city string) *int64 {
 
 func writeJSON(w http.ResponseWriter, status int, body any) {
 	w.Header().Set("Content-Type", "application/json")
-	if status == http.StatusOK {
-		w.Header().Set("Cache-Control", "public, max-age=300, s-maxage=3600")
-	}
 	w.WriteHeader(status)
 	if err := json.NewEncoder(w).Encode(body); err != nil {
 		slog.Error("write json response", "error", err)
