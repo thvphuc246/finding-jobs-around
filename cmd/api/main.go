@@ -11,6 +11,8 @@ import (
 
 	"github.com/thvphuc246/finding-jobs-around/internal/api"
 	"github.com/thvphuc246/finding-jobs-around/internal/store"
+	"github.com/thvphuc246/finding-jobs-around/internal/teamtailor"
+	"github.com/thvphuc246/finding-jobs-around/internal/useragent"
 )
 
 const readHeaderTimeout = 5 * time.Second
@@ -41,9 +43,14 @@ func run(log *slog.Logger) error {
 	}
 	defer db.Close()
 
+	feeds := &teamtailor.Client{
+		HTTP:  useragent.Client(30 * time.Second),
+		Delay: time.Second,
+	}
+
 	server := &http.Server{
 		Addr:              ":" + port,
-		Handler:           api.Handler(db, time.Now),
+		Handler:           api.Handler(db, feeds, time.Now),
 		ReadHeaderTimeout: readHeaderTimeout,
 	}
 

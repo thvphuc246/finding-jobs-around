@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { Popup } from 'react-map-gl/maplibre'
+import { recheckCompany } from './api'
 import { STATUS } from './geo'
 import type { Location } from './types'
 
@@ -7,9 +9,45 @@ type Props = {
   onClose: () => void
   onFlyTo: (locationId: number) => void
   isOnMap: (locationId: number) => boolean
+  onCompanyRechecked: (companyId: number, updated: Location[]) => void
 }
 
-export default function LocationPopup({ location, onClose, onFlyTo, isOnMap }: Props) {
+type RecheckState =
+  | { kind: 'idle' }
+  | { kind: 'checking' }
+  | { kind: 'none' }
+  | { kind: 'cooldown'; minutes: number }
+  | { kind: 'failed' }
+
+export default function LocationPopup({
+  location,
+  onClose,
+  onFlyTo,
+  isOnMap,
+  onCompanyRechecked,
+}: Props) {
+  const [recheck, setRecheck] = useState<RecheckState>({ kind: 'idle' })
+
+  const checkForJobs = () => {
+    setRecheck({ kind: 'checking' })
+    void recheckCompany(location.companyId).then((result) => {
+      if (result.kind === 'cooldown') {
+        setRecheck({
+          kind: 'cooldown',
+          minutes: Math.max(1, Math.ceil(result.retryAfterSeconds / 60)),
+        })
+        return
+      }
+      if (result.kind === 'failed') {
+        setRecheck({ kind: 'failed' })
+        return
+      }
+      onCompanyRechecked(location.companyId, result.locations)
+      const updated = result.locations.find((item) => item.id === location.id)
+      setRecheck(!updated || updated.status === 'unknown' ? { kind: 'none' } : { kind: 'idle' })
+    })
+  }
+
   return (
     <Popup
       longitude={location.lon}
@@ -88,6 +126,28 @@ export default function LocationPopup({ location, onClose, onFlyTo, isOnMap }: P
             </ul>
           )}
         </section>
+        {location.status === 'unknown' && location.careersUrl ? (
+          <div className="popup-recheck" role="status">
+            {recheck.kind === 'idle' || recheck.kind === 'checking' ? (
+              <button
+                type="button"
+                className="button-secondary"
+                onClick={checkForJobs}
+                disabled={recheck.kind === 'checking'}
+                aria-busy={recheck.kind === 'checking'}
+              >
+                {recheck.kind === 'checking' ? 'Checking…' : 'Check for jobs again'}
+              </button>
+            ) : null}
+            {recheck.kind === 'none' ? <p>No job feed found on the careers page.</p> : null}
+            {recheck.kind === 'cooldown' ? (
+              <p>Checked recently. Try again in {recheck.minutes} min.</p>
+            ) : null}
+            {recheck.kind === 'failed' ? (
+              <p>The careers page could not be checked. Try again later.</p>
+            ) : null}
+          </div>
+        ) : null}
         {location.careersUrl ? (
           <a
             className="popup-careers"

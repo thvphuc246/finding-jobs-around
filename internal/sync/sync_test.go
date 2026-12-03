@@ -576,6 +576,51 @@ func TestRunDiscoversFeedOnce(t *testing.T) {
 	}
 }
 
+func TestRunRechecksMissingFeed(t *testing.T) {
+	db, conn := testDatabase(t)
+	geocoder := &fakeGeocoder{}
+	site := newFeedSite(t, jobsFeed(jobItem{guid: "job-a", title: "Engineer", city: "TURKU", country: "Finland"}))
+	site.setStatus(http.StatusNotFound)
+	rows := companyRows(site.server.URL)
+	csv := careersURLRow(t, site)
+
+	firstRun := time.Date(2026, 11, 26, 3, 0, 0, 0, time.UTC)
+	deps := testDepsWithTeamtailor(t, db, geocoder, rows, csv, localTeamtailor())
+	deps.Now = firstRun
+
+	report, err := Run(context.Background(), deps)
+	if err != nil {
+		t.Fatalf("first run: %v", err)
+	}
+	if report.FeedsFound != 0 {
+		t.Fatalf("first run found %d feeds, want 0", report.FeedsFound)
+	}
+	careersRequests := site.careersRequests.Load()
+
+	deps.RecheckFeeds = false
+	deps.Now = firstRun.Add(24 * time.Hour)
+	if _, err := Run(context.Background(), deps); err != nil {
+		t.Fatalf("run without recheck: %v", err)
+	}
+	if got := site.careersRequests.Load(); got != careersRequests {
+		t.Fatalf("careers page fetched %d times without recheck, want %d", got, careersRequests)
+	}
+
+	site.setStatus(http.StatusOK)
+	deps.RecheckFeeds = true
+	deps.Now = firstRun.Add(48 * time.Hour)
+	report, err = Run(context.Background(), deps)
+	if err != nil {
+		t.Fatalf("recheck run: %v", err)
+	}
+	if report.FeedsFound != 1 {
+		t.Fatalf("recheck run found %d feeds, want 1", report.FeedsFound)
+	}
+	if got := count(t, conn, "SELECT count(*) FROM jobs"); got != 1 {
+		t.Fatalf("jobs in database: %d, want 1", got)
+	}
+}
+
 func TestRunReassignsJobsAfterCityChange(t *testing.T) {
 	db, conn := testDatabase(t)
 	geocoder := &fakeGeocoder{}

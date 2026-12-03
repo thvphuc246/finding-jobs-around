@@ -70,12 +70,13 @@ func run(log *slog.Logger) error {
 		Fetch: func(ctx context.Context) ([]members.Row, error) {
 			return members.Fetch(ctx, httpClient, memberListURL)
 		},
-		Geocoder:    geocoder,
-		Careers:     careersClient,
-		CareersPath: careersPath,
-		Teamtailor:  teamtailorClient,
-		Now:         time.Now(),
-		Log:         log,
+		Geocoder:     geocoder,
+		Careers:      careersClient,
+		CareersPath:  careersPath,
+		Teamtailor:   teamtailorClient,
+		RecheckFeeds: os.Getenv("RECHECK_FEEDS") == "true",
+		Now:          time.Now(),
+		Log:          log,
 	})
 	if err != nil {
 		return err

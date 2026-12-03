@@ -2,6 +2,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { fetchLocations } from './api'
 import ErrorBoundary from './ErrorBoundary'
 import JobsMap from './JobsMap'
+import { replaceCompany } from './locations'
 import StorageConsent from './StorageConsent'
 import { type Consent, clearConsent, readConsent, saveConsent } from './storage'
 import type { Location } from './types'
@@ -28,6 +29,14 @@ export default function App() {
         console.error(error)
         setState({ kind: 'error' })
       })
+  }, [])
+
+  const handleCompanyRechecked = useCallback((companyId: number, updated: Location[]) => {
+    setState((prev) =>
+      prev.kind === 'ready'
+        ? { kind: 'ready', locations: replaceCompany(prev.locations, companyId, updated) }
+        : prev,
+    )
   }, [])
 
   useEffect(() => {
@@ -65,7 +74,7 @@ export default function App() {
   } else {
     content = (
       <ErrorBoundary>
-        <JobsMap locations={state.locations} />
+        <JobsMap locations={state.locations} onCompanyRechecked={handleCompanyRechecked} />
       </ErrorBoundary>
     )
   }

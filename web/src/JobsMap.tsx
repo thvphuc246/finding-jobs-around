@@ -30,7 +30,13 @@ const jobCountFilter: FilterSpecification = [
   ['>', ['get', 'jobCount'], 0],
 ]
 
-export default function JobsMap({ locations }: { locations: Location[] }) {
+export default function JobsMap({
+  locations,
+  onCompanyRechecked,
+}: {
+  locations: Location[]
+  onCompanyRechecked: (companyId: number, updated: Location[]) => void
+}) {
   const mapRef = useRef<MapRef>(null)
   const [hiringOnly, setHiringOnly] = useState(false)
   const [selectedId, setSelectedId] = useState<number | null>(null)
@@ -214,10 +220,12 @@ export default function JobsMap({ locations }: { locations: Location[] }) {
         </Source>
         {selected ? (
           <LocationPopup
+            key={selected.id}
             location={selected}
             onClose={() => setSelectedId(null)}
             onFlyTo={flyTo}
             isOnMap={isOnMap}
+            onCompanyRechecked={onCompanyRechecked}
           />
         ) : null}
       </MapView>

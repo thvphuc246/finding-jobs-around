@@ -3,7 +3,13 @@ name: Sync
 on:
   schedule:
     - cron: "0 3 * * *"
+    - cron: "0 11 * * 1"
+      timezone: "Europe/Helsinki"
   workflow_dispatch:
+    inputs:
+      recheck_feeds:
+        type: boolean
+        default: false
 
 concurrency: sync
 
@@ -21,3 +27,4 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           DIGITRANSIT_API_KEY: ${{ secrets.DIGITRANSIT_API_KEY }}
+          RECHECK_FEEDS: ${{ github.event.schedule == '0 11 * * 1' || inputs.recheck_feeds }}

@@ -72,6 +72,7 @@ Two Vercel projects are used from this repo:
 
 ```sh
 gh workflow run sync.yml
+gh workflow run sync.yml -f recheck_feeds=true
 ```
 
 ### Rollback
