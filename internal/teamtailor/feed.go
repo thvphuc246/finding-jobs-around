@@ -12,7 +12,7 @@ import (
 
 const namespace = "https://teamtailor.com/locations"
 
-var openApplicationPattern = regexp.MustCompile(`(?i)^(?:open application|avoin hakemus|öppen ansökan)\b`)
+var openApplicationPattern = regexp.MustCompile(`(?i)(?:^|[^\p{L}])(?:open applications?|spontaneous application|avoi(?:n|met) (?:työ)?hakemu(?:s|kset)|vapaa(?:muotoinen)? hakemus|yleinen hakemus|öppen ansökan|öppna ansökningar|spontanansökan)(?:$|[^\p{L}])`)
 
 type Job struct {
 	GUID            string
