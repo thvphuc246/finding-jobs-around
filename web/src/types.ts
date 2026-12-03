@@ -27,6 +27,7 @@ export type Location = {
   lon: number
   approximate: boolean
   careersUrl: string | null
+  hasFeed: boolean
   status: HiringStatus
   jobs: Job[]
 }

@@ -20,6 +20,7 @@ const location: Location = {
   lon: 24.94,
   approximate: false,
   careersUrl: 'https://example.com/careers',
+  hasFeed: false,
   status: 'hiring',
   jobs: [],
 }

@@ -174,6 +174,9 @@ func Run(ctx context.Context, deps Deps) (Report, error) {
 		if err != nil {
 			report.FeedsFailed++
 			deps.Log.Warn("feed discovery failed", "company_id", company.ID, "careers_url", company.CareersURL, "error", err)
+			if err := deps.Store.MarkCareersUnreachable(ctx, company.ID, deps.Now); err != nil {
+				return report, err
+			}
 			continue
 		}
 

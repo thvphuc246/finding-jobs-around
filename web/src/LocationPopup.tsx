@@ -44,7 +44,7 @@ export default function LocationPopup({
       }
       onCompanyRechecked(location.companyId, result.locations)
       const updated = result.locations.find((item) => item.id === location.id)
-      setRecheck(!updated || updated.status === 'unknown' ? { kind: 'none' } : { kind: 'idle' })
+      setRecheck(!updated?.hasFeed ? { kind: 'none' } : { kind: 'idle' })
     })
   }
 
@@ -126,7 +126,7 @@ export default function LocationPopup({
             </ul>
           )}
         </section>
-        {location.status === 'unknown' && location.careersUrl ? (
+        {location.careersUrl && !location.hasFeed ? (
           <div className="popup-recheck" role="status">
             {recheck.kind === 'idle' || recheck.kind === 'checking' ? (
               <button

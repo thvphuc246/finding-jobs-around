@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/thvphuc246/finding-jobs-around/internal/geocode"
 	"github.com/thvphuc246/finding-jobs-around/internal/members"
 	"github.com/thvphuc246/finding-jobs-around/internal/store"
@@ -20,7 +22,7 @@ import (
 const recheckFeed = `<?xml version="1.0"?><rss version="2.0" xmlns:tt="https://teamtailor.com/locations"><channel><item><title>Engineer</title><link>https://ready.example/jobs/engineer</link><guid>recheck-job</guid><pubDate>Tue, 24 Nov 2026 10:00:00 +0200</pubDate><remoteStatus></remoteStatus><tt:locations><tt:location><tt:name>Helsinki</tt:name><tt:city>HELSINKI</tt:city><tt:country>Finland</tt:country></tt:location></tt:locations></item></channel></rss>`
 
 func TestHandlerRecheck(t *testing.T) {
-	db, _ := testDatabase(t)
+	db, conn := testDatabase(t)
 	feedSite := newRecheckSite(t)
 	missingSite := newRecheckSite(t)
 	missingSite.setFeedStatus(http.StatusNotFound)
@@ -62,8 +64,11 @@ func TestHandlerRecheck(t *testing.T) {
 			t.Fatalf("status = %d, want 200; body %s", recorder.Code, recorder.Body.String())
 		}
 		response := decodeLocations(t, recorder)
-		if len(response.Locations) != 1 || response.Locations[0].Status != StatusUnknown {
-			t.Fatalf("locations = %+v, want one unknown location", response.Locations)
+		if len(response.Locations) != 1 || response.Locations[0].Status != StatusNoOpenings {
+			t.Fatalf("locations = %+v, want one no openings location", response.Locations)
+		}
+		if response.Locations[0].HasFeed {
+			t.Error("location hasFeed is true, want false")
 		}
 
 		recorder = postRecheck(t, handler, "51")
@@ -111,6 +116,9 @@ func TestHandlerRecheck(t *testing.T) {
 			t.Fatalf("status = %d, want 502; body %s", recorder.Code, recorder.Body.String())
 		}
 		assertError(t, recorder, "careers page could not be read")
+		if got := careersUnreachableAt(t, conn, 52); got == nil {
+			t.Error("careers_unreachable_at is null, want it set")
+		}
 
 		recorder = postRecheck(t, handler, "52")
 		if recorder.Code != http.StatusTooManyRequests {
@@ -118,6 +126,16 @@ func TestHandlerRecheck(t *testing.T) {
 		}
 		if got := recorder.Header().Get("Retry-After"); got != "3600" {
 			t.Errorf("Retry-After = %q, want 3600", got)
+		}
+
+		now = now.Add(61 * time.Minute)
+		brokenSite.setCareersStatus(http.StatusOK)
+		recorder = postRecheck(t, handler, "52")
+		if recorder.Code != http.StatusOK {
+			t.Fatalf("status after the cooldown = %d, want 200; body %s", recorder.Code, recorder.Body.String())
+		}
+		if got := careersUnreachableAt(t, conn, 52); got != nil {
+			t.Errorf("careers_unreachable_at = %v, want it cleared", got)
 		}
 	})
 
@@ -271,4 +289,13 @@ func assertError(t *testing.T, recorder *httptest.ResponseRecorder, want string)
 	if body["error"] != want {
 		t.Errorf("error = %q, want %q", body["error"], want)
 	}
+}
+
+func careersUnreachableAt(t *testing.T, conn *pgx.Conn, id int64) *time.Time {
+	t.Helper()
+	var at *time.Time
+	if err := conn.QueryRow(context.Background(), "SELECT careers_unreachable_at FROM companies WHERE id = $1", id).Scan(&at); err != nil {
+		t.Fatalf("read careers_unreachable_at for company %d: %v", id, err)
+	}
+	return at
 }
