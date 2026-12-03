@@ -10,6 +10,7 @@ import (
 	"github.com/thvphuc246/finding-jobs-around/internal/careers"
 	"github.com/thvphuc246/finding-jobs-around/internal/geocode"
 	"github.com/thvphuc246/finding-jobs-around/internal/members"
+	"github.com/thvphuc246/finding-jobs-around/internal/recruitee"
 	"github.com/thvphuc246/finding-jobs-around/internal/store"
 	syncpkg "github.com/thvphuc246/finding-jobs-around/internal/sync"
 	"github.com/thvphuc246/finding-jobs-around/internal/teamtailor"
@@ -64,6 +65,10 @@ func run(log *slog.Logger) error {
 		HTTP:  httpClient,
 		Delay: requestDelay,
 	}
+	recruiteeClient := &recruitee.Client{
+		HTTP:  httpClient,
+		Delay: requestDelay,
+	}
 
 	report, err := syncpkg.Run(ctx, syncpkg.Deps{
 		Store: db,
@@ -74,6 +79,7 @@ func run(log *slog.Logger) error {
 		Careers:      careersClient,
 		CareersPath:  careersPath,
 		Teamtailor:   teamtailorClient,
+		Recruitee:    recruiteeClient,
 		RecheckFeeds: os.Getenv("RECHECK_FEEDS") == "true",
 		Now:          time.Now(),
 		Log:          log,

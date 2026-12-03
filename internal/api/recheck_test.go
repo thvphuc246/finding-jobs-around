@@ -236,7 +236,7 @@ func seedRecheckCompanies(t *testing.T, db *store.Store, feedSite, missingSite, 
 	}
 
 	feedURL := feedSite.server.URL + "/jobs.rss"
-	if err := db.SaveFeedDiscovery(ctx, 53, &feedURL, careersURLs[53], fixedNow); err != nil {
+	if err := db.SaveFeedDiscovery(ctx, 53, &feedURL, nil, careersURLs[53], fixedNow); err != nil {
 		t.Fatalf("save feed discovery: %v", err)
 	}
 }

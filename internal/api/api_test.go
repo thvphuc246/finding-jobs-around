@@ -253,7 +253,7 @@ func seed(t *testing.T, db *store.Store, now time.Time) {
 	if err := db.SaveDetectedCareers(ctx, 1, &alphaCareers, alphaWebsite); err != nil {
 		t.Fatalf("save careers: %v", err)
 	}
-	if err := db.SaveFeedDiscovery(ctx, 1, &alphaFeed, alphaCareers, now); err != nil {
+	if err := db.SaveFeedDiscovery(ctx, 1, &alphaFeed, nil, alphaCareers, now); err != nil {
 		t.Fatalf("save feed discovery: %v", err)
 	}
 

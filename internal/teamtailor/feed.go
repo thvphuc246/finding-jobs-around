@@ -58,6 +58,10 @@ type location struct {
 	Country string `xml:"country"`
 }
 
+func IsOpenApplication(title string) bool {
+	return openApplicationPattern.MatchString(title)
+}
+
 func Parse(reader io.Reader) ([]Job, error) {
 	var document feed
 	if err := xml.NewDecoder(reader).Decode(&document); err != nil {
@@ -74,7 +78,7 @@ func Parse(reader io.Reader) ([]Job, error) {
 			Title:           strings.TrimSpace(entry.Title),
 			URL:             strings.TrimSpace(entry.Link),
 			Remote:          strings.TrimSpace(entry.RemoteStatus),
-			OpenApplication: openApplicationPattern.MatchString(strings.TrimSpace(entry.Title)),
+			OpenApplication: IsOpenApplication(strings.TrimSpace(entry.Title)),
 		}
 		job.PublishedAt = parsePublished(entry.PubDate)
 		for _, place := range entry.Locations.Location {
