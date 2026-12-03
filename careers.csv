@@ -1,10 +1,10 @@
 company_id,company_name,careers_url
 17379,Adafy Oy,
 20449,Addovation Oy,https://www.addovation.com/join-us/
-17509,Advania Finland Oy,https://www.advania.fi/toihin-advanialle/avoimet-tyopaikat?hsLang=fi
+17509,Advania Finland Oy,https://advaniafinlandoy.teamtailor.com
 17839,Advania Fokus Oy,https://www.advania.fi/toihin-advanialle/avoimet-tyopaikat?hsLang=fi
-17551,Aico Group Oy,https://careers.aico.ai
-19037,Alfame Systems Oy,https://www.alfame.com/ura
+17551,Aico Group Oy,https://aico.teamtailor.com
+19037,Alfame Systems Oy,https://ura.alfame.com
 20647,Analyse2 Oyj,https://www.analyse2.com/company/jobs
 19129,Anders Innovations Oy,
 19141,Apix Messaging Oy,
@@ -21,7 +21,7 @@ company_id,company_name,careers_url
 17929,Bofor Oy,https://bofor.com/
 20197,Buildercom Oy,
 17761,Cadmatic EAC Oy,https://cadmatic.com/en/careers/
-17763,Cadmatic Oy,https://cadmatic.com/en/careers/
+17763,Cadmatic Oy,https://careers.cadmatic.com
 17357,Centero Oy,
 17921,Cisco Systems Finland Oy,
 18425,Citrus Creative Oy,
@@ -59,7 +59,7 @@ company_id,company_name,careers_url
 17359,Enermix Oy,
 17949,Enersoft Oy,https://enersoft.fi/rekry/
 19113,Enfo Oy,https://ura.aurilo.fi/
-17623,Enfuce Financial Services Oy,https://enfuce.com/who-we-are/careers
+17623,Enfuce Financial Services Oy,https://enfuceoy.teamtailor.com
 17465,Enter SystemSolutions Oy,https://www.enter.fi/fi/rekrytointi/
 17469,Entteri Professional Software Oy,https://www.entteri.com/careers/
 19793,Epical Finland Oy,https://www.epicalgroup.com/careers/locations/
@@ -87,7 +87,7 @@ company_id,company_name,careers_url
 17789,Funidata Oy,https://www.funidata.fi/tyopaikat
 17955,Futunio Oy,https://www.futunio.fi/rekry
 17463,Futural Oy,
-17957,Gapps Group Oy,https://www.gappsgroup.com/fi/rekry
+17957,Gapps Group Oy,https://careers.gappsgroup.com
 17959,Gapps Oy,
 18753,GEP Finland Oy,https://opuscapita.com/careers/
 19173,Good Sign Oy,
@@ -119,7 +119,7 @@ company_id,company_name,careers_url
 17989,Kyndryl Finland Oy,https://kyndryl.wd5.myworkdayjobs.com/KyndrylProfessionalCareers?q=consult
 19087,LapIT Oy,
 18023,LeadDesk Oyj,https://leaddesk.com/people/vacancies/
-18695,Lemonsoft Oyj,https://lemonsoft.fi/avoimet-tyopaikat
+18695,Lemonsoft Oyj,https://lemonsoft.teamtailor.com
 17973,Lexit Group Finland Oy,
 17367,Linkity Oy,
 20377,Logex Oy,https://www.logex.com/logex-careers
@@ -146,13 +146,13 @@ company_id,company_name,careers_url
 17363,myneva Finland Oy,https://myneva-group.jobs.personio.de/?language=en
 20453,Napa Oy,https://www.napa.fi/careers/
 17911,Netox Oy,https://netox.com/fi/tietoa-meista/toihin-meille/
-17909,Netum Oy,https://www.netum.fi/tyopaikat/
+17909,Netum Oy,https://tyopaikat.netum.fi
 19963,Nexer Asset Management Oy,https://nexergroup.com/career/
 19349,Nixu Oy,
 19043,Nomentia Oy,https://www.nomentia.com/company/careers
 17405,Norrin Oy,https://norrin.com/about-us/careers
 18661,Nortal Oy,https://careers.nortal.com/
-17903,Nosto Solutions Oy,https://www.nosto.com/company/careers/
+17903,Nosto Solutions Oy,https://careers.nosto.com
 17901,NOUX NODE OY,
 17899,Noventia Oy,
 19953,OPEN POS Finland Oy,
@@ -163,7 +163,7 @@ company_id,company_name,careers_url
 20573,Optomed Software Oy,
 19303,Oracle Finland Oy,
 18131,Orange Business Finland Oy,
-17893,Oscar Software Oy,https://www.oscar.fi/yritys/avoimet-tyopaikat/
+17893,Oscar Software Oy,https://careers.oscar.fi
 17891,Oy Abilita Ab,
 18283,Oy IBM Finland Ab,
 20351,Oy Poutapilvi web design Ab,
@@ -185,7 +185,7 @@ company_id,company_name,careers_url
 19501,Receptum Oy,
 17445,Remion Oy,https://ura.remion.com/
 17441,Retail Logistics Excellence - RELEX Oy,https://www.relexsolutions.com/careers/
-19317,Reversec Finland Oy,https://reversec.com/careers/
+19317,Reversec Finland Oy,https://reversec.teamtailor.com
 27829,Rightware Oy,
 17869,Roima Intelligence Oy,
 20107,SAS Institute Oy,
@@ -201,7 +201,7 @@ company_id,company_name,careers_url
 18689,Softera Oy,
 18175,SoftOne Oy,https://www.softone.se/fi/tietoa-meista/ura/
 20289,Solibri Oy,
-20185,Solteq Oyj,https://www.solteq.com/en/careers
+20185,Solteq Oyj,https://career.solteq.com
 19753,SSH Communications Security Oyj,https://careers.ssh.com/
 18413,Suonentieto Oy,https://www.suonentieto.fi/rekry/
 17859,Surveypal Oy,
@@ -209,7 +209,7 @@ company_id,company_name,careers_url
 17857,Sympa Oy,https://www.sympa.com/about/careers/
 20701,Syncron Tech Oy,https://www.syncrontech.com/ura
 17587,Systematic Oy Finland,https://jobs.systematic.com/go/All-Jobs/4281501/
-17417,Tacton Systems Oy,https://www.tacton.com/about-us/careers/
+17417,Tacton Systems Oy,https://careers.tacton.com
 20693,Taimer Oy,
 17429,Taitopilvi Oy,https://omistajaksi.taitopilvi.fi/
 20599,Talented Growth Oy,https://jobs.talented.fi/
@@ -253,6 +253,6 @@ company_id,company_name,careers_url
 17403,"Wipro Limited, Suomen sivuliike",https://careers.wipro.com
 17401,Wisetime Oy,
 18293,Witted Finland Oy,https://witted.com/careers
-17821,Witted Megacorp Oyj,https://witted.com/careers
+17821,Witted Megacorp Oyj,https://careers.witted.com
 17819,Åda Ab,
 19235,Ålands Penningautomatförening,https://careers.aboutpaf.com
