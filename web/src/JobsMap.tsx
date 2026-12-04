@@ -12,10 +12,11 @@ import MapView, {
   type ViewStateChangeEvent,
 } from 'react-map-gl/maplibre'
 import Controls from './Controls'
-import { boundsOf, STATUS, toFeatureCollection } from './geo'
+import { filterLocations } from './filter'
+import { boundsOf, STATUS, STATUS_ORDER, toFeatureCollection } from './geo'
 import LocationPopup from './LocationPopup'
 import { readItem } from './storage'
-import type { Location } from './types'
+import type { HiringStatus, Location } from './types'
 import { loadView, saveView } from './view'
 
 setWorkerUrl(maplibreWorkerUrl)
@@ -38,10 +39,27 @@ export default function JobsMap({
   onCompanyRechecked: (companyId: number, updated: Location[]) => void
 }) {
   const mapRef = useRef<MapRef>(null)
-  const [hiringOnly, setHiringOnly] = useState(false)
+  const [statuses, setStatuses] = useState<ReadonlySet<HiringStatus>>(() => new Set(STATUS_ORDER))
+  const [query, setQuery] = useState('')
   const [selectedId, setSelectedId] = useState<number | null>(null)
 
-  const data = useMemo(() => toFeatureCollection(locations, hiringOnly), [locations, hiringOnly])
+  const visible = useMemo(
+    () => filterLocations(locations, statuses, query),
+    [locations, statuses, query],
+  )
+  const data = useMemo(() => toFeatureCollection(visible), [visible])
+
+  const toggleStatus = useCallback((status: HiringStatus) => {
+    setStatuses((current) => {
+      const next = new Set(current)
+      if (next.has(status)) {
+        next.delete(status)
+      } else {
+        next.add(status)
+      }
+      return next
+    })
+  }, [])
 
   const selected = useMemo(
     () =>
@@ -229,7 +247,14 @@ export default function JobsMap({
           />
         ) : null}
       </MapView>
-      <Controls hiringOnly={hiringOnly} onHiringOnlyChange={setHiringOnly} />
+      <Controls
+        query={query}
+        onQueryChange={setQuery}
+        statuses={statuses}
+        onToggleStatus={toggleStatus}
+        shown={visible.length}
+        total={locations.length}
+      />
     </div>
   )
 }

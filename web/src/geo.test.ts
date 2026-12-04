@@ -35,45 +35,19 @@ function location(overrides: Partial<Location> & Pick<Location, 'id'>): Location
 }
 
 describe('toFeatureCollection', () => {
-  test('keeps only hiring locations when hiring only is on', () => {
-    const collection = toFeatureCollection(
-      [
-        location({ id: 1, status: 'hiring' }),
-        location({ id: 2, status: 'no_openings' }),
-        location({ id: 3, status: 'unknown' }),
-      ],
-      true,
-    )
-
-    expect(collection.features).toHaveLength(1)
-    expect(collection.features[0].properties.id).toBe(1)
-  })
-
-  test('keeps every location when hiring only is off', () => {
-    const collection = toFeatureCollection(
-      [location({ id: 1, status: 'hiring' }), location({ id: 2, status: 'open_application_only' })],
-      false,
-    )
-
-    expect(collection.features).toHaveLength(2)
-  })
-
   test('uses longitude then latitude as coordinates', () => {
-    const collection = toFeatureCollection([location({ id: 1, lon: 24.94, lat: 60.17 })], false)
+    const collection = toFeatureCollection([location({ id: 1, lon: 24.94, lat: 60.17 })])
 
     expect(collection.features[0].geometry.coordinates).toEqual([24.94, 60.17])
   })
 
   test('counts real jobs and excludes open applications', () => {
-    const collection = toFeatureCollection(
-      [
-        location({
-          id: 1,
-          jobs: [job({ id: 1 }), job({ id: 2 }), job({ id: 3, openApplication: true })],
-        }),
-      ],
-      false,
-    )
+    const collection = toFeatureCollection([
+      location({
+        id: 1,
+        jobs: [job({ id: 1 }), job({ id: 2 }), job({ id: 3, openApplication: true })],
+      }),
+    ])
 
     expect(collection.features[0].properties.jobCount).toBe(2)
   })

@@ -13,6 +13,13 @@ export const STATUS: Record<HiringStatus, StatusStyle> = {
   unknown: { label: 'Unknown', color: '#ffffff', stroke: '#62748e' },
 }
 
+export const STATUS_ORDER: HiringStatus[] = [
+  'hiring',
+  'open_application_only',
+  'no_openings',
+  'unknown',
+]
+
 export type PointProperties = {
   id: number
   status: HiringStatus
@@ -30,20 +37,18 @@ export type PointCollection = {
   features: PointFeature[]
 }
 
-export function toFeatureCollection(locations: Location[], hiringOnly: boolean): PointCollection {
+export function toFeatureCollection(locations: Location[]): PointCollection {
   return {
     type: 'FeatureCollection',
-    features: locations
-      .filter((location) => !hiringOnly || location.status === 'hiring')
-      .map((location) => ({
-        type: 'Feature',
-        geometry: { type: 'Point', coordinates: [location.lon, location.lat] },
-        properties: {
-          id: location.id,
-          status: location.status,
-          jobCount: location.jobs.filter((job) => !job.openApplication).length,
-        },
-      })),
+    features: locations.map((location) => ({
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: [location.lon, location.lat] },
+      properties: {
+        id: location.id,
+        status: location.status,
+        jobCount: location.jobs.filter((job) => !job.openApplication).length,
+      },
+    })),
   }
 }
 

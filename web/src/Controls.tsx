@@ -1,27 +1,41 @@
-import { STATUS } from './geo'
+import { STATUS, STATUS_ORDER } from './geo'
 import type { HiringStatus } from './types'
 
-const order: HiringStatus[] = ['hiring', 'open_application_only', 'no_openings', 'unknown']
-
 type Props = {
-  hiringOnly: boolean
-  onHiringOnlyChange: (value: boolean) => void
+  query: string
+  onQueryChange: (value: string) => void
+  statuses: ReadonlySet<HiringStatus>
+  onToggleStatus: (status: HiringStatus) => void
+  shown: number
+  total: number
 }
 
-export default function Controls({ hiringOnly, onHiringOnlyChange }: Props) {
+export default function Controls({
+  query,
+  onQueryChange,
+  statuses,
+  onToggleStatus,
+  shown,
+  total,
+}: Props) {
   return (
     <div className="controls">
-      <label>
-        <input
-          type="checkbox"
-          checked={hiringOnly}
-          onChange={(event) => onHiringOnlyChange(event.target.checked)}
-        />
-        Hiring only
-      </label>
-      <ul className="legend">
-        {order.map((status) => (
-          <li key={status}>
+      <input
+        type="search"
+        className="controls-search"
+        placeholder="Search Companies, addresses, Jobs…"
+        aria-label="Search by Company, address, postal code, Careers page or Job title"
+        value={query}
+        onChange={(event) => onQueryChange(event.target.value)}
+      />
+      <fieldset className="statuses" aria-label="Hiring status">
+        {STATUS_ORDER.map((status) => (
+          <label key={status}>
+            <input
+              type="checkbox"
+              checked={statuses.has(status)}
+              onChange={() => onToggleStatus(status)}
+            />
             <span
               className="swatch"
               style={{
@@ -30,9 +44,12 @@ export default function Controls({ hiringOnly, onHiringOnlyChange }: Props) {
               }}
             />
             {STATUS[status].label}
-          </li>
+          </label>
         ))}
-      </ul>
+      </fieldset>
+      <p className="controls-count" aria-live="polite">
+        {shown} of {total} Locations
+      </p>
     </div>
   )
 }
