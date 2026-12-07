@@ -20,6 +20,7 @@ type MapLocation struct {
 	CareersURL         *string
 	HasFeed            bool
 	CareersUnreachable bool
+	CareersIsWebsite   bool
 }
 
 type MapJob struct {
@@ -51,16 +52,16 @@ type MapData struct {
 	Places      []JobPlace
 }
 
-func (s *Store) MapData(ctx context.Context) (MapData, error) {
+func (s *Store) MapData(ctx context.Context, source string) (MapData, error) {
 	var data MapData
 
-	locations, err := s.mapLocations(ctx)
+	locations, err := s.mapLocations(ctx, source)
 	if err != nil {
 		return data, err
 	}
 	data.Locations = locations
 
-	jobs, assignments, err := s.mapJobs(ctx)
+	jobs, assignments, err := s.mapJobs(ctx, source)
 	if err != nil {
 		return data, err
 	}
@@ -85,18 +86,19 @@ func (s *Store) MapData(ctx context.Context) (MapData, error) {
 	return data, nil
 }
 
-func (s *Store) mapLocations(ctx context.Context) ([]MapLocation, error) {
+func (s *Store) mapLocations(ctx context.Context, source string) ([]MapLocation, error) {
 	rows, err := s.pool.Query(ctx, `
 SELECT l.id, c.id, c.name, l.kind, l.street, l.postal_code, l.city, l.lat, l.lon, l.approximate,
        c.careers_url, (c.teamtailor_feed_url IS NOT NULL OR c.recruitee_feed_url IS NOT NULL),
-       c.careers_unreachable_at IS NOT NULL
+       c.careers_unreachable_at IS NOT NULL, COALESCE(c.careers_source = 'website', false)
 FROM locations l
 JOIN companies c ON c.id = l.company_id
 WHERE l.inactive_at IS NULL
   AND c.inactive_at IS NULL
+  AND c.source = $1
   AND l.lat IS NOT NULL
   AND l.lon IS NOT NULL
-ORDER BY l.id`)
+ORDER BY l.id`, source)
 	if err != nil {
 		return nil, fmt.Errorf("list map locations: %w", err)
 	}
@@ -119,6 +121,7 @@ ORDER BY l.id`)
 			&location.CareersURL,
 			&location.HasFeed,
 			&location.CareersUnreachable,
+			&location.CareersIsWebsite,
 		); err != nil {
 			return nil, fmt.Errorf("read map location: %w", err)
 		}
@@ -130,7 +133,7 @@ ORDER BY l.id`)
 	return locations, nil
 }
 
-func (s *Store) mapJobs(ctx context.Context) ([]MapJob, []JobLocation, error) {
+func (s *Store) mapJobs(ctx context.Context, source string) ([]MapJob, []JobLocation, error) {
 	rows, err := s.pool.Query(ctx, `
 SELECT jl.job_id, jl.location_id, j.id, j.title, j.url, j.remote, j.open_application, j.first_seen_at, l.city
 FROM job_locations jl
@@ -139,7 +142,8 @@ JOIN companies c ON c.id = j.company_id
 JOIN locations l ON l.id = jl.location_id
 WHERE j.closed_at IS NULL
   AND c.inactive_at IS NULL
-ORDER BY j.open_application, j.first_seen_at DESC, j.id, jl.location_id`)
+  AND c.source = $1
+ORDER BY j.open_application, j.first_seen_at DESC, j.id, jl.location_id`, source)
 	if err != nil {
 		return nil, nil, fmt.Errorf("list map jobs: %w", err)
 	}

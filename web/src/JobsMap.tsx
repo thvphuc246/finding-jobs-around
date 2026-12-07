@@ -7,8 +7,8 @@ import MapView, {
   Layer,
   type MapLayerMouseEvent,
   type MapRef,
+  Source as MapSource,
   NavigationControl,
-  Source,
   type ViewStateChangeEvent,
 } from 'react-map-gl/maplibre'
 import Controls from './Controls'
@@ -16,7 +16,7 @@ import { filterLocations } from './filter'
 import { boundsOf, STATUS, STATUS_ORDER, toFeatureCollection } from './geo'
 import LocationPopup from './LocationPopup'
 import { readItem } from './storage'
-import type { HiringStatus, Location } from './types'
+import type { HiringStatus, Location, Source } from './types'
 import { loadView, saveView } from './view'
 
 setWorkerUrl(maplibreWorkerUrl)
@@ -32,9 +32,13 @@ const jobCountFilter: FilterSpecification = [
 ]
 
 export default function JobsMap({
+  source,
+  onSourceChange,
   locations,
   onCompanyRechecked,
 }: {
+  source: Source
+  onSourceChange: (source: Source) => void
   locations: Location[]
   onCompanyRechecked: (companyId: number, updated: Location[]) => void
 }) {
@@ -158,7 +162,7 @@ export default function JobsMap({
         <NavigationControl position="top-right" />
         <GeolocateControl position="top-right" positionOptions={{ enableHighAccuracy: true }} />
         <AttributionControl customAttribution="Geocoding: Digitransit" />
-        <Source
+        <MapSource
           id="locations"
           type="geojson"
           data={data}
@@ -235,7 +239,7 @@ export default function JobsMap({
               'text-halo-width': 1.5,
             }}
           />
-        </Source>
+        </MapSource>
         {selected ? (
           <LocationPopup
             key={selected.id}
@@ -248,6 +252,8 @@ export default function JobsMap({
         ) : null}
       </MapView>
       <Controls
+        source={source}
+        onSourceChange={onSourceChange}
         query={query}
         onQueryChange={setQuery}
         statuses={statuses}

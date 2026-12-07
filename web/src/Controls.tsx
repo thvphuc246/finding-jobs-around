@@ -1,7 +1,10 @@
 import { STATUS, STATUS_ORDER } from './geo'
-import type { HiringStatus } from './types'
+import { parseSource, SOURCE_LABEL, SOURCE_ORDER } from './source'
+import type { HiringStatus, Source } from './types'
 
 type Props = {
+  source: Source
+  onSourceChange: (source: Source) => void
   query: string
   onQueryChange: (value: string) => void
   statuses: ReadonlySet<HiringStatus>
@@ -11,6 +14,8 @@ type Props = {
 }
 
 export default function Controls({
+  source,
+  onSourceChange,
   query,
   onQueryChange,
   statuses,
@@ -28,6 +33,18 @@ export default function Controls({
         value={query}
         onChange={(event) => onQueryChange(event.target.value)}
       />
+      <select
+        className="controls-source"
+        aria-label="Source"
+        value={source}
+        onChange={(event) => onSourceChange(parseSource(event.target.value))}
+      >
+        {SOURCE_ORDER.map((option) => (
+          <option key={option} value={option}>
+            {SOURCE_LABEL[option]}
+          </option>
+        ))}
+      </select>
       <fieldset className="statuses" aria-label="Hiring status">
         {STATUS_ORDER.map((status) => (
           <label key={status}>

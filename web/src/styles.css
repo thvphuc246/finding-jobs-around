@@ -167,7 +167,8 @@ body {
   font-size: 13px;
 }
 
-.controls-search {
+.controls-search,
+.controls-source {
   width: 100%;
   padding: 8px 12px;
   border: 1px solid var(--border);
@@ -178,7 +179,8 @@ body {
   background: var(--background);
 }
 
-.controls-search:focus-visible {
+.controls-search:focus-visible,
+.controls-source:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 1px;
 }

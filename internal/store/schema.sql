@@ -61,3 +61,14 @@ CREATE TABLE IF NOT EXISTS job_locations (
     location_id bigint NOT NULL REFERENCES locations (id),
     PRIMARY KEY (job_id, location_id)
 );
+
+ALTER TABLE companies
+    ADD COLUMN IF NOT EXISTS source text NOT NULL DEFAULT 'members' CHECK (source IN ('members', 'thehub')),
+    ADD COLUMN IF NOT EXISTS source_key text;
+CREATE UNIQUE INDEX IF NOT EXISTS companies_source_key ON companies (source, source_key);
+CREATE SEQUENCE IF NOT EXISTS thehub_ids START 1000000000 OWNED BY companies.id;
+ALTER TABLE companies DROP CONSTRAINT IF EXISTS companies_careers_source_check;
+ALTER TABLE companies ADD CONSTRAINT companies_careers_source_check
+    CHECK (careers_source IN ('csv', 'detected', 'website'));
+UPDATE companies SET careers_url = website_url, careers_source = 'website'
+WHERE careers_source = 'detected' AND careers_url IS NULL AND website_url IS NOT NULL;

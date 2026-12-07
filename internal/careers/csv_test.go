@@ -8,19 +8,22 @@ import (
 )
 
 func TestLoad(t *testing.T) {
-	path := writeFile(t, "company_id,company_name,careers_url\n1,Acme Oy,https://acme.fi/careers\n2,Beta Oy,\n")
+	path := writeFile(t, "company_id,company_name,careers_url\n1,Acme Oy,https://acme.fi/careers\n2,Beta Oy,\nthehub:iceye,ICEYE,https://iceye.com/careers\n")
 	overrides, err := Load(path)
 	if err != nil {
 		t.Fatalf("Load returned error: %v", err)
 	}
-	if len(overrides) != 2 {
-		t.Fatalf("got %d overrides, want 2", len(overrides))
+	if len(overrides) != 3 {
+		t.Fatalf("got %d overrides, want 3", len(overrides))
 	}
-	if overrides[1].URL != "https://acme.fi/careers" {
-		t.Errorf("override 1 URL is %q", overrides[1].URL)
+	if overrides["1"].URL != "https://acme.fi/careers" {
+		t.Errorf("override 1 URL is %q", overrides["1"].URL)
 	}
-	if override, ok := overrides[2]; !ok || override.URL != "" {
+	if override, ok := overrides["2"]; !ok || override.URL != "" {
 		t.Errorf("override 2 is %+v, want an empty URL", override)
+	}
+	if overrides["thehub:iceye"].URL != "https://iceye.com/careers" {
+		t.Errorf("override thehub:iceye URL is %q", overrides["thehub:iceye"].URL)
 	}
 }
 
@@ -41,8 +44,23 @@ func TestLoadRejectsInvalidFile(t *testing.T) {
 			line:    "line 2",
 		},
 		{
+			name:    "empty thehub slug",
+			content: "company_id,company_name,careers_url\nthehub:,Acme Oy,https://acme.fi\n",
+			line:    "line 2",
+		},
+		{
+			name:    "unknown key prefix",
+			content: "company_id,company_name,careers_url\nfoo:bar,Acme Oy,https://acme.fi\n",
+			line:    "line 2",
+		},
+		{
 			name:    "duplicate id",
 			content: "company_id,company_name,careers_url\n1,Acme Oy,https://acme.fi\n1,Acme Oy,https://acme.fi\n",
+			line:    "line 3",
+		},
+		{
+			name:    "duplicate thehub key",
+			content: "company_id,company_name,careers_url\nthehub:iceye,ICEYE,https://iceye.com\nthehub:iceye,ICEYE,https://iceye.com\n",
 			line:    "line 3",
 		},
 		{

@@ -13,6 +13,7 @@ import (
 	"github.com/thvphuc246/finding-jobs-around/internal/recruitee"
 	"github.com/thvphuc246/finding-jobs-around/internal/store"
 	"github.com/thvphuc246/finding-jobs-around/internal/teamtailor"
+	"github.com/thvphuc246/finding-jobs-around/internal/thehub"
 )
 
 type Report struct {
@@ -32,6 +33,9 @@ type Report struct {
 	JobsOpen        int
 	OpenedToday     int
 	ClosedToday     int
+	HubCompanies    int
+	HubSkipped      int
+	HubFailed       bool
 }
 
 type Geocoder interface {
@@ -41,6 +45,7 @@ type Geocoder interface {
 type Deps struct {
 	Store        *store.Store
 	Fetch        func(ctx context.Context) ([]members.Row, error)
+	FetchHub     func(ctx context.Context) ([]thehub.Company, int, error)
 	Geocoder     Geocoder
 	Careers      *careers.Client
 	CareersPath  string
@@ -84,6 +89,22 @@ func Run(ctx context.Context, deps Deps) (Report, error) {
 	}
 	report.NewlyInactive = inactive
 
+	if deps.FetchHub != nil {
+		hubCompanies, hubSkipped, err := deps.FetchHub(ctx)
+		if err != nil {
+			report.HubFailed = true
+			deps.Log.Warn("fetch thehub failed", "error", err)
+		} else {
+			hubInactive, err := deps.Store.SaveHub(ctx, hubCompanies, deps.Now)
+			if err != nil {
+				return report, err
+			}
+			report.NewlyInactive += hubInactive
+			report.HubCompanies = len(hubCompanies)
+			report.HubSkipped = hubSkipped
+		}
+	}
+
 	pending, err := deps.Store.PendingGeocode(ctx)
 	if err != nil {
 		return report, err
@@ -113,14 +134,15 @@ func Run(ctx context.Context, deps Deps) (Report, error) {
 		}
 	}
 
-	applied := make(map[int64]careers.Override, len(overrides))
-	known := make(map[int64]bool, len(companies))
-	for _, company := range companies {
-		known[company.ID] = true
+	known, err := deps.Store.CompanyKeys(ctx)
+	if err != nil {
+		return report, err
 	}
-	for id, override := range overrides {
-		if !known[id] {
-			deps.Log.Warn("careers override for unknown company", "company_id", id)
+	applied := make(map[int64]careers.Override, len(overrides))
+	for key, override := range overrides {
+		id, ok := known[key]
+		if !ok {
+			deps.Log.Warn("careers override for unknown company", "company_key", key)
 			continue
 		}
 		applied[id] = override

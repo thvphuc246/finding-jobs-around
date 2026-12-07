@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"sync"
 	"testing"
 	"time"
@@ -16,6 +17,7 @@ import (
 	"github.com/thvphuc246/finding-jobs-around/internal/members"
 	"github.com/thvphuc246/finding-jobs-around/internal/store"
 	"github.com/thvphuc246/finding-jobs-around/internal/teamtailor"
+	"github.com/thvphuc246/finding-jobs-around/internal/thehub"
 	"github.com/thvphuc246/finding-jobs-around/internal/useragent"
 )
 
@@ -147,6 +149,51 @@ func TestHandlerRecheck(t *testing.T) {
 			t.Fatalf("status = %d, want 405", recorder.Code)
 		}
 	})
+}
+
+func TestHandlerRecheckTheHub(t *testing.T) {
+	db, conn := testDatabase(t)
+	site := newRecheckSite(t)
+	now := fixedNow
+	handler := Handler(db, localFeeds(), func() time.Time { return now })
+
+	hub := thehub.Company{
+		Key:        "iceye",
+		Name:       "ICEYE",
+		WebsiteURL: "https://www.iceye.com",
+		Lat:        60.18734680000001,
+		Lon:        24.815301599999998,
+	}
+	if _, err := db.SaveHub(context.Background(), []thehub.Company{hub}, now); err != nil {
+		t.Fatalf("save thehub company: %v", err)
+	}
+	var id int64
+	if err := conn.QueryRow(context.Background(), "SELECT id FROM companies WHERE source = 'thehub' AND source_key = $1", hub.Key).Scan(&id); err != nil {
+		t.Fatalf("read thehub company: %v", err)
+	}
+	careersURL := site.server.URL + "/careers"
+	if err := db.SaveDetectedCareers(context.Background(), id, &careersURL, hub.WebsiteURL); err != nil {
+		t.Fatalf("save thehub careers: %v", err)
+	}
+
+	recorder := postRecheck(t, handler, strconv.FormatInt(id, 10))
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200; body %s", recorder.Code, recorder.Body.String())
+	}
+	response := decodeLocations(t, recorder)
+	if len(response.Locations) != 1 {
+		t.Fatalf("locations = %d, want 1", len(response.Locations))
+	}
+	location := response.Locations[0]
+	if location.ID != id || location.CompanyID != id {
+		t.Errorf("location = %d of company %d, want %d", location.ID, location.CompanyID, id)
+	}
+	if location.Status != StatusHiring || len(location.Jobs) != 1 {
+		t.Errorf("location = %+v, want hiring with the feed's job", location)
+	}
+	if location.Street != "" || location.City != "" {
+		t.Errorf("thehub location has an address: %q, %q", location.Street, location.City)
+	}
 }
 
 type recheckSite struct {

@@ -23,7 +23,7 @@ func recheck(db *store.Store, feeds *teamtailor.Client, now func() time.Time) ht
 		}
 
 		at := now()
-		careersURL, err := db.ClaimFeedRecheck(r.Context(), id, at, recheckCooldown)
+		careersURL, source, err := db.ClaimFeedRecheck(r.Context(), id, at, recheckCooldown)
 		if errors.Is(err, store.ErrNotRecheckable) {
 			writeJSON(w, http.StatusNotFound, map[string]string{"error": "company cannot be rechecked"})
 			return
@@ -78,7 +78,7 @@ func recheck(db *store.Store, feeds *teamtailor.Client, now func() time.Time) ht
 			}
 		}
 
-		data, err := db.MapData(r.Context())
+		data, err := db.MapData(r.Context(), source)
 		if err != nil {
 			slog.Error("load map locations", "error", err)
 			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to load locations"})

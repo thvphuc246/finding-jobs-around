@@ -69,10 +69,12 @@ export default function LocationPopup({
             </span>
           </div>
           <h2>{location.companyName}</h2>
-          <p className="popup-address">
-            {location.street}, {location.postalCode} {location.city}
-            {location.approximate ? ' · Approximate location' : ''}
-          </p>
+          {location.street !== '' ? (
+            <p className="popup-address">
+              {location.street}, {location.postalCode} {location.city}
+              {location.approximate ? ' · Approximate location' : ''}
+            </p>
+          ) : null}
         </header>
         <section className="popup-jobs">
           <div className="popup-section-heading">
@@ -155,7 +157,8 @@ export default function LocationPopup({
             target="_blank"
             rel="noopener noreferrer"
           >
-            Visit careers page <span aria-hidden="true">↗</span>
+            Visit {location.careersIsWebsite ? 'website' : 'careers page'}{' '}
+            <span aria-hidden="true">↗</span>
           </a>
         ) : (
           <p className="popup-careers popup-careers-none">No careers page known</p>
