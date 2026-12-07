@@ -1,5 +1,7 @@
 export type HiringStatus = 'hiring' | 'open_application_only' | 'no_openings' | 'unknown'
 
+export type Source = 'members' | 'thehub'
+
 export type OtherPlace = {
   city: string
   locationId: number | null
@@ -27,6 +29,7 @@ export type Location = {
   lon: number
   approximate: boolean
   careersUrl: string | null
+  careersIsWebsite: boolean
   hasFeed: boolean
   status: HiringStatus
   jobs: Job[]

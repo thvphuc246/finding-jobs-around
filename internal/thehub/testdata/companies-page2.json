@@ -1,0 +1,135 @@
+{
+  "docs": [
+    {
+      "id": "5cdc182553f6071912de7948",
+      "key": "tiitus-group",
+      "name": "Tiitus Group",
+      "logoImage": {
+        "id": "5d7e15182202284e09e1dbfe",
+        "size": 2810,
+        "filetype": "image/png",
+        "originalname": "tiitus-logo-thehub.png",
+        "path": "/files/s3/20220311105528-0df57d4902183dc959d884def4250569.png"
+      },
+      "whatWeDo": "Tiitus kokoaa yhteen oppilaitokset, työnantajat ja opiskelijat. Autamme oppilaitoksia digitalisoimaan yhteyksiä työelämään Tiituksen oppilaitoksille tarkoitetun ura- ja rekrytointipalvelun avulla. Tiituksen avulla työnantajat voivat tavoittaa usean eri oppilaitoksen opiskelijat yhdellä ilmoituksella maksuttomasti, ja opiskelijat voivat löytää helposti ja nopeasti opiskelijoille tarkoitettuja työ- ja harjoittelupaikkoja.",
+      "website": "https://www.tiitus.fi/",
+      "numberOfEmployees": "1-10",
+      "founded": "2016",
+      "perks": [],
+      "stage": "goToMarket",
+      "numberOfActiveJobs": 0,
+      "isImpact": false,
+      "platform": {
+        "thehub": true,
+        "plusimpact": false
+      },
+      "communityProgramStatus": "DEFAULT",
+      "instantClaimStatus": "DISABLED",
+      "isFreeJobPostingAvailable": false,
+      "hasActiveCredits": false,
+      "activeCredits": 0,
+      "sdgs": [],
+      "industries": [
+        "education",
+        "itsoftware"
+      ],
+      "businessModels": [],
+      "countries": [
+        {
+          "countryCode": "FI",
+          "location": {
+            "country": "Finland"
+          },
+          "geoLocation": {
+            "center": {
+              "type": "Point",
+              "_id": "5e54d6f25292ad6285593fb5",
+              "coordinates": [
+                24.949491599999988,
+                60.16755289999999
+              ]
+            }
+          },
+          "status": "ACTIVE"
+        }
+      ],
+      "followed": false,
+      "unbounceGroup": 1,
+      "plusimpact": {
+        "status": "DISABLED"
+      }
+    },
+    {
+      "id": "5bfbf0d720aee7240f55081a",
+      "key": "vibecatch",
+      "name": "VibeCatch",
+      "logoImage": {
+        "id": "5d7e15172202284e09e1d9dc",
+        "size": 36253,
+        "filetype": "image/png",
+        "originalname": "VibeCatch Meerkat.png",
+        "path": "/files/s3/20220311105817-6d2079df7e6f510dba54eda902720457.png"
+      },
+      "whatWeDo": "Web and mobile solution for companies of 100+ employees to improve employee engagement via automated feedback collection. VibeCatch enables the setting up of automated polls collecting relevant feedback from your employees. You can use your own questions or our scientific QWL framework with ready-made questions and automatic analysis. Our QWL method is the only scientifically validated method guaranteed to have an impact on employee engagement as well as your company's financial results.",
+      "website": "https://vibecatch.com/",
+      "numberOfEmployees": "1-10",
+      "founded": "2017",
+      "perks": [
+        "566563ca872626876801fd1e",
+        "56656510872626876801fd1f",
+        "5665653e872626876801fd20",
+        "566565af872626876801fd21",
+        "5665660c872626876801fd22",
+        "566566ac872626876801fd23",
+        "5665790e872626876801fd2c",
+        "5931407ae0c037522595dd00"
+      ],
+      "stage": "goToMarket",
+      "funding": "looking",
+      "numberOfActiveJobs": 0,
+      "isImpact": false,
+      "platform": {
+        "thehub": true,
+        "plusimpact": false
+      },
+      "communityProgramStatus": "DEFAULT",
+      "instantClaimStatus": "DISABLED",
+      "isFreeJobPostingAvailable": false,
+      "hasActiveCredits": false,
+      "activeCredits": 0,
+      "sdgs": [],
+      "industries": [
+        "itsoftware"
+      ],
+      "businessModels": [],
+      "countries": [
+        {
+          "countryCode": "FI",
+          "location": {
+            "country": "Finland"
+          },
+          "geoLocation": {
+            "center": {
+              "type": "Point",
+              "_id": "5e54d6f25292ad628559410d",
+              "coordinates": [
+                24.820314300000064,
+                60.17955309999999
+              ]
+            }
+          },
+          "status": "ACTIVE"
+        }
+      ],
+      "followed": false,
+      "unbounceGroup": 1,
+      "plusimpact": {
+        "status": "DISABLED"
+      }
+    }
+  ],
+  "total": 6,
+  "limit": 15,
+  "page": 2,
+  "pages": 2
+}

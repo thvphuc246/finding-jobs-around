@@ -1,12 +1,15 @@
-import type { Location, LocationsResponse } from './types'
+import type { Location, LocationsResponse, Source } from './types'
 
 export type RecheckResult =
   | { kind: 'done'; locations: Location[] }
   | { kind: 'cooldown'; retryAfterSeconds: number }
   | { kind: 'failed' }
 
-export async function fetchLocations(signal: AbortSignal): Promise<LocationsResponse> {
-  const response = await fetch('/api/locations', { signal })
+export async function fetchLocations(
+  source: Source,
+  signal: AbortSignal,
+): Promise<LocationsResponse> {
+  const response = await fetch(`/api/locations?source=${source}`, { signal })
   if (!response.ok) {
     throw new Error(`Failed to load locations (HTTP ${response.status})`)
   }

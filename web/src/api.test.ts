@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test'
-import { recheckCompany } from './api'
+import { fetchLocations, recheckCompany } from './api'
 import type { Location } from './types'
 
 const originalFetch = globalThis.fetch
@@ -20,6 +20,7 @@ const location: Location = {
   lon: 24.94,
   approximate: false,
   careersUrl: 'https://example.com/careers',
+  careersIsWebsite: false,
   hasFeed: false,
   status: 'hiring',
   jobs: [],
@@ -28,6 +29,23 @@ const location: Location = {
 function stubFetch(response: () => Response) {
   globalThis.fetch = (() => Promise.resolve(response())) as unknown as typeof fetch
 }
+
+describe('fetchLocations', () => {
+  test('requests the selected source', async () => {
+    let requested = ''
+    globalThis.fetch = ((input: string | URL | Request) => {
+      requested = String(input)
+      return Promise.resolve(
+        new Response(JSON.stringify({ locations: [location] }), { status: 200 }),
+      )
+    }) as unknown as typeof fetch
+
+    const response = await fetchLocations('thehub', new AbortController().signal)
+
+    expect(requested).toBe('/api/locations?source=thehub')
+    expect(response.locations).toEqual([location])
+  })
+})
 
 describe('recheckCompany', () => {
   test('returns done with the updated locations', async () => {

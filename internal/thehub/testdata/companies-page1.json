@@ -1,0 +1,425 @@
+{
+  "docs": [
+    {
+      "id": "6a7db8cbb689eba45cf5ef62",
+      "key": "dm-faster",
+      "name": "DM Faster",
+      "logoImage": {
+        "id": "6a7db537b689eba45cf53253",
+        "size": 4239,
+        "filetype": "image/jpeg",
+        "originalname": "dmfaster-logo.jpg",
+        "path": "/files/s3/20260813121447-188737e896a2b132b63446e8e67b7e55.jpg"
+      },
+      "whatWeDo": "DM Faster is building a faster way for B2B teams to turn target accounts into qualified sales conversations. Our platform combines Finnish company intelligence, decision-maker discovery, coordinated outreach across email, LinkedIn, Instagram, Facebook and SMS, and a shared inbox and pipeline in one workflow.\n\nInstead of stitching together databases, spreadsheets and isolated sending tools, sales teams can focus on the right companies, reach people through the channels that fit them, and move interested replies toward sales meetings. We are based in Finland and are developing the product for ambitious sales teams that value efficiency, relevance and measurable outcomes.",
+      "website": "https://dmfaster.com",
+      "numberOfEmployees": "1-10",
+      "founded": "2026",
+      "perks": [
+        "5d7e475198dc732d926b6482",
+        "5d7e475198dc732d926b6483",
+        "566563ca872626876801fd1e",
+        "566578ea872626876801fd2b"
+      ],
+      "funding": "notLooking",
+      "fundingStage": "bootstrapping",
+      "numberOfActiveJobs": 0,
+      "isImpact": false,
+      "platform": {
+        "thehub": true,
+        "plusimpact": false
+      },
+      "communityProgramStatus": "DEFAULT",
+      "instantClaimStatus": "DISABLED",
+      "isFreeJobPostingAvailable": false,
+      "hasActiveCredits": false,
+      "activeCredits": 0,
+      "sdgs": [],
+      "industries": [
+        "itsoftware",
+        "saas",
+        "sales"
+      ],
+      "businessModels": [
+        "companies"
+      ],
+      "countries": [
+        {
+          "countryCode": "FI",
+          "location": {
+            "country": "Finland"
+          },
+          "geoLocation": {
+            "bounds": {
+              "type": "Polygon",
+              "_id": "6a7db8cbb689eba45cf5ef79",
+              "coordinates": [
+                [
+                  [
+                    22.1409365302915,
+                    60.54630718029151
+                  ],
+                  [
+                    22.1382385697085,
+                    60.54630718029151
+                  ],
+                  [
+                    22.1382385697085,
+                    60.5436092197085
+                  ],
+                  [
+                    22.1409365302915,
+                    60.5436092197085
+                  ],
+                  [
+                    22.1409365302915,
+                    60.54630718029151
+                  ]
+                ]
+              ]
+            },
+            "center": {
+              "type": "Point",
+              "_id": "6a7db8cbb689eba45cf5ef78",
+              "coordinates": [
+                22.1394063,
+                60.54498630000001
+              ]
+            }
+          },
+          "status": "ACTIVE"
+        }
+      ],
+      "followed": false,
+      "unbounceGroup": 0,
+      "plusimpact": {
+        "status": "DISABLED"
+      }
+    },
+    {
+      "id": "5b61aa87c47f543f792d4596",
+      "key": "iceye",
+      "name": "ICEYE",
+      "logoImage": {
+        "id": "5d7e15172202284e09e1d800",
+        "size": 41829,
+        "filetype": "image/png",
+        "originalname": "0.png",
+        "path": "/files/s3/20220301135117-f38e77a4f5f0bd966f5e996ba643bd05.png"
+      },
+      "whatWeDo": "ICEYE is building a satellite-based service to provide the world with access to near-real-time imagery from space. Our synthetic aperture radar (SAR) instrument can capture images through clouds, darkness and other obscuring elements, making it more reliable for operational use than optical camera systems.\r\nBy using modern engineering methodologies, ICEYE is able to develop SAR technology in a more compact and efficient form than before. In this way we are making SAR imaging accessible and affordable to any size of organization or business.\r\nWe believe that broader access to SAR will see the technology being used in entirely new ways to support decision making for trade, exploration, relief efforts, farming, environmental protection and more.",
+      "website": "https://www.iceye.com",
+      "numberOfEmployees": "11-50",
+      "founded": "2015",
+      "perks": [],
+      "stage": "growth",
+      "numberOfActiveJobs": 174,
+      "isImpact": false,
+      "platform": {
+        "thehub": true,
+        "plusimpact": false
+      },
+      "communityProgramStatus": "DEFAULT",
+      "instantClaimStatus": "DISABLED",
+      "isFreeJobPostingAvailable": false,
+      "hasActiveCredits": false,
+      "activeCredits": 0,
+      "sdgs": [],
+      "industries": [
+        "itsoftware"
+      ],
+      "businessModels": [],
+      "countries": [
+        {
+          "countryCode": "FI",
+          "location": {
+            "country": "Finland"
+          },
+          "geoLocation": {
+            "center": {
+              "type": "Point",
+              "_id": "5e54d6f25292ad628559424b",
+              "coordinates": [
+                24.815301599999998,
+                60.18734680000001
+              ]
+            }
+          },
+          "status": "ACTIVE"
+        }
+      ],
+      "followed": false,
+      "unbounceGroup": 1,
+      "plusimpact": {
+        "status": "DISABLED"
+      }
+    },
+    {
+      "id": "5668154a3c96bbd45be72d5e",
+      "key": "ageras-as",
+      "name": "Shine (formerly Ageras)",
+      "logoImage": {
+        "id": "649c0f632bcf8c2899385994",
+        "size": 512449,
+        "filetype": "image/jpeg",
+        "originalname": "Ageras_Logomark_Electric_RGB.jpg",
+        "path": "/files/s3/20230628104555-e0f13e89b6c97a8a280e5866a24b7167.jpg"
+      },
+      "whatWeDo": "With offices located in Copenhagen, Espoo, Berlin, Amsterdam, Gdansk and Philadelphia, Ageras is a leading international provider of banking and accounting services assisting small businesses across Europe and the US with tax preparation services and admin software. Our 4 main products include a cloud-based business admin & accounting software, business banking, financing for SMEs, and a marketplace to connect business owners with accountants. Through our high-end digital tools, products, and services, we aim to build the best ecosystem around the financial needs of small businesses, reduce their administrative tasks, and enable them to focus on their core deliverables. With all our product offerings we are currently serving 182,000+ customers internationally.\n\nWe enable success for small businesses.\n\n",
+      "website": "https://shine.co",
+      "numberOfEmployees": "200+",
+      "founded": "2012",
+      "perks": [
+        "56656510872626876801fd1f",
+        "5665653e872626876801fd20",
+        "566565af872626876801fd21",
+        "566578c0872626876801fd2a",
+        "566563ca872626876801fd1e",
+        "5931407ae0c037522595dd00",
+        "5d7e475198dc732d926b6482",
+        "5d7e475198dc732d926b6484"
+      ],
+      "stage": "growth",
+      "funding": "notLooking",
+      "fundingStage": "seriesb",
+      "numberOfActiveJobs": 29,
+      "isImpact": false,
+      "platform": {
+        "thehub": true,
+        "plusimpact": false
+      },
+      "communityProgramStatus": "DEFAULT",
+      "instantClaimStatus": "DISABLED",
+      "isFreeJobPostingAvailable": false,
+      "hasActiveCredits": false,
+      "activeCredits": 0,
+      "sdgs": [],
+      "industries": [
+        "itsoftware",
+        "saas",
+        "service"
+      ],
+      "businessModels": [
+        "marketplace"
+      ],
+      "countries": [
+        {
+          "countryCode": "DK",
+          "location": {
+            "country": "Denmark"
+          },
+          "geoLocation": {
+            "bounds": {
+              "type": "Polygon",
+              "_id": "5ea2f0600a3542512794476a",
+              "coordinates": [
+                [
+                  [
+                    12.5735671802915,
+                    55.6830684802915
+                  ],
+                  [
+                    12.5708692197085,
+                    55.6830684802915
+                  ],
+                  [
+                    12.5708692197085,
+                    55.6803705197085
+                  ],
+                  [
+                    12.5735671802915,
+                    55.6803705197085
+                  ],
+                  [
+                    12.5735671802915,
+                    55.6830684802915
+                  ]
+                ]
+              ]
+            },
+            "center": {
+              "type": "Point",
+              "_id": "5e54d6f85292ad6285597604",
+              "coordinates": [
+                12.5721223,
+                55.6816968
+              ]
+            }
+          },
+          "status": "ACTIVE"
+        },
+        {
+          "countryCode": "FI",
+          "location": {
+            "country": "Finland"
+          },
+          "geoLocation": {
+            "center": {
+              "type": "Point",
+              "_id": "6603fb663748e2e99c6595e8",
+              "coordinates": [
+                24.8309368,
+                60.1788792
+              ]
+            },
+            "bounds": {
+              "type": "Polygon",
+              "_id": "6603fb663748e2e99c6595e9",
+              "coordinates": [
+                [
+                  [
+                    24.8312217,
+                    60.17910259999999
+                  ],
+                  [
+                    24.830634,
+                    60.17910259999999
+                  ],
+                  [
+                    24.830634,
+                    60.17864689999999
+                  ],
+                  [
+                    24.8312217,
+                    60.17864689999999
+                  ],
+                  [
+                    24.8312217,
+                    60.17910259999999
+                  ]
+                ]
+              ]
+            }
+          },
+          "status": "ACTIVE"
+        }
+      ],
+      "followed": false,
+      "unbounceGroup": 2,
+      "plusimpact": {
+        "status": "DISABLED"
+      }
+    },
+    {
+      "id": "59ba3b45af436fb52d3ac45c",
+      "key": "siloai",
+      "name": "Silo AI",
+      "logoImage": {
+        "id": "60656774c5b717064c0f5458",
+        "size": 10367,
+        "filetype": "image/png",
+        "originalname": "Silo-stamp-dark-2x.png",
+        "path": "/files/s3/20210401062556-4eca8600c65f6ec2405a3624815a208c.png"
+      },
+      "whatWeDo": "Silo AI is the largest private AI lab in the Nordics – a trusted AI partner that brings competitive advantage to product R&D. We build AI-driven solutions and products to enable autonomous vehicles, industry 4.0, and smart devices, networks, and cities. Silo AI provides its customers unique access to world-class AI expertise, as well as the Silo OS infrastructure to speed up AI development and deployment. Established in 2017, Silo AI is on its path to becoming the European flagship AI company, with offices currently in Helsinki, Turku, Oulu, Stockholm, London and Palo Alto.\r\n",
+      "website": "https://silo.ai/",
+      "numberOfEmployees": "101-200",
+      "video": "",
+      "founded": "2017",
+      "perks": [
+        "566563ca872626876801fd1e",
+        "56656510872626876801fd1f",
+        "5665653e872626876801fd20",
+        "566565af872626876801fd21",
+        "5665660c872626876801fd22",
+        "566578ea872626876801fd2b",
+        "5665790e872626876801fd2c",
+        "5931407ae0c037522595dd00",
+        "5d7e475198dc732d926b6482",
+        "5d7e475198dc732d926b6485",
+        "5d7e475198dc732d926b6484",
+        "5d7e475198dc732d926b6486",
+        "566566ac872626876801fd23"
+      ],
+      "stage": "growth",
+      "funding": "notLooking",
+      "fundingStage": "seriesa",
+      "numberOfActiveJobs": 0,
+      "isImpact": true,
+      "platform": {
+        "thehub": true,
+        "plusimpact": true
+      },
+      "communityProgramStatus": "DEFAULT",
+      "instantClaimStatus": "DISABLED",
+      "isFreeJobPostingAvailable": false,
+      "hasActiveCredits": false,
+      "activeCredits": 0,
+      "sdgs": [
+        "industry"
+      ],
+      "industries": [
+        "greentech",
+        "fintech",
+        "healthcare",
+        "itsoftware",
+        "maritime",
+        "service",
+        "manufacturing",
+        "telecommunications",
+        "retail",
+        "robotics",
+        "iot"
+      ],
+      "businessModels": [
+        "companies"
+      ],
+      "countries": [
+        {
+          "countryCode": "SE",
+          "location": {
+            "country": "Sweden"
+          },
+          "geoLocation": {
+            "bounds": {
+              "type": "Polygon",
+              "_id": "606568fcc5b717064c0f9a1f",
+              "coordinates": [
+                [
+                  [
+                    18.0567452802915,
+                    59.3314330802915
+                  ],
+                  [
+                    18.05404731970849,
+                    59.3314330802915
+                  ],
+                  [
+                    18.05404731970849,
+                    59.32873511970849
+                  ],
+                  [
+                    18.0567452802915,
+                    59.32873511970849
+                  ],
+                  [
+                    18.0567452802915,
+                    59.3314330802915
+                  ]
+                ]
+              ]
+            },
+            "center": {
+              "type": "Point",
+              "_id": "606568fcc5b717064c0f9a1e",
+              "coordinates": [
+                18.0553963,
+                59.3300841
+              ]
+            }
+          },
+          "status": "ACTIVE"
+        }
+      ],
+      "followed": false,
+      "unbounceGroup": 1,
+      "plusimpact": {
+        "status": "ACTIVE"
+      }
+    }
+  ],
+  "total": 6,
+  "limit": 15,
+  "page": 1,
+  "pages": 2
+}

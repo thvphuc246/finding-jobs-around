@@ -14,6 +14,7 @@ import (
 	"github.com/thvphuc246/finding-jobs-around/internal/geocode"
 	"github.com/thvphuc246/finding-jobs-around/internal/members"
 	"github.com/thvphuc246/finding-jobs-around/internal/teamtailor"
+	"github.com/thvphuc246/finding-jobs-around/internal/thehub"
 )
 
 //go:embed schema.sql
@@ -130,13 +131,15 @@ SET company_id = EXCLUDED.company_id,
 
 	companyResult, err := tx.Exec(ctx, `
 UPDATE companies SET inactive_at = $1
-WHERE inactive_at IS NULL AND id <> ALL($2)`, now, companyIDs)
+WHERE inactive_at IS NULL AND source = 'members' AND id <> ALL($2)`, now, companyIDs)
 	if err != nil {
 		return 0, fmt.Errorf("deactivate companies: %w", err)
 	}
 	locationResult, err := tx.Exec(ctx, `
 UPDATE locations SET inactive_at = $1
-WHERE inactive_at IS NULL AND id <> ALL($2)`, now, locationIDs)
+WHERE inactive_at IS NULL
+  AND company_id IN (SELECT id FROM companies WHERE source = 'members')
+  AND id <> ALL($2)`, now, locationIDs)
 	if err != nil {
 		return 0, fmt.Errorf("deactivate locations: %w", err)
 	}
@@ -147,11 +150,98 @@ WHERE inactive_at IS NULL AND id <> ALL($2)`, now, locationIDs)
 	return int(companyResult.RowsAffected() + locationResult.RowsAffected()), nil
 }
 
+func (s *Store) SaveHub(ctx context.Context, companies []thehub.Company, now time.Time) (int, error) {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("begin thehub save: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	keys := make([]string, 0, len(companies))
+	locationIDs := make([]int64, 0, len(companies))
+
+	for _, company := range companies {
+		keys = append(keys, company.Key)
+		var id int64
+		if err := tx.QueryRow(ctx, `
+INSERT INTO companies (id, source, source_key, name, website_url, updated_at)
+VALUES (nextval('thehub_ids'), 'thehub', $1, $2, NULLIF($3, ''), $4)
+ON CONFLICT (source, source_key) DO UPDATE
+SET name = EXCLUDED.name,
+    website_url = EXCLUDED.website_url,
+    updated_at = EXCLUDED.updated_at,
+    inactive_at = NULL
+RETURNING id`,
+			company.Key, company.Name, company.WebsiteURL, now).Scan(&id); err != nil {
+			return 0, fmt.Errorf("save thehub company %s: %w", company.Key, err)
+		}
+		locationIDs = append(locationIDs, id)
+
+		if _, err := tx.Exec(ctx, `
+INSERT INTO locations (id, company_id, kind, street, postal_code, city, lat, lon, approximate, updated_at)
+VALUES ($1, $1, 'head_office', '', '', '', $2, $3, false, $4)
+ON CONFLICT (id) DO UPDATE
+SET lat = EXCLUDED.lat,
+    lon = EXCLUDED.lon,
+    updated_at = EXCLUDED.updated_at,
+    inactive_at = NULL`,
+			id, company.Lat, company.Lon, now); err != nil {
+			return 0, fmt.Errorf("save thehub location %d: %w", id, err)
+		}
+	}
+
+	companyResult, err := tx.Exec(ctx, `
+UPDATE companies SET inactive_at = $1
+WHERE inactive_at IS NULL AND source = 'thehub' AND source_key <> ALL($2)`, now, keys)
+	if err != nil {
+		return 0, fmt.Errorf("deactivate thehub companies: %w", err)
+	}
+	locationResult, err := tx.Exec(ctx, `
+UPDATE locations SET inactive_at = $1
+WHERE inactive_at IS NULL
+  AND company_id IN (SELECT id FROM companies WHERE source = 'thehub')
+  AND id <> ALL($2)`, now, locationIDs)
+	if err != nil {
+		return 0, fmt.Errorf("deactivate thehub locations: %w", err)
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return 0, fmt.Errorf("commit thehub save: %w", err)
+	}
+	return int(companyResult.RowsAffected() + locationResult.RowsAffected()), nil
+}
+
+func (s *Store) CompanyKeys(ctx context.Context) (map[string]int64, error) {
+	rows, err := s.pool.Query(ctx, `
+SELECT id, CASE WHEN source = 'thehub' THEN 'thehub:' || source_key ELSE id::text END
+FROM companies
+WHERE inactive_at IS NULL`)
+	if err != nil {
+		return nil, fmt.Errorf("list company keys: %w", err)
+	}
+	defer rows.Close()
+
+	keys := make(map[string]int64)
+	for rows.Next() {
+		var id int64
+		var key string
+		if err := rows.Scan(&id, &key); err != nil {
+			return nil, fmt.Errorf("read company key: %w", err)
+		}
+		keys[key] = id
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("list company keys: %w", err)
+	}
+	return keys, nil
+}
+
 func (s *Store) PendingGeocode(ctx context.Context) ([]PendingLocation, error) {
 	rows, err := s.pool.Query(ctx, `
 SELECT id, street, postal_code, city
 FROM locations
 WHERE inactive_at IS NULL
+  AND company_id IN (SELECT id FROM companies WHERE source = 'members')
   AND geocoded_address IS DISTINCT FROM street || ', ' || postal_code || ' ' || city
 ORDER BY id`)
 	if err != nil {
@@ -258,7 +348,9 @@ ORDER BY id`)
 func (s *Store) SaveDetectedCareers(ctx context.Context, id int64, careersURL *string, checkedWebsite string) error {
 	result, err := s.pool.Exec(ctx, `
 UPDATE companies
-SET careers_url = $2, careers_source = 'detected', careers_checked_website = $3
+SET careers_url = COALESCE($2::text, $3),
+    careers_source = CASE WHEN $2::text IS NULL THEN 'website' ELSE 'detected' END,
+    careers_checked_website = $3
 WHERE id = $1`, id, careersURL, checkedWebsite)
 	if err != nil {
 		return fmt.Errorf("save careers for company %d: %w", id, err)
@@ -323,20 +415,20 @@ WHERE id = $1`, id, at)
 	return nil
 }
 
-func (s *Store) ClaimFeedRecheck(ctx context.Context, id int64, now time.Time, cooldown time.Duration) (string, error) {
-	var careersURL string
+func (s *Store) ClaimFeedRecheck(ctx context.Context, id int64, now time.Time, cooldown time.Duration) (string, string, error) {
+	var careersURL, feedSource string
 	err := s.pool.QueryRow(ctx, `
 UPDATE companies SET teamtailor_checked_at = $2
 WHERE id = $1 AND inactive_at IS NULL AND careers_url IS NOT NULL
   AND teamtailor_feed_url IS NULL
   AND recruitee_feed_url IS NULL
   AND (teamtailor_checked_at IS NULL OR teamtailor_checked_at <= $3)
-RETURNING careers_url`, id, now, now.Add(-cooldown)).Scan(&careersURL)
+RETURNING careers_url, source`, id, now, now.Add(-cooldown)).Scan(&careersURL, &feedSource)
 	if err == nil {
-		return careersURL, nil
+		return careersURL, feedSource, nil
 	}
 	if !errors.Is(err, pgx.ErrNoRows) {
-		return "", fmt.Errorf("claim feed recheck for company %d: %w", id, err)
+		return "", "", fmt.Errorf("claim feed recheck for company %d: %w", id, err)
 	}
 
 	var checkedAt *time.Time
@@ -347,15 +439,15 @@ WHERE id = $1 AND inactive_at IS NULL AND careers_url IS NOT NULL
   AND teamtailor_feed_url IS NULL
   AND recruitee_feed_url IS NULL`, id).Scan(&checkedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return "", ErrNotRecheckable
+		return "", "", ErrNotRecheckable
 	}
 	if err != nil {
-		return "", fmt.Errorf("read feed recheck for company %d: %w", id, err)
+		return "", "", fmt.Errorf("read feed recheck for company %d: %w", id, err)
 	}
 	if checkedAt == nil {
-		return "", ErrNotRecheckable
+		return "", "", ErrNotRecheckable
 	}
-	return "", &CooldownError{RetryAt: checkedAt.Add(cooldown)}
+	return "", "", &CooldownError{RetryAt: checkedAt.Add(cooldown)}
 }
 
 func (s *Store) FeedCompanies(ctx context.Context) ([]FeedCompany, error) {

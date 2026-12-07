@@ -26,6 +26,7 @@ import (
 	"github.com/thvphuc246/finding-jobs-around/internal/recruitee"
 	"github.com/thvphuc246/finding-jobs-around/internal/store"
 	"github.com/thvphuc246/finding-jobs-around/internal/teamtailor"
+	"github.com/thvphuc246/finding-jobs-around/internal/thehub"
 	"github.com/thvphuc246/finding-jobs-around/internal/useragent"
 )
 
@@ -121,6 +122,174 @@ func TestRunDeactivatesMissingMember(t *testing.T) {
 	}
 }
 
+func TestRunSavesHubCompanies(t *testing.T) {
+	db, conn := testDatabase(t)
+	geocoder := &fakeGeocoder{}
+	rows := fixtureRows(t)
+	hub := []thehub.Company{
+		{Key: "iceye", Name: "ICEYE", WebsiteURL: "https://www.iceye.com", Lat: 60.18734680000001, Lon: 24.815301599999998},
+		{Key: "vibecatch", Name: "VibeCatch", WebsiteURL: "https://vibecatch.com", Lat: 60.165, Lon: 24.93},
+	}
+	deps := testDeps(t, db, geocoder, rows)
+	deps.FetchHub = func(context.Context) ([]thehub.Company, int, error) {
+		return hub, 1, nil
+	}
+
+	report, err := Run(context.Background(), deps)
+	if err != nil {
+		t.Fatalf("first run: %v", err)
+	}
+	if report.HubCompanies != 2 || report.HubSkipped != 1 || report.HubFailed {
+		t.Fatalf("report is %+v, want 2 hub companies, 1 skipped and no failure", report)
+	}
+	if got := count(t, conn, "SELECT count(*) FROM companies WHERE source = 'thehub' AND id >= 1000000000"); got != 2 {
+		t.Errorf("thehub companies: %d, want 2", got)
+	}
+	if got := count(t, conn, "SELECT count(*) FROM locations WHERE company_id IN (SELECT id FROM companies WHERE source = 'thehub') AND street = '' AND postal_code = '' AND city = '' AND kind = 'head_office'"); got != 2 {
+		t.Errorf("thehub locations without an address: %d, want 2", got)
+	}
+	if len(geocoder.calls) != 19 {
+		t.Errorf("geocoder called %d times, want the 19 member locations only", len(geocoder.calls))
+	}
+	assertHubPoint(t, conn, "iceye", hub[0])
+	assertHubPoint(t, conn, "vibecatch", hub[1])
+
+	iceyeID := hubID(t, conn, "iceye")
+	vibecatchID := hubID(t, conn, "vibecatch")
+
+	if _, err := Run(context.Background(), deps); err != nil {
+		t.Fatalf("second run: %v", err)
+	}
+	if got := hubID(t, conn, "iceye"); got != iceyeID {
+		t.Errorf("iceye id moved from %d to %d", iceyeID, got)
+	}
+	if got := hubID(t, conn, "vibecatch"); got != vibecatchID {
+		t.Errorf("vibecatch id moved from %d to %d", vibecatchID, got)
+	}
+
+	hub = hub[:1]
+	report, err = Run(context.Background(), deps)
+	if err != nil {
+		t.Fatalf("run without vibecatch: %v", err)
+	}
+	if report.NewlyInactive != 2 {
+		t.Errorf("newly inactive: %d, want vibecatch and its location", report.NewlyInactive)
+	}
+	if !inactive(t, conn, "companies", vibecatchID) {
+		t.Error("vibecatch is still active")
+	}
+	if !inactive(t, conn, "locations", vibecatchID) {
+		t.Error("vibecatch location is still active")
+	}
+	if inactive(t, conn, "companies", iceyeID) {
+		t.Error("iceye was deactivated")
+	}
+	if got := count(t, conn, "SELECT count(*) FROM companies WHERE source = 'members' AND inactive_at IS NULL"); got != 12 {
+		t.Errorf("active member companies: %d, want 12", got)
+	}
+}
+
+func TestRunMemberSyncKeepsHubCompanies(t *testing.T) {
+	db, conn := testDatabase(t)
+	geocoder := &fakeGeocoder{}
+	rows := fixtureRows(t)
+	hub := []thehub.Company{
+		{Key: "iceye", Name: "ICEYE", WebsiteURL: "https://www.iceye.com", Lat: 60.18734680000001, Lon: 24.815301599999998},
+	}
+
+	deps := testDeps(t, db, geocoder, rows)
+	deps.FetchHub = func(context.Context) ([]thehub.Company, int, error) {
+		return hub, 0, nil
+	}
+	if _, err := Run(context.Background(), deps); err != nil {
+		t.Fatalf("first run: %v", err)
+	}
+	iceyeID := hubID(t, conn, "iceye")
+
+	fewerMembers := testDeps(t, db, geocoder, rows[:len(rows)-1])
+	fewerMembers.FetchHub = deps.FetchHub
+	report, err := Run(context.Background(), fewerMembers)
+	if err != nil {
+		t.Fatalf("run without last member: %v", err)
+	}
+	if report.NewlyInactive != 2 {
+		t.Errorf("newly inactive: %d, want the last member and its location", report.NewlyInactive)
+	}
+	if inactive(t, conn, "companies", iceyeID) {
+		t.Error("member sync deactivated a thehub company")
+	}
+	if inactive(t, conn, "locations", iceyeID) {
+		t.Error("member sync deactivated a thehub location")
+	}
+	if !inactive(t, conn, "companies", 21121) {
+		t.Error("the missing member is still active")
+	}
+}
+
+func TestRunHubFailureKeepsMembers(t *testing.T) {
+	db, conn := testDatabase(t)
+	geocoder := &fakeGeocoder{}
+	rows := fixtureRows(t)
+	hub := []thehub.Company{
+		{Key: "iceye", Name: "ICEYE", WebsiteURL: "https://www.iceye.com", Lat: 60.18734680000001, Lon: 24.815301599999998},
+	}
+
+	deps := testDeps(t, db, geocoder, rows)
+	deps.FetchHub = func(context.Context) ([]thehub.Company, int, error) {
+		return hub, 0, nil
+	}
+	if _, err := Run(context.Background(), deps); err != nil {
+		t.Fatalf("first run: %v", err)
+	}
+	iceyeID := hubID(t, conn, "iceye")
+
+	failing := testDeps(t, db, geocoder, rows[:len(rows)-1])
+	failing.FetchHub = func(context.Context) ([]thehub.Company, int, error) {
+		return nil, 0, errors.New("thehub is down")
+	}
+	report, err := Run(context.Background(), failing)
+	if err != nil {
+		t.Fatalf("run with a failing thehub: %v", err)
+	}
+	if !report.HubFailed {
+		t.Error("report does not flag the thehub failure")
+	}
+	if inactive(t, conn, "companies", iceyeID) {
+		t.Error("a failing thehub deactivated a thehub company")
+	}
+	if !inactive(t, conn, "companies", 21121) {
+		t.Error("a failing thehub stopped the member sync")
+	}
+}
+
+func TestRunHubCareersOverride(t *testing.T) {
+	db, conn := testDatabase(t)
+	geocoder := &fakeGeocoder{}
+	csv := writeCareers(t, careersRow{id: "thehub:iceye", name: "ICEYE", url: "https://manual.example/careers"})
+
+	deps := testDepsWithCareers(t, db, geocoder, nil, csv, offlineCareers())
+	deps.FetchHub = func(context.Context) ([]thehub.Company, int, error) {
+		return []thehub.Company{
+			{Key: "iceye", Name: "ICEYE", WebsiteURL: "https://www.iceye.com", Lat: 60.18734680000001, Lon: 24.815301599999998},
+		}, 0, nil
+	}
+
+	report, err := Run(context.Background(), deps)
+	if err != nil {
+		t.Fatalf("run with thehub override: %v", err)
+	}
+	if report.CSVOverrides != 1 {
+		t.Fatalf("csv overrides: %d, want 1", report.CSVOverrides)
+	}
+	careersURL, source, _ := careersState(t, conn, hubID(t, conn, "iceye"))
+	if careersURL == nil || *careersURL != "https://manual.example/careers" {
+		t.Errorf("careers_url is %v, want the csv URL", careersURL)
+	}
+	if source == nil || *source != "csv" {
+		t.Errorf("careers_source is %v, want csv", source)
+	}
+}
+
 func TestRunRegeocodesChangedStreet(t *testing.T) {
 	db, conn := testDatabase(t)
 	geocoder := &fakeGeocoder{}
@@ -208,7 +377,7 @@ func TestRunCareersCSVOverride(t *testing.T) {
 	server, _ := careersSite(t, "https://acme.teamtailor.com/jobs")
 	rows := websiteRow(server.URL)
 
-	csv := writeCareers(t, careersRow{id: 1, name: "Acme Oy", url: "https://manual.example/careers"})
+	csv := writeCareers(t, careersRow{id: "1", name: "Acme Oy", url: "https://manual.example/careers"})
 	report, err := Run(context.Background(), testDepsWithCareers(t, db, geocoder, rows, csv, localCareers()))
 	if err != nil {
 		t.Fatalf("run with override: %v", err)
@@ -348,6 +517,37 @@ func TestRunCareersRetriesUnreachable(t *testing.T) {
 	careersURL, source, checked := careersState(t, conn, 1)
 	if careersURL != nil || source != nil || checked != nil {
 		t.Errorf("unreachable site saved careers state: %v %v %v", careersURL, source, checked)
+	}
+}
+
+func TestRunCareersFallsBackToWebsite(t *testing.T) {
+	db, conn := testDatabase(t)
+	geocoder := &fakeGeocoder{}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/robots.txt":
+			_, _ = io.WriteString(w, "User-agent: *\nAllow: /\n")
+		default:
+			_, _ = io.WriteString(w, `<html><body><p>No careers here.</p></body></html>`)
+		}
+	}))
+	t.Cleanup(server.Close)
+	rows := websiteRow(server.URL)
+	csv := writeCareers(t)
+
+	report, err := Run(context.Background(), testDepsWithCareers(t, db, geocoder, rows, csv, localCareers()))
+	if err != nil {
+		t.Fatalf("run: %v", err)
+	}
+	if report.DetectedNone != 1 {
+		t.Fatalf("detected none: %d, want 1", report.DetectedNone)
+	}
+	careersURL, source, _ := careersState(t, conn, 1)
+	if careersURL == nil || *careersURL != server.URL {
+		t.Errorf("careers_url is %v, want the website %q", careersURL, server.URL)
+	}
+	if source == nil || *source != "website" {
+		t.Errorf("careers_source is %v, want website", source)
 	}
 }
 
@@ -719,7 +919,7 @@ func TestRunReadsRecruiteeFeed(t *testing.T) {
 	}
 	client := &http.Client{Transport: rewriteTransport{target: target}}
 
-	careersPath := writeCareers(t, careersRow{id: 1, name: "Acme Oy", url: "https://acme.recruitee.com"})
+	careersPath := writeCareers(t, careersRow{id: "1", name: "Acme Oy", url: "https://acme.recruitee.com"})
 	deps := testDepsWithTeamtailor(t, db, geocoder, rows, careersPath, &teamtailor.Client{HTTP: client})
 	deps.Recruitee = &recruitee.Client{HTTP: client}
 	deps.Now = time.Date(2026, 12, 3, 3, 0, 0, 0, time.UTC)
@@ -748,7 +948,7 @@ func TestRunReadsRecruiteeFeed(t *testing.T) {
 	assertJobLocations(t, conn, "2302073", []int64{1, 2, 3})
 	assertJobLocations(t, conn, "2440987", nil)
 
-	careersPath = writeCareers(t, careersRow{id: 1, name: "Acme Oy", url: "https://acme.example/careers"})
+	careersPath = writeCareers(t, careersRow{id: "1", name: "Acme Oy", url: "https://acme.example/careers"})
 	deps.CareersPath = careersPath
 	deps.Now = deps.Now.Add(24 * time.Hour)
 
@@ -904,7 +1104,7 @@ func companyRows(website string) []members.Row {
 
 func careersURLRow(t *testing.T, site *feedSite) string {
 	t.Helper()
-	return writeCareers(t, careersRow{id: 1, name: "Acme Oy", url: site.server.URL + "/careers"})
+	return writeCareers(t, careersRow{id: "1", name: "Acme Oy", url: site.server.URL + "/careers"})
 }
 
 func assertJobLocations(t *testing.T, conn *pgx.Conn, guid string, want []int64) {
@@ -1025,7 +1225,7 @@ func localCareers() *careers.Client {
 }
 
 type careersRow struct {
-	id   int64
+	id   string
 	name string
 	url  string
 }
@@ -1035,7 +1235,7 @@ func writeCareers(t *testing.T, rows ...careersRow) string {
 	var builder strings.Builder
 	builder.WriteString("company_id,company_name,careers_url\n")
 	for _, row := range rows {
-		_, _ = fmt.Fprintf(&builder, "%d,%s,%s\n", row.id, row.name, row.url)
+		_, _ = fmt.Fprintf(&builder, "%s,%s,%s\n", row.id, row.name, row.url)
 	}
 	path := filepath.Join(t.TempDir(), "careers.csv")
 	if err := os.WriteFile(path, []byte(builder.String()), 0o644); err != nil {
@@ -1083,6 +1283,30 @@ WHERE id = $1`, id).Scan(&url, &source, &checked); err != nil {
 		t.Fatalf("read careers for company %d: %v", id, err)
 	}
 	return url, source, checked
+}
+
+func hubID(t *testing.T, conn *pgx.Conn, key string) int64 {
+	t.Helper()
+	var id int64
+	if err := conn.QueryRow(context.Background(), "SELECT id FROM companies WHERE source = 'thehub' AND source_key = $1", key).Scan(&id); err != nil {
+		t.Fatalf("read thehub company %q: %v", key, err)
+	}
+	return id
+}
+
+func assertHubPoint(t *testing.T, conn *pgx.Conn, key string, company thehub.Company) {
+	t.Helper()
+	var lat, lon float64
+	if err := conn.QueryRow(context.Background(), `
+SELECT l.lat, l.lon
+FROM locations l
+JOIN companies c ON c.id = l.company_id
+WHERE c.source = 'thehub' AND c.source_key = $1`, key).Scan(&lat, &lon); err != nil {
+		t.Fatalf("read thehub location %q: %v", key, err)
+	}
+	if lat != company.Lat || lon != company.Lon {
+		t.Errorf("thehub location %q is at %v, %v; want %v, %v", key, lat, lon, company.Lat, company.Lon)
+	}
 }
 
 func testDatabase(t *testing.T) (*store.Store, *pgx.Conn) {

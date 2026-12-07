@@ -36,20 +36,21 @@ type Job struct {
 }
 
 type Location struct {
-	ID          int64   `json:"id"`
-	CompanyID   int64   `json:"companyId"`
-	CompanyName string  `json:"companyName"`
-	Kind        string  `json:"kind"`
-	Street      string  `json:"street"`
-	PostalCode  string  `json:"postalCode"`
-	City        string  `json:"city"`
-	Lat         float64 `json:"lat"`
-	Lon         float64 `json:"lon"`
-	Approximate bool    `json:"approximate"`
-	CareersURL  *string `json:"careersUrl"`
-	HasFeed     bool    `json:"hasFeed"`
-	Status      string  `json:"status"`
-	Jobs        []Job   `json:"jobs"`
+	ID               int64   `json:"id"`
+	CompanyID        int64   `json:"companyId"`
+	CompanyName      string  `json:"companyName"`
+	Kind             string  `json:"kind"`
+	Street           string  `json:"street"`
+	PostalCode       string  `json:"postalCode"`
+	City             string  `json:"city"`
+	Lat              float64 `json:"lat"`
+	Lon              float64 `json:"lon"`
+	Approximate      bool    `json:"approximate"`
+	CareersURL       *string `json:"careersUrl"`
+	CareersIsWebsite bool    `json:"careersIsWebsite"`
+	HasFeed          bool    `json:"hasFeed"`
+	Status           string  `json:"status"`
+	Jobs             []Job   `json:"jobs"`
 }
 
 type Response struct {
@@ -77,7 +78,12 @@ func Status(careersReadable, hasFeed bool, jobs []Job) string {
 func Handler(db *store.Store, feeds *teamtailor.Client, now func() time.Time) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/locations", func(w http.ResponseWriter, r *http.Request) {
-		data, err := db.MapData(r.Context())
+		source, ok := sourceParam(r)
+		if !ok {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "unknown source"})
+			return
+		}
+		data, err := db.MapData(r.Context(), source)
 		if err != nil {
 			slog.Error("load map locations", "error", err)
 			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to load locations"})
@@ -88,6 +94,17 @@ func Handler(db *store.Store, feeds *teamtailor.Client, now func() time.Time) ht
 	})
 	mux.HandleFunc("POST /api/companies/{id}/recheck", recheck(db, feeds, now))
 	return mux
+}
+
+func sourceParam(r *http.Request) (string, bool) {
+	switch value := r.URL.Query().Get("source"); value {
+	case "", "members":
+		return "members", true
+	case "thehub":
+		return "thehub", true
+	default:
+		return "", false
+	}
 }
 
 func build(data store.MapData, now time.Time) []Location {
@@ -143,22 +160,23 @@ func build(data store.MapData, now time.Time) []Location {
 		if jobs == nil {
 			jobs = []Job{}
 		}
-		careersReadable := location.CareersURL != nil && !location.CareersUnreachable
+		careersReadable := location.CareersURL != nil && !location.CareersUnreachable && !location.CareersIsWebsite
 		locations = append(locations, Location{
-			ID:          location.ID,
-			CompanyID:   location.CompanyID,
-			CompanyName: location.CompanyName,
-			Kind:        location.Kind,
-			Street:      location.Street,
-			PostalCode:  location.PostalCode,
-			City:        location.City,
-			Lat:         location.Lat,
-			Lon:         location.Lon,
-			Approximate: location.Approximate,
-			CareersURL:  location.CareersURL,
-			HasFeed:     location.HasFeed,
-			Status:      Status(careersReadable, location.HasFeed, jobs),
-			Jobs:        jobs,
+			ID:               location.ID,
+			CompanyID:        location.CompanyID,
+			CompanyName:      location.CompanyName,
+			Kind:             location.Kind,
+			Street:           location.Street,
+			PostalCode:       location.PostalCode,
+			City:             location.City,
+			Lat:              location.Lat,
+			Lon:              location.Lon,
+			Approximate:      location.Approximate,
+			CareersURL:       location.CareersURL,
+			CareersIsWebsite: location.CareersIsWebsite,
+			HasFeed:          location.HasFeed,
+			Status:           Status(careersReadable, location.HasFeed, jobs),
+			Jobs:             jobs,
 		})
 	}
 	return locations

@@ -17,7 +17,7 @@ type Override struct {
 	URL string
 }
 
-func Load(path string) (map[int64]Override, error) {
+func Load(path string) (map[string]Override, error) {
 	file, err := os.Open(path)
 	if err != nil {
 		return nil, fmt.Errorf("open careers file: %w", err)
@@ -33,7 +33,7 @@ func Load(path string) (map[int64]Override, error) {
 		return nil, fmt.Errorf("%s line 1: header must be %s", path, strings.Join(header, ","))
 	}
 
-	overrides := make(map[int64]Override)
+	overrides := make(map[string]Override)
 	for {
 		record, err := reader.Read()
 		if errors.Is(err, io.EOF) {
@@ -47,22 +47,30 @@ func Load(path string) (map[int64]Override, error) {
 			return nil, fmt.Errorf("%s line %d: got %d fields, want %d", path, line, len(record), len(header))
 		}
 
-		id, err := strconv.ParseInt(record[0], 10, 64)
-		if err != nil {
-			return nil, fmt.Errorf("%s line %d: company_id %q is not an integer", path, line, record[0])
+		key := record[0]
+		if !validKey(key) {
+			return nil, fmt.Errorf("%s line %d: company_id %q is not an integer or a thehub:<slug> key", path, line, key)
 		}
-		if _, exists := overrides[id]; exists {
-			return nil, fmt.Errorf("%s line %d: duplicate company_id %d", path, line, id)
+		if _, exists := overrides[key]; exists {
+			return nil, fmt.Errorf("%s line %d: duplicate company_id %s", path, line, key)
 		}
 
 		careersURL := strings.TrimSpace(record[2])
 		if careersURL != "" && !absoluteHTTP(careersURL) {
 			return nil, fmt.Errorf("%s line %d: careers_url %q is not an absolute http(s) URL", path, line, careersURL)
 		}
-		overrides[id] = Override{URL: careersURL}
+		overrides[key] = Override{URL: careersURL}
 	}
 
 	return overrides, nil
+}
+
+func validKey(key string) bool {
+	if slug, isHub := strings.CutPrefix(key, "thehub:"); isHub {
+		return slug != ""
+	}
+	_, err := strconv.ParseInt(key, 10, 64)
+	return err == nil
 }
 
 func sameFields(got, want []string) bool {

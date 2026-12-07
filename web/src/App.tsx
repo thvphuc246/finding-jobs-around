@@ -4,14 +4,23 @@ import ErrorBoundary from './ErrorBoundary'
 import JobsMap from './JobsMap'
 import { replaceCompany } from './locations'
 import StorageConsent from './StorageConsent'
-import { type Consent, clearConsent, readConsent, saveConsent } from './storage'
-import type { Location } from './types'
+import { parseSource } from './source'
+import {
+  type Consent,
+  clearConsent,
+  readConsent,
+  readItem,
+  saveConsent,
+  writeItem,
+} from './storage'
+import type { Location, Source } from './types'
 import WelcomeGuide from './WelcomeGuide'
 
 type State = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; locations: Location[] }
 
 export default function App() {
   const [state, setState] = useState<State>({ kind: 'loading' })
+  const [source, setSource] = useState<Source>(() => parseSource(readItem('source')))
   const [consent, setConsent] = useState(readConsent)
   const controllerRef = useRef<AbortController | null>(null)
 
@@ -19,8 +28,8 @@ export default function App() {
     controllerRef.current?.abort()
     const controller = new AbortController()
     controllerRef.current = controller
-    setState({ kind: 'loading' })
-    fetchLocations(controller.signal)
+    setState((prev) => (prev.kind === 'ready' ? prev : { kind: 'loading' }))
+    fetchLocations(source, controller.signal)
       .then((response) => setState({ kind: 'ready', locations: response.locations }))
       .catch((error: unknown) => {
         if (controller.signal.aborted) {
@@ -29,7 +38,7 @@ export default function App() {
         console.error(error)
         setState({ kind: 'error' })
       })
-  }, [])
+  }, [source])
 
   const handleCompanyRechecked = useCallback((companyId: number, updated: Location[]) => {
     setState((prev) =>
@@ -37,6 +46,11 @@ export default function App() {
         ? { kind: 'ready', locations: replaceCompany(prev.locations, companyId, updated) }
         : prev,
     )
+  }, [])
+
+  const changeSource = useCallback((next: Source) => {
+    writeItem('source', next)
+    setSource(next)
   }, [])
 
   useEffect(() => {
@@ -74,7 +88,12 @@ export default function App() {
   } else {
     content = (
       <ErrorBoundary>
-        <JobsMap locations={state.locations} onCompanyRechecked={handleCompanyRechecked} />
+        <JobsMap
+          source={source}
+          onSourceChange={changeSource}
+          locations={state.locations}
+          onCompanyRechecked={handleCompanyRechecked}
+        />
       </ErrorBoundary>
     )
   }

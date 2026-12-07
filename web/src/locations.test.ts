@@ -15,6 +15,7 @@ function location(id: number, companyId: number, status: Location['status']): Lo
     lon: 24.94,
     approximate: false,
     careersUrl: null,
+    careersIsWebsite: false,
     hasFeed: false,
     status,
     jobs: [],

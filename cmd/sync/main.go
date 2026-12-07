@@ -14,11 +14,13 @@ import (
 	"github.com/thvphuc246/finding-jobs-around/internal/store"
 	syncpkg "github.com/thvphuc246/finding-jobs-around/internal/sync"
 	"github.com/thvphuc246/finding-jobs-around/internal/teamtailor"
+	"github.com/thvphuc246/finding-jobs-around/internal/thehub"
 	"github.com/thvphuc246/finding-jobs-around/internal/useragent"
 )
 
 const (
 	memberListURL = "https://teknologiateollisuus.fi/jasenille/wp-admin/admin-ajax.php?action=em_member_feed&association_numbers=394&industries[]=390"
+	theHubURL     = "https://thehub.io/api/companiesProper?industries[]=itsoftware&countryCodes[]=FI"
 	geocodingURL  = "https://api.digitransit.fi/geocoding/v1/search"
 	careersPath   = "careers.csv"
 	httpTimeout   = 30 * time.Second
@@ -75,6 +77,9 @@ func run(log *slog.Logger) error {
 		Fetch: func(ctx context.Context) ([]members.Row, error) {
 			return members.Fetch(ctx, httpClient, memberListURL)
 		},
+		FetchHub: func(ctx context.Context) ([]thehub.Company, int, error) {
+			return thehub.Fetch(ctx, &useragent.Fetcher{HTTP: httpClient, Delay: requestDelay}, theHubURL)
+		},
 		Geocoder:     geocoder,
 		Careers:      careersClient,
 		CareersPath:  careersPath,
@@ -105,6 +110,9 @@ func run(log *slog.Logger) error {
 		"jobs_open", report.JobsOpen,
 		"opened_today", report.OpenedToday,
 		"closed_today", report.ClosedToday,
+		"hub_companies", report.HubCompanies,
+		"hub_skipped", report.HubSkipped,
+		"hub_failed", report.HubFailed,
 	)
 	return nil
 }

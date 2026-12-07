@@ -27,6 +27,7 @@ function location(overrides: Partial<Location> & Pick<Location, 'id'>): Location
     lon: 24.94,
     approximate: false,
     careersUrl: null,
+    careersIsWebsite: false,
     hasFeed: false,
     status: 'hiring',
     jobs: [],

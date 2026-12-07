@@ -15,6 +15,7 @@ import (
 	"github.com/thvphuc246/finding-jobs-around/internal/members"
 	"github.com/thvphuc246/finding-jobs-around/internal/store"
 	"github.com/thvphuc246/finding-jobs-around/internal/teamtailor"
+	"github.com/thvphuc246/finding-jobs-around/internal/thehub"
 )
 
 var fixedNow = time.Date(2026, 11, 27, 12, 0, 0, 0, time.UTC)
@@ -153,6 +154,75 @@ func TestHandlerLocations(t *testing.T) {
 	}
 }
 
+func TestHandlerLocationsSource(t *testing.T) {
+	db, conn := testDatabase(t)
+	seed(t, db, conn, fixedNow)
+	hub := thehub.Company{
+		Key:        "iceye",
+		Name:       "ICEYE",
+		WebsiteURL: "https://www.iceye.com",
+		Lat:        60.18734680000001,
+		Lon:        24.815301599999998,
+	}
+	if _, err := db.SaveHub(context.Background(), []thehub.Company{hub}, fixedNow); err != nil {
+		t.Fatalf("save thehub company: %v", err)
+	}
+	var hubCompanyID int64
+	if err := conn.QueryRow(context.Background(), "SELECT id FROM companies WHERE source = 'thehub' AND source_key = $1", hub.Key).Scan(&hubCompanyID); err != nil {
+		t.Fatalf("read thehub company: %v", err)
+	}
+	if err := db.SaveDetectedCareers(context.Background(), 2, nil, "https://beta.example"); err != nil {
+		t.Fatalf("save website fallback: %v", err)
+	}
+
+	handler := Handler(db, localFeeds(), func() time.Time { return fixedNow })
+
+	t.Run("defaults to members", func(t *testing.T) {
+		response := decodeLocations(t, getURL(t, handler, "/api/locations"))
+		if len(response.Locations) != 5 {
+			t.Fatalf("locations = %d, want the 5 member locations", len(response.Locations))
+		}
+		for _, location := range response.Locations {
+			if location.ID >= 1000000000 {
+				t.Errorf("TheHub location %d is in the member response", location.ID)
+			}
+			if location.ID == 20 {
+				if location.Status != StatusUnknown {
+					t.Errorf("website fallback status = %q, want %q", location.Status, StatusUnknown)
+				}
+				if !location.CareersIsWebsite {
+					t.Error("website fallback careersIsWebsite is false, want true")
+				}
+			}
+		}
+	})
+
+	t.Run("thehub source", func(t *testing.T) {
+		response := decodeLocations(t, getURL(t, handler, "/api/locations?source=thehub"))
+		if len(response.Locations) != 1 {
+			t.Fatalf("locations = %d, want the single thehub location", len(response.Locations))
+		}
+		location := response.Locations[0]
+		if location.ID != hubCompanyID || location.CompanyID != hubCompanyID {
+			t.Errorf("location = %d of company %d, want %d", location.ID, location.CompanyID, hubCompanyID)
+		}
+		if location.CompanyName != hub.Name || location.Kind != members.KindHeadOffice {
+			t.Errorf("thehub location = %q, kind = %q", location.CompanyName, location.Kind)
+		}
+		if location.Street != "" || location.PostalCode != "" || location.City != "" {
+			t.Errorf("thehub location has an address: %q, %q, %q", location.Street, location.PostalCode, location.City)
+		}
+	})
+
+	t.Run("unknown source", func(t *testing.T) {
+		recorder := getURL(t, handler, "/api/locations?source=bogus")
+		if recorder.Code != http.StatusBadRequest {
+			t.Fatalf("status = %d, want 400; body %s", recorder.Code, recorder.Body.String())
+		}
+		assertError(t, recorder, "unknown source")
+	})
+}
+
 func TestHandlerStoreFailure(t *testing.T) {
 	db, _ := testDatabase(t)
 	db.Close()
@@ -173,7 +243,12 @@ func TestHandlerStoreFailure(t *testing.T) {
 
 func get(t *testing.T, handler http.Handler) *httptest.ResponseRecorder {
 	t.Helper()
-	request := httptest.NewRequest(http.MethodGet, "/api/locations", nil)
+	return getURL(t, handler, "/api/locations")
+}
+
+func getURL(t *testing.T, handler http.Handler, target string) *httptest.ResponseRecorder {
+	t.Helper()
+	request := httptest.NewRequest(http.MethodGet, target, nil)
 	recorder := httptest.NewRecorder()
 	handler.ServeHTTP(recorder, request)
 	return recorder

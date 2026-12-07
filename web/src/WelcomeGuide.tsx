@@ -115,9 +115,10 @@ export default function WelcomeGuide({
           <h2 id="guide-title">Find your next place to do great work.</h2>
           <p className="guide-text">
             Every pin is an office of an IT company in the Technology Industries of Finland
-            (Teknologiateollisuus) member list. Select a pin to see the company, its open jobs and
-            its careers page. Numbered circles group nearby offices: select one to zoom in. Drag the
-            map to look around and use the controls to zoom.
+            (Teknologiateollisuus) member list. Use the dropdown under the search box to switch
+            between Teknologiateollisuus members and TheHub startups. Select a pin to see the
+            company, its open jobs and its careers page. Numbered circles group nearby offices:
+            select one to zoom in. Drag the map to look around and use the controls to zoom.
           </p>
           <div className="guide-tip">
             <PointerIcon />
