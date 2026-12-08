@@ -10,6 +10,8 @@ type Props = {
   onFlyTo: (locationId: number) => void
   isOnMap: (locationId: number) => boolean
   onCompanyRechecked: (companyId: number, updated: Location[]) => void
+  isFavourite: boolean
+  onToggleFavourite: (companyId: number) => void
 }
 
 type RecheckState =
@@ -25,6 +27,8 @@ export default function LocationPopup({
   onFlyTo,
   isOnMap,
   onCompanyRechecked,
+  isFavourite,
+  onToggleFavourite,
 }: Props) {
   const [recheck, setRecheck] = useState<RecheckState>({ kind: 'idle' })
 
@@ -68,7 +72,20 @@ export default function LocationPopup({
               {STATUS[location.status].label}
             </span>
           </div>
-          <h2>{location.companyName}</h2>
+          <div className="popup-title">
+            <h2>{location.companyName}</h2>
+            <button
+              type="button"
+              className="favourite-toggle"
+              aria-pressed={isFavourite}
+              aria-label={
+                isFavourite ? 'Remove Company from favourites' : 'Save Company to favourites'
+              }
+              onClick={() => onToggleFavourite(location.companyId)}
+            >
+              {isFavourite ? '★' : '☆'}
+            </button>
+          </div>
           {location.street !== '' ? (
             <p className="popup-address">
               {location.street}, {location.postalCode} {location.city}

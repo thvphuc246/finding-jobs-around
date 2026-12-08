@@ -98,6 +98,9 @@ func Handler(db *store.Store, feeds *teamtailor.Client, now func() time.Time) ht
 	mux.HandleFunc("POST /api/auth/logout", logout(db))
 	mux.HandleFunc("GET /api/auth/me", me(db, now))
 	mux.HandleFunc("DELETE /api/auth/me", deleteAccount(db, now))
+	mux.HandleFunc("GET /api/favourites", listFavourites(db, now))
+	mux.HandleFunc("PUT /api/favourites/{companyId}", addFavourite(db, now))
+	mux.HandleFunc("DELETE /api/favourites/{companyId}", removeFavourite(db, now))
 	return mux
 }
 

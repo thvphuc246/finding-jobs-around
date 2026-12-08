@@ -25,6 +25,7 @@ type MapLocation struct {
 
 type MapJob struct {
 	ID              int64
+	CompanyID       int64
 	LocationID      int64
 	Title           string
 	URL             string

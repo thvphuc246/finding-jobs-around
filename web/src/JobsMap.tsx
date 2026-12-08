@@ -36,11 +36,15 @@ export default function JobsMap({
   onSourceChange,
   locations,
   onCompanyRechecked,
+  favouriteIds,
+  onToggleFavourite,
 }: {
   source: Source
   onSourceChange: (source: Source) => void
   locations: Location[]
   onCompanyRechecked: (companyId: number, updated: Location[]) => void
+  favouriteIds: ReadonlySet<number>
+  onToggleFavourite: (companyId: number) => void
 }) {
   const mapRef = useRef<MapRef>(null)
   const [statuses, setStatuses] = useState<ReadonlySet<HiringStatus>>(() => new Set(STATUS_ORDER))
@@ -248,6 +252,8 @@ export default function JobsMap({
             onFlyTo={flyTo}
             isOnMap={isOnMap}
             onCompanyRechecked={onCompanyRechecked}
+            isFavourite={favouriteIds.has(selected.companyId)}
+            onToggleFavourite={onToggleFavourite}
           />
         ) : null}
       </MapView>

@@ -1,5 +1,15 @@
 import { afterEach, describe, expect, test } from 'bun:test'
-import { deleteAccount, fetchLocations, fetchMe, login, recheckCompany, signup } from './api'
+import {
+  addFavourite,
+  deleteAccount,
+  fetchFavourites,
+  fetchLocations,
+  fetchMe,
+  login,
+  recheckCompany,
+  removeFavourite,
+  signup,
+} from './api'
 import type { Location } from './types'
 
 const originalFetch = globalThis.fetch
@@ -140,5 +150,55 @@ describe('deleteAccount', () => {
     stubFetch(() => new Response(JSON.stringify({ error: 'password is wrong' }), { status: 401 }))
 
     expect(await deleteAccount('wrong')).toBe('wrong-password')
+  })
+})
+
+const favourite = {
+  companyId: 7,
+  companyName: 'Company 7',
+  source: 'members' as const,
+  inactive: false,
+  careersUrl: 'https://example.com/careers',
+  careersIsWebsite: false,
+  status: 'hiring' as const,
+  jobs: [],
+}
+
+describe('fetchFavourites', () => {
+  test('returns null on 401', async () => {
+    stubFetch(() => new Response(JSON.stringify({ error: 'not logged in' }), { status: 401 }))
+
+    expect(await fetchFavourites(new AbortController().signal)).toBeNull()
+  })
+
+  test('returns the list on 200', async () => {
+    stubFetch(() => new Response(JSON.stringify({ companies: [favourite] }), { status: 200 }))
+
+    expect(await fetchFavourites(new AbortController().signal)).toEqual([favourite])
+  })
+})
+
+describe('addFavourite', () => {
+  test('sends a PUT with the JSON content type', async () => {
+    let requested = ''
+    let init: RequestInit | undefined
+    globalThis.fetch = ((input: string | URL | Request, options?: RequestInit) => {
+      requested = String(input)
+      init = options
+      return Promise.resolve(new Response(null, { status: 204 }))
+    }) as unknown as typeof fetch
+
+    expect(await addFavourite(7)).toBe(true)
+    expect(requested).toBe('/api/favourites/7')
+    expect(init?.method).toBe('PUT')
+    expect(init?.headers).toEqual({ 'Content-Type': 'application/json' })
+  })
+})
+
+describe('removeFavourite', () => {
+  test('returns false on 500', async () => {
+    stubFetch(() => new Response(JSON.stringify({ error: 'boom' }), { status: 500 }))
+
+    expect(await removeFavourite(7)).toBe(false)
   })
 })

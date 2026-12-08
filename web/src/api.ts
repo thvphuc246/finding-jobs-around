@@ -1,4 +1,4 @@
-import type { Location, LocationsResponse, Source, User } from './types'
+import type { FavouriteCompany, Location, LocationsResponse, Source, User } from './types'
 
 export type RecheckResult =
   | { kind: 'done'; locations: Location[] }
@@ -92,6 +92,39 @@ export async function deleteAccount(password: string): Promise<'ok' | 'wrong-pas
     return 'failed'
   } catch {
     return 'failed'
+  }
+}
+
+export async function fetchFavourites(signal: AbortSignal): Promise<FavouriteCompany[] | null> {
+  const response = await fetch('/api/favourites', { signal })
+  if (response.status === 401) {
+    return null
+  }
+  if (!response.ok) {
+    throw new Error(`Failed to load favourites (HTTP ${response.status})`)
+  }
+  const body = (await response.json()) as { companies: FavouriteCompany[] }
+  return body.companies
+}
+
+export function addFavourite(companyId: number): Promise<boolean> {
+  return sendFavourite('PUT', companyId)
+}
+
+export function removeFavourite(companyId: number): Promise<boolean> {
+  return sendFavourite('DELETE', companyId)
+}
+
+async function sendFavourite(method: 'PUT' | 'DELETE', companyId: number): Promise<boolean> {
+  try {
+    const response = await fetch(`/api/favourites/${companyId}`, {
+      method,
+      headers: jsonHeaders,
+      body: JSON.stringify({}),
+    })
+    return response.ok
+  } catch {
+    return false
   }
 }
 
