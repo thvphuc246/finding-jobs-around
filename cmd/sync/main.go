@@ -113,6 +113,7 @@ func run(log *slog.Logger) error {
 		"hub_companies", report.HubCompanies,
 		"hub_skipped", report.HubSkipped,
 		"hub_failed", report.HubFailed,
+		"expired_sessions", report.ExpiredSessions,
 	)
 	return nil
 }

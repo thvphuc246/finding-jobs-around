@@ -72,3 +72,23 @@ ALTER TABLE companies ADD CONSTRAINT companies_careers_source_check
     CHECK (careers_source IN ('csv', 'detected', 'website'));
 UPDATE companies SET careers_url = website_url, careers_source = 'website'
 WHERE careers_source = 'detected' AND careers_url IS NULL AND website_url IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS users (
+    id bigserial PRIMARY KEY,
+    username text NOT NULL,
+    email text NOT NULL,
+    password_hash text,
+    created_at timestamptz NOT NULL,
+    deleted_at timestamptz,
+    CHECK ((deleted_at IS NULL) = (password_hash IS NOT NULL))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS users_username_active ON users (lower(username)) WHERE deleted_at IS NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS users_email_active ON users (lower(email)) WHERE deleted_at IS NULL;
+
+CREATE TABLE IF NOT EXISTS sessions (
+    token_hash bytea PRIMARY KEY,
+    user_id bigint NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    created_at timestamptz NOT NULL,
+    expires_at timestamptz NOT NULL
+);
+CREATE INDEX IF NOT EXISTS sessions_user ON sessions (user_id);

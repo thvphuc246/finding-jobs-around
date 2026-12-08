@@ -38,3 +38,10 @@ export type Location = {
 export type LocationsResponse = {
   locations: Location[]
 }
+
+export type User = {
+  username: string
+  email: string
+}
+
+export type Auth = { kind: 'loading' } | { kind: 'anonymous' } | { kind: 'user'; user: User }

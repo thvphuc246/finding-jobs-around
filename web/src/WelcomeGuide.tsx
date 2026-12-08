@@ -129,7 +129,7 @@ export default function WelcomeGuide({
             <ArrowRightIcon />
           </button>
           <p className="guide-privacy">
-            No cookies or tracking.{' '}
+            No tracking. A login cookie is set only when you log in.{' '}
             <button type="button" onClick={changeStorageChoice}>
               Change storage choice
             </button>

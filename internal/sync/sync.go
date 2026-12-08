@@ -36,6 +36,7 @@ type Report struct {
 	HubCompanies    int
 	HubSkipped      int
 	HubFailed       bool
+	ExpiredSessions int
 }
 
 type Geocoder interface {
@@ -71,6 +72,12 @@ func Run(ctx context.Context, deps Deps) (Report, error) {
 	if err := deps.Store.InitSchema(ctx); err != nil {
 		return report, err
 	}
+
+	expiredSessions, err := deps.Store.DeleteExpiredSessions(ctx, deps.Now)
+	if err != nil {
+		return report, err
+	}
+	report.ExpiredSessions = expiredSessions
 
 	rows, err := deps.Fetch(ctx)
 	if err != nil {

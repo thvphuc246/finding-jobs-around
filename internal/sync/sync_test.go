@@ -2,6 +2,7 @@ package sync
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -85,6 +86,44 @@ func TestRunInsertsAndSkipsRepeat(t *testing.T) {
 	}
 	if got := count(t, conn, "SELECT count(*) FROM locations"); got != 19 {
 		t.Errorf("locations after second run: %d, want 19", got)
+	}
+}
+
+func TestRunDeletesExpiredSessions(t *testing.T) {
+	db, conn := testDatabase(t)
+	now := time.Date(2026, 12, 1, 3, 0, 0, 0, time.UTC)
+
+	user, err := db.CreateUser(context.Background(), "alice", "alice@example.com", "hash", now)
+	if err != nil {
+		t.Fatalf("create user: %v", err)
+	}
+	expired := sha256.Sum256([]byte("expired"))
+	active := sha256.Sum256([]byte("active"))
+	if err := db.CreateSession(context.Background(), expired[:], user.ID, now.Add(-48*time.Hour), now.Add(-time.Hour)); err != nil {
+		t.Fatalf("create expired session: %v", err)
+	}
+	if err := db.CreateSession(context.Background(), active[:], user.ID, now, now.Add(time.Hour)); err != nil {
+		t.Fatalf("create active session: %v", err)
+	}
+
+	deps := testDeps(t, db, &fakeGeocoder{}, nil)
+	deps.Now = now
+	report, err := Run(context.Background(), deps)
+	if err != nil {
+		t.Fatalf("run: %v", err)
+	}
+	if report.ExpiredSessions != 1 {
+		t.Errorf("expired sessions: %d, want 1", report.ExpiredSessions)
+	}
+	if got := count(t, conn, "SELECT count(*) FROM sessions"); got != 1 {
+		t.Fatalf("sessions in database: %d, want 1", got)
+	}
+	var remaining []byte
+	if err := conn.QueryRow(context.Background(), "SELECT token_hash FROM sessions").Scan(&remaining); err != nil {
+		t.Fatalf("read session: %v", err)
+	}
+	if string(remaining) != string(active[:]) {
+		t.Error("the active session was deleted")
 	}
 }
 
@@ -1333,7 +1372,7 @@ func testDatabase(t *testing.T) (*store.Store, *pgx.Conn) {
 		t.Fatalf("init schema: %v", err)
 	}
 
-	if _, err := conn.Exec(ctx, "TRUNCATE companies, locations RESTART IDENTITY CASCADE"); err != nil {
+	if _, err := conn.Exec(ctx, "TRUNCATE companies, locations, users RESTART IDENTITY CASCADE"); err != nil {
 		t.Fatalf("truncate tables: %v", err)
 	}
 
