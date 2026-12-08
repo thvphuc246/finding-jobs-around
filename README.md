@@ -68,6 +68,10 @@ Two Vercel projects are used from this repo:
 | `DIGITRANSIT_API_KEY` | none | none | secret | yes |
 | `SYNC_ENABLED` | none | none | variable `true` | none |
 
+### Firewall
+
+The site project `finding-jobs-around` rate-limits requests whose path starts with `/api/auth/` to 10 requests per 60 seconds per IP, then denies with `429`.
+
 ### Run Sync by hand
 
 ```sh
