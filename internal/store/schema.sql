@@ -92,3 +92,10 @@ CREATE TABLE IF NOT EXISTS sessions (
     expires_at timestamptz NOT NULL
 );
 CREATE INDEX IF NOT EXISTS sessions_user ON sessions (user_id);
+
+CREATE TABLE IF NOT EXISTS favourites (
+    user_id bigint NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    company_id bigint NOT NULL REFERENCES companies (id),
+    created_at timestamptz NOT NULL,
+    PRIMARY KEY (user_id, company_id)
+);

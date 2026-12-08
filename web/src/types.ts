@@ -45,3 +45,14 @@ export type User = {
 }
 
 export type Auth = { kind: 'loading' } | { kind: 'anonymous' } | { kind: 'user'; user: User }
+
+export type FavouriteCompany = {
+  companyId: number
+  companyName: string
+  source: Source
+  inactive: boolean
+  careersUrl: string | null
+  careersIsWebsite: boolean
+  status: HiringStatus
+  jobs: Job[]
+}

@@ -1,10 +1,12 @@
-import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import AccountMenu from './AccountMenu'
 import AuthDialog from './AuthDialog'
-import { fetchLocations, fetchMe } from './api'
+import { addFavourite, fetchFavourites, fetchLocations, fetchMe, removeFavourite } from './api'
 import ErrorBoundary from './ErrorBoundary'
+import FavouritesPage from './FavouritesPage'
 import JobsMap from './JobsMap'
 import { replaceCompany } from './locations'
+import { parseRoute, type Route, routePath } from './route'
 import StorageConsent from './StorageConsent'
 import { parseSource } from './source'
 import {
@@ -15,7 +17,7 @@ import {
   saveConsent,
   writeItem,
 } from './storage'
-import type { Auth, Location, Source, User } from './types'
+import type { Auth, FavouriteCompany, Location, Source, User } from './types'
 import WelcomeGuide from './WelcomeGuide'
 
 type State = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; locations: Location[] }
@@ -26,7 +28,11 @@ export default function App() {
   const [consent, setConsent] = useState(readConsent)
   const [auth, setAuth] = useState<Auth>({ kind: 'loading' })
   const [authDialogOpen, setAuthDialogOpen] = useState(false)
+  const [route, setRoute] = useState<Route>(() => parseRoute(location.pathname))
+  const [favourites, setFavourites] = useState<FavouriteCompany[] | null>(null)
   const controllerRef = useRef<AbortController | null>(null)
+  const favouritesControllerRef = useRef<AbortController | null>(null)
+  const pendingFavouriteRef = useRef<number | null>(null)
 
   const load = useCallback(() => {
     controllerRef.current?.abort()
@@ -44,6 +50,26 @@ export default function App() {
       })
   }, [source])
 
+  const loadFavourites = useCallback(() => {
+    favouritesControllerRef.current?.abort()
+    const controller = new AbortController()
+    favouritesControllerRef.current = controller
+    setFavourites(null)
+    fetchFavourites(controller.signal)
+      .then((list) => {
+        if (!controller.signal.aborted) {
+          setFavourites(list ?? [])
+        }
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) {
+          return
+        }
+        console.error(error)
+        setFavourites([])
+      })
+  }, [])
+
   const handleCompanyRechecked = useCallback((companyId: number, updated: Location[]) => {
     setState((prev) =>
       prev.kind === 'ready'
@@ -57,10 +83,24 @@ export default function App() {
     setSource(next)
   }, [])
 
+  const navigate = useCallback((next: Route) => {
+    history.pushState(null, '', routePath(next))
+    setRoute(next)
+  }, [])
+
+  const showMap = useCallback(() => navigate('map'), [navigate])
+  const showFavourites = useCallback(() => navigate('favourites'), [navigate])
+
   useEffect(() => {
     load()
     return () => controllerRef.current?.abort()
   }, [load])
+
+  useEffect(() => {
+    const handlePopState = () => setRoute(parseRoute(location.pathname))
+    window.addEventListener('popstate', handlePopState)
+    return () => window.removeEventListener('popstate', handlePopState)
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -81,13 +121,70 @@ export default function App() {
     }
   }, [])
 
+  useEffect(() => {
+    if (auth.kind !== 'user') {
+      setFavourites(null)
+      return
+    }
+    loadFavourites()
+    return () => favouritesControllerRef.current?.abort()
+  }, [auth.kind, loadFavourites])
+
   const openAuth = useCallback(() => setAuthDialogOpen(true), [])
-  const closeAuth = useCallback(() => setAuthDialogOpen(false), [])
-  const handleAuthenticated = useCallback((user: User) => {
-    setAuth({ kind: 'user', user })
+  const closeAuth = useCallback(() => {
+    pendingFavouriteRef.current = null
     setAuthDialogOpen(false)
   }, [])
+
+  const handleAuthenticated = useCallback(
+    (user: User) => {
+      setAuth({ kind: 'user', user })
+      setAuthDialogOpen(false)
+      const pending = pendingFavouriteRef.current
+      if (pending === null) {
+        return
+      }
+      pendingFavouriteRef.current = null
+      void addFavourite(pending).then(() => loadFavourites())
+    },
+    [loadFavourites],
+  )
+
   const handleLoggedOut = useCallback(() => setAuth({ kind: 'anonymous' }), [])
+
+  const favouriteIds = useMemo(
+    () => new Set((favourites ?? []).map((company) => company.companyId)),
+    [favourites],
+  )
+
+  const toggleFavourite = useCallback(
+    (companyId: number) => {
+      if (auth.kind !== 'user') {
+        pendingFavouriteRef.current = companyId
+        setAuthDialogOpen(true)
+        return
+      }
+      const saved = favourites?.some((company) => company.companyId === companyId) ?? false
+      if (saved) {
+        void removeFavourite(companyId).then((ok) => {
+          if (ok) {
+            setFavourites((current) =>
+              current === null
+                ? current
+                : current.filter((company) => company.companyId !== companyId),
+            )
+          }
+        })
+        return
+      }
+      void addFavourite(companyId).then((ok) => {
+        if (ok) {
+          loadFavourites()
+        }
+      })
+    },
+    [auth.kind, favourites, loadFavourites],
+  )
 
   const choose = (choice: Consent) => {
     saveConsent(choice)
@@ -100,7 +197,17 @@ export default function App() {
   }
 
   let content: ReactNode
-  if (state.kind === 'loading') {
+  if (route === 'favourites') {
+    content = (
+      <FavouritesPage
+        auth={auth}
+        favourites={favourites}
+        onLogin={openAuth}
+        onRemove={toggleFavourite}
+        onShowMap={showMap}
+      />
+    )
+  } else if (state.kind === 'loading') {
     content = (
       <div className="status" role="status">
         <div className="spinner" />
@@ -124,6 +231,8 @@ export default function App() {
           onSourceChange={changeSource}
           locations={state.locations}
           onCompanyRechecked={handleCompanyRechecked}
+          favouriteIds={favouriteIds}
+          onToggleFavourite={toggleFavourite}
         />
       </ErrorBoundary>
     )
@@ -133,10 +242,24 @@ export default function App() {
     <>
       <header className="app-header">
         <h1 className="brand">
-          <span className="brand-dot" aria-hidden="true" />
-          Finding jobs around
+          <a
+            className="brand-link"
+            href="/"
+            onClick={(event) => {
+              event.preventDefault()
+              navigate('map')
+            }}
+          >
+            <span className="brand-dot" aria-hidden="true" />
+            Finding jobs around
+          </a>
         </h1>
-        <AccountMenu auth={auth} onOpenAuth={openAuth} onLoggedOut={handleLoggedOut} />
+        <AccountMenu
+          auth={auth}
+          onOpenAuth={openAuth}
+          onLoggedOut={handleLoggedOut}
+          onShowFavourites={showFavourites}
+        />
       </header>
       <main className="app-main">
         {content}

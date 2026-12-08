@@ -4,6 +4,10 @@
     {
       "source": "/api/:path*",
       "destination": "https://finding-jobs-around-api.vercel.app/api/:path*"
+    },
+    {
+      "source": "/favourites",
+      "destination": "/index.html"
     }
   ]
 }

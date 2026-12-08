@@ -6,10 +6,12 @@ export default function AccountMenu({
   auth,
   onOpenAuth,
   onLoggedOut,
+  onShowFavourites,
 }: {
   auth: Auth
   onOpenAuth: () => void
   onLoggedOut: () => void
+  onShowFavourites: () => void
 }) {
   const [open, setOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -92,6 +94,16 @@ export default function AccountMenu({
         </button>
         {open ? (
           <div className="account-menu" role="menu">
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false)
+                onShowFavourites()
+              }}
+            >
+              Favourites
+            </button>
             <button type="button" role="menuitem" onClick={signOut}>
               Log out
             </button>
