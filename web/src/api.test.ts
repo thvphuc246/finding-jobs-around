@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test'
-import { fetchLocations, recheckCompany } from './api'
+import { deleteAccount, fetchLocations, fetchMe, login, recheckCompany, signup } from './api'
 import type { Location } from './types'
 
 const originalFetch = globalThis.fetch
@@ -76,5 +76,69 @@ describe('recheckCompany', () => {
     globalThis.fetch = (() => Promise.reject(new Error('offline'))) as unknown as typeof fetch
 
     expect(await recheckCompany(7)).toEqual({ kind: 'failed' })
+  })
+})
+
+const user = { username: 'alice', email: 'alice@example.com' }
+
+describe('fetchMe', () => {
+  test('returns null on 401', async () => {
+    stubFetch(() => new Response(JSON.stringify({ error: 'not logged in' }), { status: 401 }))
+
+    expect(await fetchMe()).toBeNull()
+  })
+
+  test('returns the user on 200', async () => {
+    stubFetch(() => new Response(JSON.stringify(user), { status: 200 }))
+
+    expect(await fetchMe()).toEqual(user)
+  })
+})
+
+describe('login', () => {
+  test('returns the server error message on 401', async () => {
+    stubFetch(
+      () =>
+        new Response(JSON.stringify({ error: 'Email/username or password is wrong' }), {
+          status: 401,
+        }),
+    )
+
+    expect(await login({ login: 'alice', password: 'wrong' })).toEqual({
+      kind: 'error',
+      message: 'Email/username or password is wrong',
+    })
+  })
+})
+
+describe('signup', () => {
+  test('sends JSON with the content type', async () => {
+    let init: RequestInit | undefined
+    globalThis.fetch = ((_input: string | URL | Request, options?: RequestInit) => {
+      init = options
+      return Promise.resolve(new Response(JSON.stringify(user), { status: 201 }))
+    }) as unknown as typeof fetch
+
+    const result = await signup({
+      username: 'alice',
+      email: 'alice@example.com',
+      password: 'password123',
+    })
+
+    expect(result).toEqual({ kind: 'ok', user })
+    expect(init?.headers).toEqual({ 'Content-Type': 'application/json' })
+    expect(JSON.parse(String(init?.body))).toEqual({
+      username: 'alice',
+      email: 'alice@example.com',
+      password: 'password123',
+    })
+  })
+})
+
+describe('deleteAccount', () => {
+  test('maps 401 to wrong-password', async () => {
+    stubFetch(() => new Response(JSON.stringify({ error: 'password is wrong' }), { status: 401 }))
+
+    expect(await deleteAccount('wrong')).toBe('wrong-password')
   })
 })

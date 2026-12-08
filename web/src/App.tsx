@@ -1,5 +1,7 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
-import { fetchLocations } from './api'
+import AccountMenu from './AccountMenu'
+import AuthDialog from './AuthDialog'
+import { fetchLocations, fetchMe } from './api'
 import ErrorBoundary from './ErrorBoundary'
 import JobsMap from './JobsMap'
 import { replaceCompany } from './locations'
@@ -13,7 +15,7 @@ import {
   saveConsent,
   writeItem,
 } from './storage'
-import type { Location, Source } from './types'
+import type { Auth, Location, Source, User } from './types'
 import WelcomeGuide from './WelcomeGuide'
 
 type State = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; locations: Location[] }
@@ -22,6 +24,8 @@ export default function App() {
   const [state, setState] = useState<State>({ kind: 'loading' })
   const [source, setSource] = useState<Source>(() => parseSource(readItem('source')))
   const [consent, setConsent] = useState(readConsent)
+  const [auth, setAuth] = useState<Auth>({ kind: 'loading' })
+  const [authDialogOpen, setAuthDialogOpen] = useState(false)
   const controllerRef = useRef<AbortController | null>(null)
 
   const load = useCallback(() => {
@@ -57,6 +61,33 @@ export default function App() {
     load()
     return () => controllerRef.current?.abort()
   }, [load])
+
+  useEffect(() => {
+    let cancelled = false
+    fetchMe()
+      .then((user) => {
+        if (!cancelled) {
+          setAuth(user === null ? { kind: 'anonymous' } : { kind: 'user', user })
+        }
+      })
+      .catch((error: unknown) => {
+        console.error(error)
+        if (!cancelled) {
+          setAuth({ kind: 'anonymous' })
+        }
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const openAuth = useCallback(() => setAuthDialogOpen(true), [])
+  const closeAuth = useCallback(() => setAuthDialogOpen(false), [])
+  const handleAuthenticated = useCallback((user: User) => {
+    setAuth({ kind: 'user', user })
+    setAuthDialogOpen(false)
+  }, [])
+  const handleLoggedOut = useCallback(() => setAuth({ kind: 'anonymous' }), [])
 
   const choose = (choice: Consent) => {
     saveConsent(choice)
@@ -105,11 +136,17 @@ export default function App() {
           <span className="brand-dot" aria-hidden="true" />
           Finding jobs around
         </h1>
+        <AccountMenu auth={auth} onOpenAuth={openAuth} onLoggedOut={handleLoggedOut} />
       </header>
       <main className="app-main">
         {content}
         {consent === null ? <StorageConsent onChoose={choose} /> : null}
         <WelcomeGuide onChangeStorageChoice={changeStorageChoice} />
+        <AuthDialog
+          open={authDialogOpen}
+          onClose={closeAuth}
+          onAuthenticated={handleAuthenticated}
+        />
       </main>
     </>
   )

@@ -93,6 +93,11 @@ func Handler(db *store.Store, feeds *teamtailor.Client, now func() time.Time) ht
 		writeJSON(w, http.StatusOK, Response{Locations: build(data, now())})
 	})
 	mux.HandleFunc("POST /api/companies/{id}/recheck", recheck(db, feeds, now))
+	mux.HandleFunc("POST /api/auth/signup", signup(db, now))
+	mux.HandleFunc("POST /api/auth/login", login(db, now))
+	mux.HandleFunc("POST /api/auth/logout", logout(db))
+	mux.HandleFunc("GET /api/auth/me", me(db, now))
+	mux.HandleFunc("DELETE /api/auth/me", deleteAccount(db, now))
 	return mux
 }
 

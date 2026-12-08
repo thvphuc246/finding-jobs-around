@@ -1,9 +1,14 @@
-import type { Location, LocationsResponse, Source } from './types'
+import type { Location, LocationsResponse, Source, User } from './types'
 
 export type RecheckResult =
   | { kind: 'done'; locations: Location[] }
   | { kind: 'cooldown'; retryAfterSeconds: number }
   | { kind: 'failed' }
+
+export type AuthResult = { kind: 'ok'; user: User } | { kind: 'error'; message: string }
+
+const jsonHeaders = { 'Content-Type': 'application/json' }
+const genericError = 'Something went wrong. Try again.'
 
 export async function fetchLocations(
   source: Source,
@@ -33,5 +38,84 @@ export async function recheckCompany(companyId: number): Promise<RecheckResult> 
     return { kind: 'failed' }
   } catch {
     return { kind: 'failed' }
+  }
+}
+
+export async function fetchMe(): Promise<User | null> {
+  const response = await fetch('/api/auth/me')
+  if (response.status === 401) {
+    return null
+  }
+  if (!response.ok) {
+    throw new Error(`Failed to load account (HTTP ${response.status})`)
+  }
+  return (await response.json()) as User
+}
+
+export function login(input: { login: string; password: string }): Promise<AuthResult> {
+  return postAuth('/api/auth/login', input)
+}
+
+export function signup(input: {
+  username: string
+  email: string
+  password: string
+}): Promise<AuthResult> {
+  return postAuth('/api/auth/signup', input)
+}
+
+export async function logout(): Promise<void> {
+  try {
+    await fetch('/api/auth/logout', {
+      method: 'POST',
+      headers: jsonHeaders,
+      body: JSON.stringify({}),
+    })
+  } catch {
+    return
+  }
+}
+
+export async function deleteAccount(password: string): Promise<'ok' | 'wrong-password' | 'failed'> {
+  try {
+    const response = await fetch('/api/auth/me', {
+      method: 'DELETE',
+      headers: jsonHeaders,
+      body: JSON.stringify({ password }),
+    })
+    if (response.ok) {
+      return 'ok'
+    }
+    if (response.status === 401) {
+      return 'wrong-password'
+    }
+    return 'failed'
+  } catch {
+    return 'failed'
+  }
+}
+
+async function postAuth(path: string, input: unknown): Promise<AuthResult> {
+  try {
+    const response = await fetch(path, {
+      method: 'POST',
+      headers: jsonHeaders,
+      body: JSON.stringify(input),
+    })
+    if (response.ok) {
+      return { kind: 'ok', user: (await response.json()) as User }
+    }
+    return { kind: 'error', message: (await errorMessage(response)) ?? genericError }
+  } catch {
+    return { kind: 'error', message: genericError }
+  }
+}
+
+async function errorMessage(response: Response): Promise<string | null> {
+  try {
+    const body = (await response.json()) as { error?: unknown }
+    return typeof body.error === 'string' ? body.error : null
+  } catch {
+    return null
   }
 }
