@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react'
+import BrandMark from './BrandMark'
 import { readItem, writeItem } from './storage'
 
 function Icon({ size = 16, children }: { size?: number; children: ReactNode }) {
@@ -43,16 +44,6 @@ function HelpIcon() {
       <circle cx="12" cy="12" r="10" />
       <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
       <path d="M12 17h.01" />
-    </Icon>
-  )
-}
-
-function MapPinnedIcon() {
-  return (
-    <Icon size={24}>
-      <path d="M18 8c0 3.613-3.869 7.429-5.393 8.795a1 1 0 0 1-1.214 0C9.87 15.429 6 11.613 6 8a6 6 0 0 1 12 0" />
-      <circle cx="12" cy="8" r="2" />
-      <path d="M8.714 14h-3.71a1 1 0 0 0-.948.683l-2.004 6A1 1 0 0 0 3 22h18a1 1 0 0 0 .948-1.316l-2-6a1 1 0 0 0-.949-.684h-3.712" />
     </Icon>
   )
 }
@@ -109,7 +100,7 @@ export default function WelcomeGuide({
         </button>
         <div className="guide-body">
           <div className="guide-icon">
-            <MapPinnedIcon />
+            <BrandMark size={32} />
           </div>
           <p className="eyebrow">A quick guide</p>
           <h2 id="guide-title">Find your next place to do great work.</h2>

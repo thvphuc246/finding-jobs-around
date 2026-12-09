@@ -14,6 +14,9 @@
   --success-soft: #d5f5da;
   --warning-soft: #ffe4b3;
   --warning-foreground: #934f00;
+  --brand-ink: #171717;
+  --brand-place: #4fd1a5;
+  --brand-job: #f5b942;
 }
 
 * {
@@ -69,11 +72,13 @@ body {
   text-decoration: none;
 }
 
-.brand-dot {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--primary);
+.brand-tile {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: var(--brand-ink);
 }
 
 .app-main {
@@ -301,7 +306,7 @@ body {
 
 .guide-bar {
   height: 6px;
-  background: var(--primary);
+  background: linear-gradient(90deg, var(--brand-place), var(--brand-job));
 }
 
 .guide-close {
@@ -347,8 +352,7 @@ body {
   height: 48px;
   margin-bottom: 20px;
   border-radius: 12px;
-  background: var(--success-soft);
-  color: var(--success);
+  background: var(--brand-ink);
 }
 
 .eyebrow {
