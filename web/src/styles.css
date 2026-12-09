@@ -1,22 +1,31 @@
 :root {
-  --background: #ffffff;
-  --foreground: #020618;
-  --card: #ffffff;
-  --primary: #137d41;
-  --primary-foreground: #fcfcfc;
-  --secondary: #f1f5f9;
-  --secondary-foreground: #0f172b;
-  --muted-foreground: #62748e;
-  --accent: #f1f5f9;
-  --border: #e2e8f0;
-  --destructive: #e7000b;
-  --success: #067132;
-  --success-soft: #d5f5da;
-  --warning-soft: #ffe4b3;
-  --warning-foreground: #934f00;
+  --background: light-dark(#ffffff, #020618);
+  --foreground: light-dark(#020618, #f8fafc);
+  --card: light-dark(#ffffff, #0f172b);
+  --primary: light-dark(#137d41, #05df72);
+  --primary-foreground: light-dark(#fcfcfc, #032e15);
+  --secondary: light-dark(#f1f5f9, #1d293d);
+  --secondary-foreground: light-dark(#0f172b, #f8fafc);
+  --muted-foreground: light-dark(#62748e, #90a1b9);
+  --accent: light-dark(#f1f5f9, #1d293d);
+  --border: light-dark(#e2e8f0, #314158);
+  --destructive: light-dark(#e7000b, #ff6467);
+  --success: light-dark(#067132, #05df72);
+  --success-soft: light-dark(#d5f5da, #032e15);
+  --warning-soft: light-dark(#ffe4b3, #461901);
+  --warning-foreground: light-dark(#934f00, #ffb900);
   --brand-ink: #171717;
   --brand-place: #4fd1a5;
   --brand-job: #f5b942;
+  color-scheme: light dark;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 * {
@@ -424,9 +433,30 @@ body {
   padding: 0;
   border: 1px solid var(--border);
   border-radius: 16px;
+  background: var(--card);
   overflow: hidden;
   box-shadow: 0 18px 50px rgb(0 0 0 / 0.18);
   font-family: inherit;
+}
+
+.location-popup.maplibregl-popup-anchor-top .maplibregl-popup-tip,
+.location-popup.maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
+.location-popup.maplibregl-popup-anchor-top-right .maplibregl-popup-tip {
+  border-bottom-color: var(--card);
+}
+
+.location-popup.maplibregl-popup-anchor-bottom .maplibregl-popup-tip,
+.location-popup.maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
+.location-popup.maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip {
+  border-top-color: var(--card);
+}
+
+.location-popup.maplibregl-popup-anchor-left .maplibregl-popup-tip {
+  border-right-color: var(--card);
+}
+
+.location-popup.maplibregl-popup-anchor-right .maplibregl-popup-tip {
+  border-left-color: var(--card);
 }
 
 .location-popup .maplibregl-popup-close-button {
@@ -718,6 +748,18 @@ a.popup-careers:hover {
 
 .account {
   position: relative;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.theme-toggle {
+  display: grid;
+  place-items: center;
+  padding: 8px;
 }
 
 .account-button {

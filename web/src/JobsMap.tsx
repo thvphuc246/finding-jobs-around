@@ -16,12 +16,21 @@ import { filterLocations } from './filter'
 import { boundsOf, STATUS, STATUS_ORDER, toFeatureCollection } from './geo'
 import LocationPopup from './LocationPopup'
 import { readItem } from './storage'
+import type { Theme } from './theme'
 import type { HiringStatus, Location, Source } from './types'
 import { loadView, saveView } from './view'
 
 setWorkerUrl(maplibreWorkerUrl)
 
-const MAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty'
+const MAP_STYLE: Record<Theme, string> = {
+  light: 'https://tiles.openfreemap.org/styles/liberty',
+  dark: 'https://tiles.openfreemap.org/styles/dark',
+}
+
+const LABEL: Record<Theme, { text: string; halo: string }> = {
+  light: { text: '#020618', halo: '#ffffff' },
+  dark: { text: '#f8fafc', halo: '#020618' },
+}
 
 const clusterFilter: FilterSpecification = ['has', 'point_count']
 const pointFilter: FilterSpecification = ['!', ['has', 'point_count']]
@@ -32,6 +41,7 @@ const jobCountFilter: FilterSpecification = [
 ]
 
 export default function JobsMap({
+  theme,
   source,
   onSourceChange,
   locations,
@@ -39,6 +49,7 @@ export default function JobsMap({
   favouriteIds,
   onToggleFavourite,
 }: {
+  theme: Theme
   source: Source
   onSourceChange: (source: Source) => void
   locations: Location[]
@@ -153,7 +164,7 @@ export default function JobsMap({
     <div className="map-shell">
       <MapView
         ref={mapRef}
-        mapStyle={MAP_STYLE}
+        mapStyle={MAP_STYLE[theme]}
         attributionControl={false}
         initialViewState={initialViewState}
         interactiveLayerIds={['clusters', 'points']}
@@ -238,8 +249,8 @@ export default function JobsMap({
               'text-offset': [0, 1.2],
             }}
             paint={{
-              'text-color': '#020618',
-              'text-halo-color': '#ffffff',
+              'text-color': LABEL[theme].text,
+              'text-halo-color': LABEL[theme].halo,
               'text-halo-width': 1.5,
             }}
           />
