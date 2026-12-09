@@ -2,6 +2,7 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 import AccountMenu from './AccountMenu'
 import AuthDialog from './AuthDialog'
 import { addFavourite, fetchFavourites, fetchLocations, fetchMe, removeFavourite } from './api'
+import BrandMark from './BrandMark'
 import ErrorBoundary from './ErrorBoundary'
 import FavouritesPage from './FavouritesPage'
 import JobsMap from './JobsMap'
@@ -250,7 +251,9 @@ export default function App() {
               navigate('map')
             }}
           >
-            <span className="brand-dot" aria-hidden="true" />
+            <span className="brand-tile">
+              <BrandMark size={22} />
+            </span>
             Finding jobs around
           </a>
         </h1>
