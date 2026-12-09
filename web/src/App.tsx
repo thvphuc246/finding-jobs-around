@@ -1,4 +1,13 @@
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react'
 import AccountMenu from './AccountMenu'
 import AuthDialog from './AuthDialog'
 import { addFavourite, fetchFavourites, fetchLocations, fetchMe, removeFavourite } from './api'
@@ -18,6 +27,8 @@ import {
   saveConsent,
   writeItem,
 } from './storage'
+import ThemeToggle from './ThemeToggle'
+import { parseTheme, subscribeToSystemTheme, systemTheme, type Theme } from './theme'
 import type { Auth, FavouriteCompany, Location, Source, User } from './types'
 import WelcomeGuide from './WelcomeGuide'
 
@@ -26,6 +37,9 @@ type State = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; location
 export default function App() {
   const [state, setState] = useState<State>({ kind: 'loading' })
   const [source, setSource] = useState<Source>(() => parseSource(readItem('source')))
+  const [chosenTheme, setChosenTheme] = useState<Theme | null>(() => parseTheme(readItem('theme')))
+  const osTheme = useSyncExternalStore(subscribeToSystemTheme, systemTheme)
+  const theme = chosenTheme ?? osTheme
   const [consent, setConsent] = useState(readConsent)
   const [auth, setAuth] = useState<Auth>({ kind: 'loading' })
   const [authDialogOpen, setAuthDialogOpen] = useState(false)
@@ -84,6 +98,12 @@ export default function App() {
     setSource(next)
   }, [])
 
+  const toggleTheme = useCallback(() => {
+    const next = theme === 'dark' ? 'light' : 'dark'
+    writeItem('theme', next)
+    setChosenTheme(next)
+  }, [theme])
+
   const navigate = useCallback((next: Route) => {
     history.pushState(null, '', routePath(next))
     setRoute(next)
@@ -91,6 +111,10 @@ export default function App() {
 
   const showMap = useCallback(() => navigate('map'), [navigate])
   const showFavourites = useCallback(() => navigate('favourites'), [navigate])
+
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = theme
+  }, [theme])
 
   useEffect(() => {
     load()
@@ -228,6 +252,7 @@ export default function App() {
     content = (
       <ErrorBoundary>
         <JobsMap
+          theme={theme}
           source={source}
           onSourceChange={changeSource}
           locations={state.locations}
@@ -257,12 +282,15 @@ export default function App() {
             Finding jobs around
           </a>
         </h1>
-        <AccountMenu
-          auth={auth}
-          onOpenAuth={openAuth}
-          onLoggedOut={handleLoggedOut}
-          onShowFavourites={showFavourites}
-        />
+        <div className="header-actions">
+          <ThemeToggle theme={theme} onToggle={toggleTheme} />
+          <AccountMenu
+            auth={auth}
+            onOpenAuth={openAuth}
+            onLoggedOut={handleLoggedOut}
+            onShowFavourites={showFavourites}
+          />
+        </div>
       </header>
       <main className="app-main">
         {content}
