@@ -52,6 +52,56 @@ export function toFeatureCollection(locations: Location[]): PointCollection {
   }
 }
 
+const STACK_RADIUS_METRES = 25
+const PIN_SPACING_METRES = 17
+const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5))
+const METRES_PER_DEGREE = 111_320
+
+function metresBetween(a: { lat: number; lon: number }, b: { lat: number; lon: number }): number {
+  const dy = (b.lat - a.lat) * METRES_PER_DEGREE
+  const dx = (b.lon - a.lon) * METRES_PER_DEGREE * Math.cos((a.lat * Math.PI) / 180)
+  return Math.sqrt(dx * dx + dy * dy)
+}
+
+export function spreadOverlaps(locations: Location[]): Location[] {
+  const ordered = [...locations].sort((a, b) => a.id - b.id)
+  const stacks: { anchor: Location; members: Location[] }[] = []
+
+  for (const location of ordered) {
+    const stack = stacks.find(
+      (candidate) => metresBetween(candidate.anchor, location) <= STACK_RADIUS_METRES,
+    )
+    if (stack) {
+      stack.members.push(location)
+    } else {
+      stacks.push({ anchor: location, members: [location] })
+    }
+  }
+
+  const spread = new Map<number, Location>()
+  for (const stack of stacks) {
+    if (stack.members.length === 1) {
+      const [member] = stack.members
+      spread.set(member.id, member)
+      continue
+    }
+
+    const anchor = stack.anchor
+    const cosLat = Math.cos((anchor.lat * Math.PI) / 180)
+    stack.members.forEach((member, index) => {
+      const radius = PIN_SPACING_METRES * Math.sqrt(index + 0.5)
+      const angle = index * GOLDEN_ANGLE
+      spread.set(member.id, {
+        ...member,
+        lat: anchor.lat + (radius * Math.sin(angle)) / METRES_PER_DEGREE,
+        lon: anchor.lon + (radius * Math.cos(angle)) / (METRES_PER_DEGREE * cosLat),
+      })
+    })
+  }
+
+  return locations.map((location) => spread.get(location.id) ?? location)
+}
+
 export function boundsOf(locations: Location[]): [[number, number], [number, number]] {
   if (locations.length === 0) {
     return [

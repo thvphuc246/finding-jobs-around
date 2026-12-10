@@ -13,7 +13,7 @@ import MapView, {
 } from 'react-map-gl/maplibre'
 import Controls from './Controls'
 import { filterLocations } from './filter'
-import { boundsOf, STATUS, STATUS_ORDER, toFeatureCollection } from './geo'
+import { boundsOf, STATUS, STATUS_ORDER, spreadOverlaps, toFeatureCollection } from './geo'
 import LocationPopup from './LocationPopup'
 import { readItem } from './storage'
 import type { Theme } from './theme'
@@ -62,10 +62,8 @@ export default function JobsMap({
   const [query, setQuery] = useState('')
   const [selectedId, setSelectedId] = useState<number | null>(null)
 
-  const visible = useMemo(
-    () => filterLocations(locations, statuses, query),
-    [locations, statuses, query],
-  )
+  const placed = useMemo(() => spreadOverlaps(locations), [locations])
+  const visible = useMemo(() => filterLocations(placed, statuses, query), [placed, statuses, query])
   const data = useMemo(() => toFeatureCollection(visible), [visible])
 
   const toggleStatus = useCallback((status: HiringStatus) => {
@@ -82,10 +80,8 @@ export default function JobsMap({
 
   const selected = useMemo(
     () =>
-      selectedId === null
-        ? null
-        : (locations.find((location) => location.id === selectedId) ?? null),
-    [locations, selectedId],
+      selectedId === null ? null : (placed.find((location) => location.id === selectedId) ?? null),
+    [placed, selectedId],
   )
 
   const initialViewState = useMemo(() => {
@@ -145,14 +141,14 @@ export default function JobsMap({
 
   const flyTo = useCallback(
     (locationId: number) => {
-      const target = locations.find((location) => location.id === locationId)
+      const target = placed.find((location) => location.id === locationId)
       if (!target) {
         return
       }
       setSelectedId(locationId)
-      mapRef.current?.flyTo({ center: [target.lon, target.lat], zoom: 14 })
+      mapRef.current?.flyTo({ center: [target.lon, target.lat], zoom: 16 })
     },
-    [locations],
+    [placed],
   )
 
   const isOnMap = useCallback(
@@ -183,7 +179,7 @@ export default function JobsMap({
           data={data}
           cluster
           clusterRadius={50}
-          clusterMaxZoom={13}
+          clusterMaxZoom={15}
         >
           <Layer
             id="clusters"
