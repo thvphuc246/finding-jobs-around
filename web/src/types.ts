@@ -46,6 +46,16 @@ export type User = {
 
 export type Auth = { kind: 'loading' } | { kind: 'anonymous' } | { kind: 'user'; user: User }
 
+export type JobNotification = {
+  jobId: number
+  title: string
+  companyName: string
+  source: Source
+  locationId: number
+  firstSeenAt: string
+  seen: boolean
+}
+
 export type FavouriteCompany = {
   companyId: number
   companyName: string

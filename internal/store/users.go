@@ -131,6 +131,9 @@ WHERE id = $1 AND deleted_at IS NULL`, userID, now)
 	if _, err := tx.Exec(ctx, `DELETE FROM favourites WHERE user_id = $1`, userID); err != nil {
 		return fmt.Errorf("delete favourites for user %d: %w", userID, err)
 	}
+	if _, err := tx.Exec(ctx, `DELETE FROM seen_jobs WHERE user_id = $1`, userID); err != nil {
+		return fmt.Errorf("delete seen jobs for user %d: %w", userID, err)
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return fmt.Errorf("commit user delete: %w", err)
 	}

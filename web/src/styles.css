@@ -800,10 +800,44 @@ a.popup-careers:hover {
   font: inherit;
   font-size: 14px;
   text-align: left;
+  white-space: normal;
 }
 
 .account-menu button:hover {
   background: var(--accent);
+}
+
+.notifications-button {
+  position: relative;
+}
+
+.notifications-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--destructive);
+  box-shadow: 0 0 0 2px var(--card);
+}
+
+.notifications-panel {
+  width: min(340px, calc(100vw - 24px));
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.notifications-panel ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notifications-empty {
+  margin: 0;
+  padding: 8px 10px;
+  color: var(--muted-foreground);
 }
 
 .auth-field {

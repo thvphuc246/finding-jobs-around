@@ -1,6 +1,6 @@
 import { type FilterSpecification, type GeoJSONSource, setWorkerUrl } from 'maplibre-gl'
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import MapView, {
   AttributionControl,
   GeolocateControl,
@@ -48,6 +48,9 @@ export default function JobsMap({
   onCompanyRechecked,
   favouriteIds,
   onToggleFavourite,
+  focusLocationId,
+  onFocusDone,
+  onLocationOpened,
 }: {
   theme: Theme
   source: Source
@@ -56,6 +59,9 @@ export default function JobsMap({
   onCompanyRechecked: (companyId: number, updated: Location[]) => void
   favouriteIds: ReadonlySet<number>
   onToggleFavourite: (companyId: number) => void
+  focusLocationId: number | null
+  onFocusDone: () => void
+  onLocationOpened: (location: Location) => void
 }) {
   const mapRef = useRef<MapRef>(null)
   const [statuses, setStatuses] = useState<ReadonlySet<HiringStatus>>(() => new Set(STATUS_ORDER))
@@ -84,6 +90,17 @@ export default function JobsMap({
     [placed, selectedId],
   )
 
+  const select = useCallback(
+    (locationId: number) => {
+      setSelectedId(locationId)
+      const target = placed.find((location) => location.id === locationId)
+      if (target) {
+        onLocationOpened(target)
+      }
+    },
+    [placed, onLocationOpened],
+  )
+
   const initialViewState = useMemo(() => {
     const saved = loadView(readItem('map-view'))
     if (saved) {
@@ -100,29 +117,32 @@ export default function JobsMap({
     })
   }, [])
 
-  const handleClick = useCallback((event: MapLayerMouseEvent) => {
-    const map = mapRef.current
-    const feature = event.features?.[0]
-    if (!map || !feature) {
-      return
-    }
-
-    if (feature.layer?.id === 'clusters') {
-      const clusterId = Number(feature.properties?.cluster_id)
-      const source = map.getSource('locations') as GeoJSONSource | undefined
-      if (!source || Number.isNaN(clusterId)) {
+  const handleClick = useCallback(
+    (event: MapLayerMouseEvent) => {
+      const map = mapRef.current
+      const feature = event.features?.[0]
+      if (!map || !feature) {
         return
       }
-      void source.getClusterExpansionZoom(clusterId).then((zoom) => {
-        map.easeTo({ center: event.lngLat, zoom })
-      })
-      return
-    }
 
-    if (feature.layer?.id === 'points') {
-      setSelectedId(Number(feature.properties?.id))
-    }
-  }, [])
+      if (feature.layer?.id === 'clusters') {
+        const clusterId = Number(feature.properties?.cluster_id)
+        const source = map.getSource('locations') as GeoJSONSource | undefined
+        if (!source || Number.isNaN(clusterId)) {
+          return
+        }
+        void source.getClusterExpansionZoom(clusterId).then((zoom) => {
+          map.easeTo({ center: event.lngLat, zoom })
+        })
+        return
+      }
+
+      if (feature.layer?.id === 'points') {
+        select(Number(feature.properties?.id))
+      }
+    },
+    [select],
+  )
 
   const handleMouseMove = useCallback((event: MapLayerMouseEvent) => {
     const map = mapRef.current
@@ -145,11 +165,19 @@ export default function JobsMap({
       if (!target) {
         return
       }
-      setSelectedId(locationId)
+      select(locationId)
       mapRef.current?.flyTo({ center: [target.lon, target.lat], zoom: 16 })
     },
-    [placed],
+    [placed, select],
   )
+
+  useEffect(() => {
+    if (focusLocationId === null) {
+      return
+    }
+    flyTo(focusLocationId)
+    onFocusDone()
+  }, [focusLocationId, flyTo, onFocusDone])
 
   const isOnMap = useCallback(
     (locationId: number) => locations.some((location) => location.id === locationId),

@@ -10,12 +10,22 @@ import {
 } from 'react'
 import AccountMenu from './AccountMenu'
 import AuthDialog from './AuthDialog'
-import { addFavourite, fetchFavourites, fetchLocations, fetchMe, removeFavourite } from './api'
+import {
+  addFavourite,
+  fetchFavourites,
+  fetchLocations,
+  fetchMe,
+  fetchNotifications,
+  markJobsSeen,
+  removeFavourite,
+} from './api'
 import BrandMark from './BrandMark'
 import ErrorBoundary from './ErrorBoundary'
 import FavouritesPage from './FavouritesPage'
 import JobsMap from './JobsMap'
 import { replaceCompany } from './locations'
+import NotificationsMenu from './NotificationsMenu'
+import { markSeen, unseenJobIdsAt } from './notifications'
 import { parseRoute, type Route, routePath } from './route'
 import StorageConsent from './StorageConsent'
 import { parseSource } from './source'
@@ -29,10 +39,13 @@ import {
 } from './storage'
 import ThemeToggle from './ThemeToggle'
 import { parseTheme, subscribeToSystemTheme, systemTheme, type Theme } from './theme'
-import type { Auth, FavouriteCompany, Location, Source, User } from './types'
+import type { Auth, FavouriteCompany, JobNotification, Location, Source, User } from './types'
 import WelcomeGuide from './WelcomeGuide'
 
-type State = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; locations: Location[] }
+type State =
+  | { kind: 'loading' }
+  | { kind: 'error' }
+  | { kind: 'ready'; source: Source; locations: Location[] }
 
 export default function App() {
   const [state, setState] = useState<State>({ kind: 'loading' })
@@ -45,8 +58,11 @@ export default function App() {
   const [authDialogOpen, setAuthDialogOpen] = useState(false)
   const [route, setRoute] = useState<Route>(() => parseRoute(location.pathname))
   const [favourites, setFavourites] = useState<FavouriteCompany[] | null>(null)
+  const [notifications, setNotifications] = useState<JobNotification[] | null>(null)
+  const [focus, setFocus] = useState<{ source: Source; locationId: number } | null>(null)
   const controllerRef = useRef<AbortController | null>(null)
   const favouritesControllerRef = useRef<AbortController | null>(null)
+  const notificationsControllerRef = useRef<AbortController | null>(null)
   const pendingFavouriteRef = useRef<number | null>(null)
 
   const load = useCallback(() => {
@@ -55,7 +71,7 @@ export default function App() {
     controllerRef.current = controller
     setState((prev) => (prev.kind === 'ready' ? prev : { kind: 'loading' }))
     fetchLocations(source, controller.signal)
-      .then((response) => setState({ kind: 'ready', locations: response.locations }))
+      .then((response) => setState({ kind: 'ready', source, locations: response.locations }))
       .catch((error: unknown) => {
         if (controller.signal.aborted) {
           return
@@ -85,10 +101,33 @@ export default function App() {
       })
   }, [])
 
+  const loadNotifications = useCallback(() => {
+    notificationsControllerRef.current?.abort()
+    const controller = new AbortController()
+    notificationsControllerRef.current = controller
+    fetchNotifications(controller.signal)
+      .then((list) => {
+        if (!controller.signal.aborted) {
+          setNotifications(list)
+        }
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) {
+          return
+        }
+        console.error(error)
+        setNotifications(null)
+      })
+  }, [])
+
   const handleCompanyRechecked = useCallback((companyId: number, updated: Location[]) => {
     setState((prev) =>
       prev.kind === 'ready'
-        ? { kind: 'ready', locations: replaceCompany(prev.locations, companyId, updated) }
+        ? {
+            kind: 'ready',
+            source: prev.source,
+            locations: replaceCompany(prev.locations, companyId, updated),
+          }
         : prev,
     )
   }, [])
@@ -97,6 +136,33 @@ export default function App() {
     writeItem('source', next)
     setSource(next)
   }, [])
+
+  const openNotification = useCallback(
+    (notification: JobNotification) => {
+      if (notification.source !== source) {
+        changeSource(notification.source)
+      }
+      setFocus({ source: notification.source, locationId: notification.locationId })
+    },
+    [changeSource, source],
+  )
+
+  const clearFocus = useCallback(() => setFocus(null), [])
+
+  const markLocationSeen = useCallback(
+    (location: Location) => {
+      if (auth.kind !== 'user' || notifications === null) {
+        return
+      }
+      const ids = unseenJobIdsAt(location, notifications)
+      if (ids.length === 0) {
+        return
+      }
+      setNotifications((current) => current && markSeen(current, new Set(ids)))
+      void markJobsSeen(ids)
+    },
+    [auth.kind, notifications],
+  )
 
   const toggleTheme = useCallback(() => {
     const next = theme === 'dark' ? 'light' : 'dark'
@@ -154,6 +220,15 @@ export default function App() {
     loadFavourites()
     return () => favouritesControllerRef.current?.abort()
   }, [auth.kind, loadFavourites])
+
+  useEffect(() => {
+    if (auth.kind !== 'user') {
+      setNotifications(null)
+      return
+    }
+    loadNotifications()
+    return () => notificationsControllerRef.current?.abort()
+  }, [auth.kind, loadNotifications])
 
   const openAuth = useCallback(() => setAuthDialogOpen(true), [])
   const closeAuth = useCallback(() => {
@@ -259,6 +334,11 @@ export default function App() {
           onCompanyRechecked={handleCompanyRechecked}
           favouriteIds={favouriteIds}
           onToggleFavourite={toggleFavourite}
+          focusLocationId={
+            focus !== null && focus.source === state.source ? focus.locationId : null
+          }
+          onFocusDone={clearFocus}
+          onLocationOpened={markLocationSeen}
         />
       </ErrorBoundary>
     )
@@ -284,6 +364,9 @@ export default function App() {
         </h1>
         <div className="header-actions">
           <ThemeToggle theme={theme} onToggle={toggleTheme} />
+          {route === 'map' && auth.kind === 'user' && notifications !== null ? (
+            <NotificationsMenu notifications={notifications} onOpen={openNotification} />
+          ) : null}
           <AccountMenu
             auth={auth}
             onOpenAuth={openAuth}
