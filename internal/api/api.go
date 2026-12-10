@@ -101,6 +101,8 @@ func Handler(db *store.Store, feeds *teamtailor.Client, now func() time.Time) ht
 	mux.HandleFunc("GET /api/favourites", listFavourites(db, now))
 	mux.HandleFunc("PUT /api/favourites/{companyId}", addFavourite(db, now))
 	mux.HandleFunc("DELETE /api/favourites/{companyId}", removeFavourite(db, now))
+	mux.HandleFunc("GET /api/notifications", listNotifications(db, now))
+	mux.HandleFunc("POST /api/notifications/seen", markNotificationsSeen(db, now))
 	return mux
 }
 

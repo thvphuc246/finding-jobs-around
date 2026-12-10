@@ -99,3 +99,10 @@ CREATE TABLE IF NOT EXISTS favourites (
     created_at timestamptz NOT NULL,
     PRIMARY KEY (user_id, company_id)
 );
+
+CREATE TABLE IF NOT EXISTS seen_jobs (
+    user_id bigint NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    job_id bigint NOT NULL REFERENCES jobs (id),
+    seen_at timestamptz NOT NULL,
+    PRIMARY KEY (user_id, job_id)
+);

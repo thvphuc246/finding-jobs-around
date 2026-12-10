@@ -1,4 +1,11 @@
-import type { FavouriteCompany, Location, LocationsResponse, Source, User } from './types'
+import type {
+  FavouriteCompany,
+  JobNotification,
+  Location,
+  LocationsResponse,
+  Source,
+  User,
+} from './types'
 
 export type RecheckResult =
   | { kind: 'done'; locations: Location[] }
@@ -113,6 +120,31 @@ export function addFavourite(companyId: number): Promise<boolean> {
 
 export function removeFavourite(companyId: number): Promise<boolean> {
   return sendFavourite('DELETE', companyId)
+}
+
+export async function fetchNotifications(signal: AbortSignal): Promise<JobNotification[] | null> {
+  const response = await fetch('/api/notifications', { signal })
+  if (response.status === 401) {
+    return null
+  }
+  if (!response.ok) {
+    throw new Error(`Failed to load notifications (HTTP ${response.status})`)
+  }
+  const body = (await response.json()) as { notifications: JobNotification[] }
+  return body.notifications
+}
+
+export async function markJobsSeen(jobIds: number[]): Promise<boolean> {
+  try {
+    const response = await fetch('/api/notifications/seen', {
+      method: 'POST',
+      headers: jsonHeaders,
+      body: JSON.stringify({ jobIds }),
+    })
+    return response.ok
+  } catch {
+    return false
+  }
 }
 
 async function sendFavourite(method: 'PUT' | 'DELETE', companyId: number): Promise<boolean> {

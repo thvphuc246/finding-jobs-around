@@ -5,7 +5,9 @@ import {
   fetchFavourites,
   fetchLocations,
   fetchMe,
+  fetchNotifications,
   login,
+  markJobsSeen,
   recheckCompany,
   removeFavourite,
   signup,
@@ -200,5 +202,61 @@ describe('removeFavourite', () => {
     stubFetch(() => new Response(JSON.stringify({ error: 'boom' }), { status: 500 }))
 
     expect(await removeFavourite(7)).toBe(false)
+  })
+})
+
+const notification = {
+  jobId: 1,
+  title: 'Developer',
+  companyName: 'Alpha Oy',
+  source: 'members' as const,
+  locationId: 10,
+  firstSeenAt: '2026-11-10T09:00:00Z',
+  seen: false,
+}
+
+describe('fetchNotifications', () => {
+  test('returns null on 401', async () => {
+    stubFetch(() => new Response(JSON.stringify({ error: 'not logged in' }), { status: 401 }))
+
+    expect(await fetchNotifications(new AbortController().signal)).toBeNull()
+  })
+
+  test('returns the list on 200', async () => {
+    stubFetch(
+      () => new Response(JSON.stringify({ notifications: [notification] }), { status: 200 }),
+    )
+
+    expect(await fetchNotifications(new AbortController().signal)).toEqual([notification])
+  })
+
+  test('throws on 500', async () => {
+    stubFetch(() => new Response(JSON.stringify({ error: 'boom' }), { status: 500 }))
+
+    expect(fetchNotifications(new AbortController().signal)).rejects.toThrow()
+  })
+})
+
+describe('markJobsSeen', () => {
+  test('posts the job ids', async () => {
+    let requested = ''
+    let init: RequestInit | undefined
+    globalThis.fetch = ((input: string | URL | Request, options?: RequestInit) => {
+      requested = String(input)
+      init = options
+      return Promise.resolve(new Response(null, { status: 204 }))
+    }) as unknown as typeof fetch
+
+    expect(await markJobsSeen([1, 2])).toBe(true)
+    expect(requested).toBe('/api/notifications/seen')
+    expect(init?.method).toBe('POST')
+    expect(init?.headers).toEqual({ 'Content-Type': 'application/json' })
+    expect(JSON.parse(String(init?.body))).toEqual({ jobIds: [1, 2] })
+  })
+
+  test('returns false on 500', async () => {
+    stubFetch(() => new Response(JSON.stringify({ error: 'boom' }), { status: 500 }))
+
+    expect(await markJobsSeen([1])).toBe(false)
   })
 })
