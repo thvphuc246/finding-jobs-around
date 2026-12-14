@@ -110,6 +110,20 @@ func TestParse(t *testing.T) {
 	}
 }
 
+func TestParseSkipsNonWebLinks(t *testing.T) {
+	body := `{"offers":[{"id":1,"title":"Bad","careers_url":"javascript:alert(1)"},{"id":2,"title":"Good","careers_url":"https://logex.recruitee.com/o/good"}]}`
+	jobs, err := Parse(strings.NewReader(body))
+	if err != nil {
+		t.Fatalf("parse offers: %v", err)
+	}
+	if len(jobs) != 1 {
+		t.Fatalf("got %d jobs, want 1", len(jobs))
+	}
+	if jobs[0].GUID != "2" || jobs[0].URL != "https://logex.recruitee.com/o/good" {
+		t.Errorf("job = %+v", jobs[0])
+	}
+}
+
 func TestParseEmptyFeed(t *testing.T) {
 	jobs, err := Parse(strings.NewReader(`{"offers":[]}`))
 	if err != nil {

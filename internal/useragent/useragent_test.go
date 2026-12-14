@@ -104,6 +104,30 @@ func TestIsPublic(t *testing.T) {
 	}
 }
 
+func TestIsWebURL(t *testing.T) {
+	tests := []struct {
+		raw string
+		web bool
+	}{
+		{raw: "https://x.teamtailor.com/jobs/1", web: true},
+		{raw: "HTTP://Example.com/a", web: true},
+		{raw: "javascript:alert(1)", web: false},
+		{raw: "data:text/html,x", web: false},
+		{raw: "/jobs/1", web: false},
+		{raw: "https://", web: false},
+		{raw: "", web: false},
+		{raw: "ftp://x.com", web: false},
+	}
+
+	for _, test := range tests {
+		t.Run(test.raw, func(t *testing.T) {
+			if got := IsWebURL(test.raw); got != test.web {
+				t.Errorf("IsWebURL(%q) is %v, want %v", test.raw, got, test.web)
+			}
+		})
+	}
+}
+
 func TestPublicClientRefusesLoopback(t *testing.T) {
 	var hit atomic.Bool
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
