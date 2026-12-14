@@ -83,6 +83,9 @@ func Parse(reader io.Reader) ([]teamtailor.Job, error) {
 			Remote:          remoteStatus(entry.Remote, entry.Hybrid),
 			OpenApplication: teamtailor.IsOpenApplication(title),
 		}
+		if !useragent.IsWebURL(job.URL) {
+			continue
+		}
 		job.PublishedAt = parsePublished(entry.PublishedAt)
 		for _, place := range entry.Locations {
 			job.Places = append(job.Places, teamtailor.Place{

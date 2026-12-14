@@ -5,10 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net/url"
 	"os"
 	"strconv"
 	"strings"
+
+	"github.com/thvphuc246/finding-jobs-around/internal/useragent"
 )
 
 var header = []string{"company_id", "company_name", "careers_url"}
@@ -56,7 +57,7 @@ func Load(path string) (map[string]Override, error) {
 		}
 
 		careersURL := strings.TrimSpace(record[2])
-		if careersURL != "" && !absoluteHTTP(careersURL) {
+		if careersURL != "" && !useragent.IsWebURL(careersURL) {
 			return nil, fmt.Errorf("%s line %d: careers_url %q is not an absolute http(s) URL", path, line, careersURL)
 		}
 		overrides[key] = Override{URL: careersURL}
@@ -83,12 +84,4 @@ func sameFields(got, want []string) bool {
 		}
 	}
 	return true
-}
-
-func absoluteHTTP(raw string) bool {
-	parsed, err := url.Parse(raw)
-	if err != nil {
-		return false
-	}
-	return (parsed.Scheme == "http" || parsed.Scheme == "https") && parsed.Host != ""
 }

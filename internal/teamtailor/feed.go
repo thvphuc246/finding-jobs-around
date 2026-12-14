@@ -8,6 +8,8 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"github.com/thvphuc246/finding-jobs-around/internal/useragent"
 )
 
 const namespace = "https://teamtailor.com/locations"
@@ -79,6 +81,9 @@ func Parse(reader io.Reader) ([]Job, error) {
 			URL:             strings.TrimSpace(entry.Link),
 			Remote:          strings.TrimSpace(entry.RemoteStatus),
 			OpenApplication: IsOpenApplication(strings.TrimSpace(entry.Title)),
+		}
+		if !useragent.IsWebURL(job.URL) {
+			continue
 		}
 		job.PublishedAt = parsePublished(entry.PubDate)
 		for _, place := range entry.Locations.Location {

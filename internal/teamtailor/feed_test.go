@@ -103,6 +103,20 @@ func TestIsOpenApplication(t *testing.T) {
 	}
 }
 
+func TestParseSkipsNonWebLinks(t *testing.T) {
+	body := `<?xml version="1.0"?><rss version="2.0" xmlns:tt="https://teamtailor.com/locations"><channel><item><title>Bad</title><link>javascript:alert(1)</link><guid>bad</guid></item><item><title>Good</title><link>https://acme.teamtailor.com/jobs/1</link><guid>good</guid></item></channel></rss>`
+	jobs, err := Parse(strings.NewReader(body))
+	if err != nil {
+		t.Fatalf("Parse returned error: %v", err)
+	}
+	if len(jobs) != 1 {
+		t.Fatalf("got %d jobs, want 1", len(jobs))
+	}
+	if jobs[0].GUID != "good" || jobs[0].URL != "https://acme.teamtailor.com/jobs/1" {
+		t.Errorf("job = %+v", jobs[0])
+	}
+}
+
 func TestParseRejectsNonFeeds(t *testing.T) {
 	tests := []struct {
 		name string
@@ -128,7 +142,7 @@ func TestParseRejectsNonFeeds(t *testing.T) {
 }
 
 func TestParseWithoutPubDate(t *testing.T) {
-	body := `<?xml version="1.0"?><rss version="2.0" xmlns:tt="https://teamtailor.com/locations"><channel><item><title>Engineer</title><guid>g1</guid></item></channel></rss>`
+	body := `<?xml version="1.0"?><rss version="2.0" xmlns:tt="https://teamtailor.com/locations"><channel><item><title>Engineer</title><link>https://acme.teamtailor.com/jobs/1</link><guid>g1</guid></item></channel></rss>`
 	jobs, err := Parse(strings.NewReader(body))
 	if err != nil {
 		t.Fatalf("Parse returned error: %v", err)
