@@ -147,3 +147,39 @@ func (s *Store) DeleteExpiredSessions(ctx context.Context, now time.Time) (int, 
 	}
 	return int(result.RowsAffected()), nil
 }
+
+func (s *Store) LoginFailures(ctx context.Context, login string, since time.Time) (int, error) {
+	var count int
+	err := s.pool.QueryRow(ctx, `
+SELECT count(*)
+FROM login_failures
+WHERE login = lower($1) AND failed_at > $2`, login, since).Scan(&count)
+	if err != nil {
+		return 0, fmt.Errorf("count login failures for %q: %w", login, err)
+	}
+	return count, nil
+}
+
+func (s *Store) RecordLoginFailure(ctx context.Context, login string, at time.Time) error {
+	if _, err := s.pool.Exec(ctx, `
+INSERT INTO login_failures (login, failed_at)
+VALUES (lower($1), $2)`, login, at); err != nil {
+		return fmt.Errorf("record login failure for %q: %w", login, err)
+	}
+	return nil
+}
+
+func (s *Store) ClearLoginFailures(ctx context.Context, login string) error {
+	if _, err := s.pool.Exec(ctx, `DELETE FROM login_failures WHERE login = lower($1)`, login); err != nil {
+		return fmt.Errorf("clear login failures for %q: %w", login, err)
+	}
+	return nil
+}
+
+func (s *Store) DeleteOldLoginFailures(ctx context.Context, before time.Time) (int, error) {
+	result, err := s.pool.Exec(ctx, `DELETE FROM login_failures WHERE failed_at <= $1`, before)
+	if err != nil {
+		return 0, fmt.Errorf("delete old login failures: %w", err)
+	}
+	return int(result.RowsAffected()), nil
+}

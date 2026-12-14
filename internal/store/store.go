@@ -415,7 +415,7 @@ WHERE id = $1`, id, at)
 	return nil
 }
 
-func (s *Store) ClaimFeedRecheck(ctx context.Context, id int64, now time.Time, cooldown time.Duration) (string, string, error) {
+func (s *Store) ClaimFeedRecheck(ctx context.Context, id int64, now time.Time, cooldown time.Duration, globalLimit int, window time.Duration) (string, string, error) {
 	var careersURL, feedSource string
 	err := s.pool.QueryRow(ctx, `
 UPDATE companies SET teamtailor_checked_at = $2
@@ -423,7 +423,8 @@ WHERE id = $1 AND inactive_at IS NULL AND careers_url IS NOT NULL
   AND teamtailor_feed_url IS NULL
   AND recruitee_feed_url IS NULL
   AND (teamtailor_checked_at IS NULL OR teamtailor_checked_at <= $3)
-RETURNING careers_url, source`, id, now, now.Add(-cooldown)).Scan(&careersURL, &feedSource)
+  AND (SELECT count(*) FROM companies WHERE teamtailor_checked_at > $4) < $5
+RETURNING careers_url, source`, id, now, now.Add(-cooldown), now.Add(-window), globalLimit).Scan(&careersURL, &feedSource)
 	if err == nil {
 		return careersURL, feedSource, nil
 	}
@@ -444,8 +445,8 @@ WHERE id = $1 AND inactive_at IS NULL AND careers_url IS NOT NULL
 	if err != nil {
 		return "", "", fmt.Errorf("read feed recheck for company %d: %w", id, err)
 	}
-	if checkedAt == nil {
-		return "", "", ErrNotRecheckable
+	if checkedAt == nil || !checkedAt.After(now.Add(-cooldown)) {
+		return "", "", &CooldownError{RetryAt: now.Add(window)}
 	}
 	return "", "", &CooldownError{RetryAt: checkedAt.Add(cooldown)}
 }

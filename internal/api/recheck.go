@@ -12,7 +12,11 @@ import (
 	"github.com/thvphuc246/finding-jobs-around/internal/teamtailor"
 )
 
-const recheckCooldown = time.Hour
+const (
+	recheckCooldown     = time.Hour
+	recheckGlobalLimit  = 20
+	recheckGlobalWindow = time.Minute
+)
 
 func recheck(db *store.Store, feeds *teamtailor.Client, now func() time.Time) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -23,7 +27,7 @@ func recheck(db *store.Store, feeds *teamtailor.Client, now func() time.Time) ht
 		}
 
 		at := now()
-		careersURL, source, err := db.ClaimFeedRecheck(r.Context(), id, at, recheckCooldown)
+		careersURL, source, err := db.ClaimFeedRecheck(r.Context(), id, at, recheckCooldown, recheckGlobalLimit, recheckGlobalWindow)
 		if errors.Is(err, store.ErrNotRecheckable) {
 			writeJSON(w, http.StatusNotFound, map[string]string{"error": "company cannot be rechecked"})
 			return

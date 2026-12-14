@@ -106,3 +106,9 @@ CREATE TABLE IF NOT EXISTS seen_jobs (
     seen_at timestamptz NOT NULL,
     PRIMARY KEY (user_id, job_id)
 );
+
+CREATE TABLE IF NOT EXISTS login_failures (
+    login text NOT NULL,
+    failed_at timestamptz NOT NULL
+);
+CREATE INDEX IF NOT EXISTS login_failures_login ON login_failures (login, failed_at);

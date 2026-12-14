@@ -116,6 +116,94 @@ func TestLoginByUsernameAndEmail(t *testing.T) {
 	assertError(t, wrongPassword, loginError)
 }
 
+func TestLoginLocksAfterRepeatedFailures(t *testing.T) {
+	db, _ := testDatabase(t)
+	now := fixedNow
+	handler := Handler(db, localFeeds(), func() time.Time { return now })
+
+	signup := authRequest(t, handler, http.MethodPost, "/api/auth/signup", `{"username":"alice","email":"alice@example.com","password":"password123"}`, nil)
+	if signup.Code != http.StatusCreated {
+		t.Fatalf("signup status = %d, want 201; body %s", signup.Code, signup.Body.String())
+	}
+
+	for i := 0; i < maxLoginFailures; i++ {
+		recorder := authRequest(t, handler, http.MethodPost, "/api/auth/login", `{"login":"alice","password":"wrong password"}`, nil)
+		if recorder.Code != http.StatusUnauthorized {
+			t.Fatalf("attempt %d status = %d, want 401; body %s", i+1, recorder.Code, recorder.Body.String())
+		}
+	}
+
+	locked := authRequest(t, handler, http.MethodPost, "/api/auth/login", `{"login":"ALICE","password":"password123"}`, nil)
+	if locked.Code != http.StatusTooManyRequests {
+		t.Fatalf("locked status = %d, want 429; body %s", locked.Code, locked.Body.String())
+	}
+	if got := locked.Header().Get("Retry-After"); got != "900" {
+		t.Errorf("Retry-After = %q, want 900", got)
+	}
+	assertError(t, locked, tooManyLogins)
+
+	now = fixedNow.Add(16 * time.Minute)
+	unlocked := authRequest(t, handler, http.MethodPost, "/api/auth/login", `{"login":"ALICE","password":"password123"}`, nil)
+	if unlocked.Code != http.StatusOK {
+		t.Fatalf("unlocked status = %d, want 200; body %s", unlocked.Code, unlocked.Body.String())
+	}
+}
+
+func TestLoginLocksUnknownLogins(t *testing.T) {
+	db, _ := testDatabase(t)
+	handler := Handler(db, localFeeds(), func() time.Time { return fixedNow })
+
+	for i := 0; i < maxLoginFailures; i++ {
+		recorder := authRequest(t, handler, http.MethodPost, "/api/auth/login", `{"login":"nobody","password":"password123"}`, nil)
+		if recorder.Code != http.StatusUnauthorized {
+			t.Fatalf("attempt %d status = %d, want 401; body %s", i+1, recorder.Code, recorder.Body.String())
+		}
+	}
+
+	locked := authRequest(t, handler, http.MethodPost, "/api/auth/login", `{"login":"nobody","password":"password123"}`, nil)
+	if locked.Code != http.StatusTooManyRequests {
+		t.Fatalf("locked status = %d, want 429; body %s", locked.Code, locked.Body.String())
+	}
+	if got := locked.Header().Get("Retry-After"); got != "900" {
+		t.Errorf("Retry-After = %q, want 900", got)
+	}
+	assertError(t, locked, tooManyLogins)
+}
+
+func TestLoginSuccessClearsFailures(t *testing.T) {
+	db, _ := testDatabase(t)
+	handler := Handler(db, localFeeds(), func() time.Time { return fixedNow })
+
+	signup := authRequest(t, handler, http.MethodPost, "/api/auth/signup", `{"username":"alice","email":"alice@example.com","password":"password123"}`, nil)
+	if signup.Code != http.StatusCreated {
+		t.Fatalf("signup status = %d, want 201; body %s", signup.Code, signup.Body.String())
+	}
+
+	for i := 0; i < maxLoginFailures-1; i++ {
+		recorder := authRequest(t, handler, http.MethodPost, "/api/auth/login", `{"login":"alice","password":"wrong password"}`, nil)
+		if recorder.Code != http.StatusUnauthorized {
+			t.Fatalf("first round attempt %d status = %d, want 401; body %s", i+1, recorder.Code, recorder.Body.String())
+		}
+	}
+
+	success := authRequest(t, handler, http.MethodPost, "/api/auth/login", `{"login":"alice","password":"password123"}`, nil)
+	if success.Code != http.StatusOK {
+		t.Fatalf("success status = %d, want 200; body %s", success.Code, success.Body.String())
+	}
+
+	for i := 0; i < maxLoginFailures-1; i++ {
+		recorder := authRequest(t, handler, http.MethodPost, "/api/auth/login", `{"login":"alice","password":"wrong password"}`, nil)
+		if recorder.Code != http.StatusUnauthorized {
+			t.Fatalf("second round attempt %d status = %d, want 401; body %s", i+1, recorder.Code, recorder.Body.String())
+		}
+	}
+
+	again := authRequest(t, handler, http.MethodPost, "/api/auth/login", `{"login":"alice","password":"password123"}`, nil)
+	if again.Code != http.StatusOK {
+		t.Fatalf("status after a successful login = %d, want 200; body %s", again.Code, again.Body.String())
+	}
+}
+
 func TestLogoutInvalidatesSession(t *testing.T) {
 	db, _ := testDatabase(t)
 	handler := Handler(db, localFeeds(), func() time.Time { return fixedNow })

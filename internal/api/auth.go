@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
@@ -24,7 +25,11 @@ const (
 	sessionTTL    = 30 * 24 * time.Hour
 	maxBodyBytes  = 4096
 
-	loginError = "Email/username or password is wrong"
+	maxLoginFailures   = 10
+	loginFailureWindow = 15 * time.Minute
+
+	loginError    = "Email/username or password is wrong"
+	tooManyLogins = "Too many failed attempts. Try again in 15 minutes."
 )
 
 var usernamePattern = regexp.MustCompile(`^[A-Za-z0-9_-]{3,30}$`)
@@ -110,8 +115,22 @@ func login(db *store.Store, now func() time.Time) http.HandlerFunc {
 		}
 
 		identifier := strings.TrimSpace(body.Login)
+		at := now()
+		failures, err := db.LoginFailures(r.Context(), identifier, at.Add(-loginFailureWindow))
+		if err != nil {
+			slog.Error("count login failures", "error", err)
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to log in"})
+			return
+		}
+		if failures >= maxLoginFailures {
+			w.Header().Set("Retry-After", "900")
+			writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": tooManyLogins})
+			return
+		}
+
 		user, hash, err := db.UserByLogin(r.Context(), identifier)
 		if errors.Is(err, store.ErrUserNotFound) {
+			recordLoginFailure(r.Context(), db, identifier, at)
 			password.MatchNothing(body.Password)
 			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": loginError})
 			return
@@ -129,11 +148,16 @@ func login(db *store.Store, now func() time.Time) http.HandlerFunc {
 			return
 		}
 		if !ok {
+			recordLoginFailure(r.Context(), db, identifier, at)
 			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": loginError})
 			return
 		}
 
-		if err := startSession(w, r, db, user.ID, now()); err != nil {
+		if err := db.ClearLoginFailures(r.Context(), identifier); err != nil {
+			slog.Error("clear login failures", "error", err)
+		}
+
+		if err := startSession(w, r, db, user.ID, at); err != nil {
 			slog.Error("start session", "user_id", user.ID, "error", err)
 			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to log in"})
 			return
@@ -141,6 +165,12 @@ func login(db *store.Store, now func() time.Time) http.HandlerFunc {
 
 		writeJSON(w, http.StatusOK, userResponse{Username: user.Username, Email: user.Email})
 	})
+}
+
+func recordLoginFailure(ctx context.Context, db *store.Store, login string, at time.Time) {
+	if err := db.RecordLoginFailure(ctx, login, at); err != nil {
+		slog.Error("record login failure", "error", err)
+	}
 }
 
 func logout(db *store.Store) http.HandlerFunc {
