@@ -52,7 +52,7 @@ func run(log *slog.Logger) error {
 	}
 	defer db.Close()
 
-	httpClient := useragent.Client(httpTimeout)
+	httpClient := useragent.PublicClient(httpTimeout)
 	geocoder := &geocode.Client{
 		BaseURL: geocodingURL,
 		Key:     apiKey,
