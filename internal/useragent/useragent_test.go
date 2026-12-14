@@ -2,11 +2,15 @@ package useragent
 
 import (
 	"context"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"net/url"
+	"sync/atomic"
 	"testing"
+	"time"
 )
 
 func TestRobotsAllowed(t *testing.T) {
@@ -66,5 +70,55 @@ func TestRobotsAllowed(t *testing.T) {
 				t.Errorf("allowed is %v, want %v", allowed, test.allowed)
 			}
 		})
+	}
+}
+
+func TestIsPublic(t *testing.T) {
+	tests := []struct {
+		address string
+		public  bool
+	}{
+		{address: "8.8.8.8", public: true},
+		{address: "2a00:1450:4001::1", public: true},
+		{address: "127.0.0.1", public: false},
+		{address: "10.1.2.3", public: false},
+		{address: "172.16.0.1", public: false},
+		{address: "192.168.1.1", public: false},
+		{address: "169.254.169.254", public: false},
+		{address: "100.64.0.1", public: false},
+		{address: "0.0.0.0", public: false},
+		{address: "0.1.2.3", public: false},
+		{address: "::1", public: false},
+		{address: "fe80::1", public: false},
+		{address: "fc00::1", public: false},
+		{address: "::ffff:127.0.0.1", public: false},
+		{address: "224.0.0.1", public: false},
+	}
+
+	for _, test := range tests {
+		t.Run(test.address, func(t *testing.T) {
+			if got := isPublic(netip.MustParseAddr(test.address)); got != test.public {
+				t.Errorf("isPublic(%s) is %v, want %v", test.address, got, test.public)
+			}
+		})
+	}
+}
+
+func TestPublicClientRefusesLoopback(t *testing.T) {
+	var hit atomic.Bool
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hit.Store(true)
+	}))
+	defer server.Close()
+
+	resp, err := PublicClient(5 * time.Second).Get(server.URL)
+	if resp != nil {
+		_ = resp.Body.Close()
+	}
+	if !errors.Is(err, errBlockedAddress) {
+		t.Fatalf("Get error is %v, want %v", err, errBlockedAddress)
+	}
+	if hit.Load() {
+		t.Error("server handler was called")
 	}
 }

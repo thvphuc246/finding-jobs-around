@@ -44,7 +44,7 @@ func run(log *slog.Logger) error {
 	defer db.Close()
 
 	feeds := &teamtailor.Client{
-		HTTP:  useragent.Client(30 * time.Second),
+		HTTP:  useragent.PublicClient(30 * time.Second),
 		Delay: time.Second,
 	}
 

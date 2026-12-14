@@ -3,11 +3,15 @@ package useragent
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/temoto/robotstxt"
@@ -17,6 +21,10 @@ const (
 	Agent        = "finding-jobs-around/1.0"
 	MaxPageBytes = 1 << 20
 )
+
+var errBlockedAddress = errors.New("refusing to connect to a non-public address")
+
+var blockedPrefixes = []netip.Prefix{netip.MustParsePrefix("0.0.0.0/8"), netip.MustParsePrefix("100.64.0.0/10")}
 
 type transport struct {
 	base http.RoundTripper
@@ -32,6 +40,45 @@ func Client(timeout time.Duration) *http.Client {
 	return &http.Client{
 		Timeout:   timeout,
 		Transport: transport{base: http.DefaultTransport},
+	}
+}
+
+func isPublic(ip netip.Addr) bool {
+	ip = ip.Unmap()
+	if !ip.IsGlobalUnicast() || ip.IsPrivate() {
+		return false
+	}
+	for _, prefix := range blockedPrefixes {
+		if prefix.Contains(ip) {
+			return false
+		}
+	}
+	return true
+}
+
+func refuseNonPublic(_, address string, _ syscall.RawConn) error {
+	host, _, err := net.SplitHostPort(address)
+	if err != nil {
+		return fmt.Errorf("%w: %s", errBlockedAddress, address)
+	}
+	ip, err := netip.ParseAddr(host)
+	if err != nil || !isPublic(ip) {
+		return fmt.Errorf("%w: %s", errBlockedAddress, address)
+	}
+	return nil
+}
+
+func PublicClient(timeout time.Duration) *http.Client {
+	cloned := http.DefaultTransport.(*http.Transport).Clone()
+	cloned.Proxy = nil
+	cloned.DialContext = (&net.Dialer{
+		Timeout:   30 * time.Second,
+		KeepAlive: 30 * time.Second,
+		Control:   refuseNonPublic,
+	}).DialContext
+	return &http.Client{
+		Timeout:   timeout,
+		Transport: transport{base: cloned},
 	}
 }
 
