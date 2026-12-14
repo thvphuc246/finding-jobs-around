@@ -21,6 +21,8 @@ const (
 
 var dummySalt = []byte("finding-jobs-non")
 
+var hashSlots = make(chan struct{}, 4)
+
 type parameters struct {
 	memory  uint32
 	time    uint32
@@ -32,7 +34,7 @@ func Hash(plain string) (string, error) {
 	if _, err := rand.Read(salt); err != nil {
 		return "", fmt.Errorf("generate salt: %w", err)
 	}
-	key := argon2.IDKey([]byte(plain), salt, timeCost, memoryCost, threads, keyLength)
+	key := idKey([]byte(plain), salt, timeCost, memoryCost, threads, keyLength)
 	return fmt.Sprintf(
 		"$argon2id$v=%d$m=%d,t=%d,p=%d$%s$%s",
 		argon2.Version,
@@ -49,12 +51,18 @@ func Verify(encoded, plain string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	other := argon2.IDKey([]byte(plain), salt, params.time, params.memory, params.threads, uint32(len(key)))
+	other := idKey([]byte(plain), salt, params.time, params.memory, params.threads, uint32(len(key)))
 	return subtle.ConstantTimeCompare(key, other) == 1, nil
 }
 
 func MatchNothing(plain string) {
-	_ = argon2.IDKey([]byte(plain), dummySalt, timeCost, memoryCost, threads, keyLength)
+	_ = idKey([]byte(plain), dummySalt, timeCost, memoryCost, threads, keyLength)
+}
+
+func idKey(plain, salt []byte, time, memory uint32, threads uint8, length uint32) []byte {
+	hashSlots <- struct{}{}
+	defer func() { <-hashSlots }()
+	return argon2.IDKey(plain, salt, time, memory, threads, length)
 }
 
 func parse(encoded string) (parameters, []byte, []byte, error) {

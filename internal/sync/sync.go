@@ -79,6 +79,10 @@ func Run(ctx context.Context, deps Deps) (Report, error) {
 	}
 	report.ExpiredSessions = expiredSessions
 
+	if _, err := deps.Store.DeleteOldLoginFailures(ctx, deps.Now.Add(-24*time.Hour)); err != nil {
+		return report, err
+	}
+
 	rows, err := deps.Fetch(ctx)
 	if err != nil {
 		return report, fmt.Errorf("fetch member list: %w", err)

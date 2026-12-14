@@ -151,6 +151,43 @@ func TestHandlerRecheck(t *testing.T) {
 	})
 }
 
+func TestHandlerRecheckGlobalLimit(t *testing.T) {
+	db, conn := testDatabase(t)
+	feedSite := newRecheckSite(t)
+	missingSite := newRecheckSite(t)
+	missingSite.setFeedStatus(http.StatusNotFound)
+	brokenSite := newRecheckSite(t)
+	brokenSite.setCareersStatus(http.StatusInternalServerError)
+	seedRecheckCompanies(t, db, feedSite, missingSite, brokenSite)
+
+	for i := 0; i < recheckGlobalLimit; i++ {
+		if _, err := conn.Exec(t.Context(), `
+INSERT INTO companies (id, name, updated_at, careers_url, careers_source, teamtailor_checked_at)
+VALUES ($1, 'Busy Oy', $2, 'https://example.com/careers', 'detected', $3)`,
+			int64(200+i), fixedNow, fixedNow.Add(-30*time.Second)); err != nil {
+			t.Fatalf("insert company %d: %v", i, err)
+		}
+	}
+
+	now := fixedNow
+	handler := Handler(db, localFeeds(), func() time.Time { return now })
+
+	blocked := postRecheck(t, handler, "50")
+	if blocked.Code != http.StatusTooManyRequests {
+		t.Fatalf("status = %d, want 429; body %s", blocked.Code, blocked.Body.String())
+	}
+	if got := blocked.Header().Get("Retry-After"); got != "60" {
+		t.Errorf("Retry-After = %q, want 60", got)
+	}
+	assertError(t, blocked, "checked recently")
+
+	now = fixedNow.Add(61 * time.Second)
+	allowed := postRecheck(t, handler, "50")
+	if allowed.Code != http.StatusOK {
+		t.Fatalf("status after the window = %d, want 200; body %s", allowed.Code, allowed.Body.String())
+	}
+}
+
 func TestHandlerRecheckTheHub(t *testing.T) {
 	db, conn := testDatabase(t)
 	site := newRecheckSite(t)

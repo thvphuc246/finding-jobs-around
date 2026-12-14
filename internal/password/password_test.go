@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestHashAndVerify(t *testing.T) {
@@ -84,6 +85,38 @@ func TestVerifyRejectsMalformedHash(t *testing.T) {
 
 func TestMatchNothingDoesNotPanic(t *testing.T) {
 	MatchNothing("password")
+}
+
+func TestHashWaitsForAFreeSlot(t *testing.T) {
+	for i := 0; i < cap(hashSlots); i++ {
+		hashSlots <- struct{}{}
+	}
+	t.Cleanup(func() {
+		for len(hashSlots) > 0 {
+			<-hashSlots
+		}
+	})
+
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		if _, err := Hash("password"); err != nil {
+			t.Errorf("hash: %v", err)
+		}
+	}()
+
+	select {
+	case <-done:
+		t.Fatal("Hash finished while every slot was taken")
+	case <-time.After(100 * time.Millisecond):
+	}
+
+	<-hashSlots
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("Hash did not finish after a slot was freed")
+	}
 }
 
 func TestEncodedShape(t *testing.T) {
