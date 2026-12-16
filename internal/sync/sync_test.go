@@ -459,7 +459,8 @@ func TestRunCareersDetectsOnce(t *testing.T) {
 	rows := websiteRow(server.URL)
 	csv := writeCareers(t)
 
-	report, err := Run(context.Background(), testDepsWithCareers(t, db, geocoder, rows, csv, localCareers()))
+	deps := testDepsWithCareers(t, db, geocoder, rows, csv, localCareers())
+	report, err := Run(context.Background(), deps)
 	if err != nil {
 		t.Fatalf("first run: %v", err)
 	}
@@ -467,12 +468,21 @@ func TestRunCareersDetectsOnce(t *testing.T) {
 		t.Fatalf("first run detected %d, want 1", report.DetectedFound)
 	}
 
-	report, err = Run(context.Background(), testDepsWithCareers(t, db, geocoder, rows, csv, localCareers()))
+	report, err = Run(context.Background(), deps)
 	if err != nil {
 		t.Fatalf("second run: %v", err)
 	}
 	if report.DetectedFound != 0 || report.DetectedNone != 0 || report.DetectedBlocked != 0 {
 		t.Fatalf("second run detected rows again: %+v", report)
+	}
+
+	deps.Now = deps.Now.Add(8 * 24 * time.Hour)
+	report, err = Run(context.Background(), deps)
+	if err != nil {
+		t.Fatalf("third run: %v", err)
+	}
+	if report.DetectedFound != 0 || report.DetectedNone != 0 || report.DetectedBlocked != 0 {
+		t.Fatalf("third run detected rows again: %+v", report)
 	}
 	if got := requests.Load(); got != 1 {
 		t.Fatalf("homepage fetched %d times, want 1", got)
@@ -519,7 +529,7 @@ func TestRunCareersDetectsChangedWebsite(t *testing.T) {
 	}
 }
 
-func TestRunCareersRetriesUnreachable(t *testing.T) {
+func TestRunCareersRetriesFailureAfterAWeek(t *testing.T) {
 	db, conn := testDatabase(t)
 	geocoder := &fakeGeocoder{}
 	var requests atomic.Int32
@@ -535,27 +545,106 @@ func TestRunCareersRetriesUnreachable(t *testing.T) {
 	rows := websiteRow(server.URL)
 	csv := writeCareers(t)
 
-	report, err := Run(context.Background(), testDepsWithCareers(t, db, geocoder, rows, csv, localCareers()))
+	deps := testDepsWithCareers(t, db, geocoder, rows, csv, localCareers())
+	report, err := Run(context.Background(), deps)
 	if err != nil {
 		t.Fatalf("first run: %v", err)
 	}
 	if report.Unreachable != 1 {
 		t.Fatalf("first run unreachable: %d, want 1", report.Unreachable)
 	}
+	careersURL, source, checked := careersState(t, conn, 1)
+	if careersURL != nil || source != nil || checked == nil || *checked != server.URL {
+		t.Errorf("failure saved careers state: url=%v source=%v checked=%v", careersURL, source, checked)
+	}
 
-	report, err = Run(context.Background(), testDepsWithCareers(t, db, geocoder, rows, csv, localCareers()))
+	report, err = Run(context.Background(), deps)
 	if err != nil {
 		t.Fatalf("second run: %v", err)
 	}
+	if report.Unreachable != 0 {
+		t.Fatalf("second run unreachable: %d, want 0", report.Unreachable)
+	}
+	if got := requests.Load(); got != 1 {
+		t.Fatalf("homepage fetched %d times after second run, want 1", got)
+	}
+
+	deps.Now = deps.Now.Add(8 * 24 * time.Hour)
+	report, err = Run(context.Background(), deps)
+	if err != nil {
+		t.Fatalf("third run: %v", err)
+	}
 	if report.Unreachable != 1 {
-		t.Fatalf("second run unreachable: %d, want 1", report.Unreachable)
+		t.Fatalf("third run unreachable: %d, want 1", report.Unreachable)
 	}
 	if got := requests.Load(); got != 2 {
-		t.Fatalf("homepage fetched %d times, want 2", got)
+		t.Fatalf("homepage fetched %d times after third run, want 2", got)
 	}
-	careersURL, source, checked := careersState(t, conn, 1)
-	if careersURL != nil || source != nil || checked != nil {
-		t.Errorf("unreachable site saved careers state: %v %v %v", careersURL, source, checked)
+}
+
+func TestRunCareersRechecksWebsiteFallbackAfterAWeek(t *testing.T) {
+	db, conn := testDatabase(t)
+	geocoder := &fakeGeocoder{}
+	var body atomic.Value
+	body.Store(`<html><body><p>No careers here.</p></body></html>`)
+	var requests atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/robots.txt":
+			_, _ = io.WriteString(w, "User-agent: *\nAllow: /\n")
+		case "/":
+			requests.Add(1)
+			_, _ = io.WriteString(w, body.Load().(string))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(server.Close)
+	rows := websiteRow(server.URL)
+	csv := writeCareers(t)
+
+	deps := testDepsWithCareers(t, db, geocoder, rows, csv, localCareers())
+	report, err := Run(context.Background(), deps)
+	if err != nil {
+		t.Fatalf("first run: %v", err)
+	}
+	if report.DetectedNone != 1 {
+		t.Fatalf("first run detected none: %d, want 1", report.DetectedNone)
+	}
+	careersURL, source, _ := careersState(t, conn, 1)
+	if careersURL == nil || *careersURL != server.URL {
+		t.Errorf("careers_url is %v, want the website %q", careersURL, server.URL)
+	}
+	if source == nil || *source != "website" {
+		t.Errorf("careers_source is %v, want website", source)
+	}
+
+	body.Store(`<html><body><a href="/careers">Careers</a></body></html>`)
+	report, err = Run(context.Background(), deps)
+	if err != nil {
+		t.Fatalf("second run: %v", err)
+	}
+	if report.DetectedFound != 0 || report.DetectedNone != 0 {
+		t.Fatalf("second run detected again: %+v", report)
+	}
+	if got := requests.Load(); got != 1 {
+		t.Fatalf("homepage fetched %d times after second run, want 1", got)
+	}
+
+	deps.Now = deps.Now.Add(8 * 24 * time.Hour)
+	report, err = Run(context.Background(), deps)
+	if err != nil {
+		t.Fatalf("third run: %v", err)
+	}
+	if report.DetectedFound != 1 {
+		t.Fatalf("third run detected found: %d, want 1", report.DetectedFound)
+	}
+	careersURL, source, _ = careersState(t, conn, 1)
+	if careersURL == nil || *careersURL != server.URL+"/careers" {
+		t.Errorf("careers_url is %v, want %q", careersURL, server.URL+"/careers")
+	}
+	if source == nil || *source != "detected" {
+		t.Errorf("careers_source is %v, want detected", source)
 	}
 }
 

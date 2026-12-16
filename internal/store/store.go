@@ -317,15 +317,15 @@ WHERE careers_source = 'csv' AND id <> ALL($1)`, ids); err != nil {
 	return nil
 }
 
-func (s *Store) PendingCareers(ctx context.Context) ([]PendingCareers, error) {
+func (s *Store) PendingCareers(ctx context.Context, recheckBefore time.Time) ([]PendingCareers, error) {
 	rows, err := s.pool.Query(ctx, `
 SELECT id, website_url
 FROM companies
 WHERE inactive_at IS NULL
   AND careers_source IS DISTINCT FROM 'csv'
   AND website_url IS NOT NULL
-  AND careers_checked_website IS DISTINCT FROM website_url
-ORDER BY id`)
+  AND (careers_checked_website IS DISTINCT FROM website_url OR (careers_source IS DISTINCT FROM 'detected' AND (careers_checked_at IS NULL OR careers_checked_at <= $1)))
+ORDER BY id`, recheckBefore)
 	if err != nil {
 		return nil, fmt.Errorf("list pending careers: %w", err)
 	}
@@ -345,18 +345,36 @@ ORDER BY id`)
 	return pending, nil
 }
 
-func (s *Store) SaveDetectedCareers(ctx context.Context, id int64, careersURL *string, checkedWebsite string) error {
+func (s *Store) SaveDetectedCareers(ctx context.Context, id int64, careersURL *string, checkedWebsite string, checkedAt time.Time) error {
 	result, err := s.pool.Exec(ctx, `
 UPDATE companies
 SET careers_url = COALESCE($2::text, $3),
     careers_source = CASE WHEN $2::text IS NULL THEN 'website' ELSE 'detected' END,
-    careers_checked_website = $3
-WHERE id = $1`, id, careersURL, checkedWebsite)
+    careers_checked_website = $3,
+    careers_checked_at = $4
+WHERE id = $1`, id, careersURL, checkedWebsite, checkedAt)
 	if err != nil {
 		return fmt.Errorf("save careers for company %d: %w", id, err)
 	}
 	if result.RowsAffected() == 0 {
 		return fmt.Errorf("save careers for company %d: no such company", id)
+	}
+	return nil
+}
+
+func (s *Store) SaveCareersFailure(ctx context.Context, id int64, checkedWebsite string, at time.Time) error {
+	result, err := s.pool.Exec(ctx, `
+UPDATE companies
+SET careers_url = NULL,
+    careers_source = NULL,
+    careers_checked_website = $2,
+    careers_checked_at = $3
+WHERE id = $1`, id, checkedWebsite, at)
+	if err != nil {
+		return fmt.Errorf("save careers failure for company %d: %w", id, err)
+	}
+	if result.RowsAffected() == 0 {
+		return fmt.Errorf("save careers failure for company %d: no such company", id)
 	}
 	return nil
 }

@@ -28,6 +28,10 @@ func TestDetectScores(t *testing.T) {
 		{name: "mailto skipped", page: "mailto.html", want: "/careers"},
 		{name: "higher score later", page: "higher-later.html", want: "https://acme.teamtailor.com/jobs"},
 		{name: "earlier wins tie", page: "tie.html", want: "/first"},
+		{name: "meille toihin path", page: "meille-toihin.html", want: "/meilletoihin/"},
+		{name: "meille toihin text", page: "meille-toihin-text.html", want: "/fi/meille"},
+		{name: "lediga tjanster", page: "lediga-tjanster.html", want: "/sv/hos-oss"},
+		{name: "haileyhr", page: "haileyhr.html", want: "https://ada.careers.haileyhr.app/"},
 	}
 
 	for _, test := range tests {
@@ -52,6 +56,43 @@ func TestDetectScores(t *testing.T) {
 			}
 			if result.URL != want {
 				t.Errorf("URL is %q, want %q", result.URL, want)
+			}
+		})
+	}
+}
+
+func TestSiteURL(t *testing.T) {
+	tests := []struct {
+		name    string
+		input   string
+		want    string
+		wantErr bool
+	}{
+		{name: "bare host", input: "example.fi", want: "https://example.fi"},
+		{name: "surrounding spaces", input: " https://www.vastuugroup.fi ", want: "https://www.vastuugroup.fi"},
+		{name: "comma separated", input: "https://www.ubisecure.com, www.globalsign.com", want: "https://www.ubisecure.com"},
+		{name: "doubled scheme", input: "https://Https://www.intragen.com", want: "https://www.intragen.com"},
+		{name: "mistyped scheme", input: "htttps://www.cabbie.fi", want: "https://www.cabbie.fi"},
+		{name: "http scheme", input: "http://crosskey.fi, www.crosskey.fi", want: "http://crosskey.fi"},
+		{name: "ftp scheme", input: "ftp://example.fi", wantErr: true},
+		{name: "empty", input: "", wantErr: true},
+		{name: "scheme only", input: "http://", wantErr: true},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			parsed, err := siteURL(test.input)
+			if test.wantErr {
+				if err == nil {
+					t.Fatalf("siteURL(%q) returned no error", test.input)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("siteURL(%q) returned error: %v", test.input, err)
+			}
+			if got := parsed.String(); got != test.want {
+				t.Errorf("siteURL(%q) = %q, want %q", test.input, got, test.want)
 			}
 		})
 	}
