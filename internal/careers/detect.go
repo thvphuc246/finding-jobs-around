@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"strings"
 	"time"
+	"unicode"
 
 	"golang.org/x/net/html"
 
@@ -34,6 +35,8 @@ var hiringPlatforms = []string{
 	"eilakaisla.fi",
 	"varbi.com",
 	"reachmee.com",
+	"haileyhr.",
+	"icims.com",
 }
 
 var careerSubdomains = map[string]bool{
@@ -70,9 +73,17 @@ var careerSegments = map[string]bool{
 	"toihin":            true,
 	"töihin":            true,
 	"vacancies":         true,
+	"meille-toihin":     true,
+	"meille-töihin":     true,
+	"meilletoihin":      true,
+	"karriar":           true,
+	"karriär":           true,
+	"lediga-tjanster":   true,
+	"lediga-jobb":       true,
+	"jobba-hos-oss":     true,
 }
 
-var careerTextPattern = regexp.MustCompile(`(?i)^(?:careers?|jobs|join us|join our team|work with us|open positions|vacancies|rekry|rekrytointi|ura|uralla|työpaikat|avoimet työpaikat|tule meille(?: töihin)?|tule töihin|töihin(?: meille)?)$`)
+var careerTextPattern = regexp.MustCompile(`(?i)^(?:careers?|jobs|join us|join our team|work with us|open positions|vacancies|rekry|rekrytointi|ura|uralla|työpaikat|avoimet työpaikat|tule meille(?: töihin)?|tule töihin|töihin(?: meille)?|meille töihin|lediga tjänster|lediga jobb|karriär|jobba hos oss)$`)
 
 type Status int
 
@@ -140,16 +151,32 @@ func Detect(ctx context.Context, client *Client, websiteURL string) (Result, err
 	return Result{Status: Found, URL: bestURL}, nil
 }
 
+var schemePrefixPattern = regexp.MustCompile(`(?i)^(?:h?t+ps?:/+)+`)
+
 func siteURL(raw string) (*url.URL, error) {
-	if !strings.Contains(raw, "://") {
-		raw = "https://" + raw
+	tokens := strings.FieldsFunc(strings.TrimSpace(raw), func(r rune) bool {
+		return r == ',' || unicode.IsSpace(r)
+	})
+	if len(tokens) == 0 {
+		return nil, fmt.Errorf("website URL %q is empty", raw)
 	}
-	site, err := url.Parse(raw)
-	if err != nil {
-		return nil, fmt.Errorf("parse website URL %q: %w", raw, err)
+
+	value := tokens[0]
+	scheme := "https://"
+	if prefix := schemePrefixPattern.FindString(value); prefix != "" {
+		if strings.EqualFold(prefix, "http://") {
+			scheme = "http://"
+		}
+		value = value[len(prefix):]
 	}
-	if site.Scheme != "http" && site.Scheme != "https" {
+	if strings.Contains(value, "://") {
 		return nil, fmt.Errorf("website URL %q is not http(s)", raw)
+	}
+
+	normalized := scheme + value
+	site, err := url.Parse(normalized)
+	if err != nil {
+		return nil, fmt.Errorf("parse website URL %q: %w", normalized, err)
 	}
 	if site.Host == "" {
 		return nil, fmt.Errorf("website URL %q has no host", raw)

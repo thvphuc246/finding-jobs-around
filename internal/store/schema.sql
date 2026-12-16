@@ -25,7 +25,8 @@ CREATE TABLE IF NOT EXISTS locations (
 ALTER TABLE companies
     ADD COLUMN IF NOT EXISTS careers_url text,
     ADD COLUMN IF NOT EXISTS careers_source text CHECK (careers_source IN ('csv', 'detected')),
-    ADD COLUMN IF NOT EXISTS careers_checked_website text;
+    ADD COLUMN IF NOT EXISTS careers_checked_website text,
+    ADD COLUMN IF NOT EXISTS careers_checked_at timestamptz;
 
 ALTER TABLE companies
     ADD COLUMN IF NOT EXISTS teamtailor_feed_url text,

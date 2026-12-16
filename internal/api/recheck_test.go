@@ -209,7 +209,7 @@ func TestHandlerRecheckTheHub(t *testing.T) {
 		t.Fatalf("read thehub company: %v", err)
 	}
 	careersURL := site.server.URL + "/careers"
-	if err := db.SaveDetectedCareers(context.Background(), id, &careersURL, hub.WebsiteURL); err != nil {
+	if err := db.SaveDetectedCareers(context.Background(), id, &careersURL, hub.WebsiteURL, now); err != nil {
 		t.Fatalf("save thehub careers: %v", err)
 	}
 
@@ -332,7 +332,7 @@ func seedRecheckCompanies(t *testing.T, db *store.Store, feedSite, missingSite, 
 	}
 	for id, careersURL := range careersURLs {
 		url := careersURL
-		if err := db.SaveDetectedCareers(ctx, id, &url, website); err != nil {
+		if err := db.SaveDetectedCareers(ctx, id, &url, website, fixedNow); err != nil {
 			t.Fatalf("save careers %d: %v", id, err)
 		}
 	}

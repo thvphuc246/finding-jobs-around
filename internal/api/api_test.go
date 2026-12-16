@@ -171,7 +171,7 @@ func TestHandlerLocationsSource(t *testing.T) {
 	if err := conn.QueryRow(context.Background(), "SELECT id FROM companies WHERE source = 'thehub' AND source_key = $1", hub.Key).Scan(&hubCompanyID); err != nil {
 		t.Fatalf("read thehub company: %v", err)
 	}
-	if err := db.SaveDetectedCareers(context.Background(), 2, nil, "https://beta.example"); err != nil {
+	if err := db.SaveDetectedCareers(context.Background(), 2, nil, "https://beta.example", fixedNow); err != nil {
 		t.Fatalf("save website fallback: %v", err)
 	}
 
@@ -369,16 +369,16 @@ func seed(t *testing.T, db *store.Store, conn *pgx.Conn, now time.Time) {
 		}
 	}
 
-	if err := db.SaveDetectedCareers(ctx, 1, &alphaCareers, alphaWebsite); err != nil {
+	if err := db.SaveDetectedCareers(ctx, 1, &alphaCareers, alphaWebsite, now); err != nil {
 		t.Fatalf("save careers: %v", err)
 	}
 	if err := db.SaveFeedDiscovery(ctx, 1, &alphaFeed, nil, alphaCareers, now); err != nil {
 		t.Fatalf("save feed discovery: %v", err)
 	}
-	if err := db.SaveDetectedCareers(ctx, 4, &deltaCareers, deltaWebsite); err != nil {
+	if err := db.SaveDetectedCareers(ctx, 4, &deltaCareers, deltaWebsite, now); err != nil {
 		t.Fatalf("save Delta careers: %v", err)
 	}
-	if err := db.SaveDetectedCareers(ctx, 5, &epsilonCareers, epsilonWebsite); err != nil {
+	if err := db.SaveDetectedCareers(ctx, 5, &epsilonCareers, epsilonWebsite, now); err != nil {
 		t.Fatalf("save Epsilon careers: %v", err)
 	}
 	if _, err := conn.Exec(ctx, "UPDATE companies SET careers_unreachable_at = $2 WHERE id = $1", 5, now); err != nil {

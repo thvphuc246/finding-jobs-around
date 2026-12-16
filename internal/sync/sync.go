@@ -16,6 +16,8 @@ import (
 	"github.com/thvphuc246/finding-jobs-around/internal/thehub"
 )
 
+const careersRecheckAfter = 7 * 24 * time.Hour
+
 type Report struct {
 	Companies       int
 	Locations       int
@@ -163,7 +165,7 @@ func Run(ctx context.Context, deps Deps) (Report, error) {
 		return report, err
 	}
 
-	pendingCareers, err := deps.Store.PendingCareers(ctx)
+	pendingCareers, err := deps.Store.PendingCareers(ctx, deps.Now.Add(-careersRecheckAfter))
 	if err != nil {
 		return report, err
 	}
@@ -172,6 +174,9 @@ func Run(ctx context.Context, deps Deps) (Report, error) {
 		if err != nil {
 			report.Unreachable++
 			deps.Log.Warn("careers detection failed", "company_id", company.ID, "website", company.WebsiteURL, "error", err)
+			if err := deps.Store.SaveCareersFailure(ctx, company.ID, company.WebsiteURL, deps.Now); err != nil {
+				return report, err
+			}
 			continue
 		}
 
@@ -185,7 +190,7 @@ func Run(ctx context.Context, deps Deps) (Report, error) {
 		case careers.Blocked:
 			report.DetectedBlocked++
 		}
-		if err := deps.Store.SaveDetectedCareers(ctx, company.ID, careersURL, company.WebsiteURL); err != nil {
+		if err := deps.Store.SaveDetectedCareers(ctx, company.ID, careersURL, company.WebsiteURL, deps.Now); err != nil {
 			return report, err
 		}
 	}
