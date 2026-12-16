@@ -134,7 +134,17 @@ export async function fetchNotifications(signal: AbortSignal): Promise<JobNotifi
   return body.notifications
 }
 
+const SEEN_BATCH_SIZE = 400
+
 export async function markJobsSeen(jobIds: number[]): Promise<boolean> {
+  const batches: Promise<boolean>[] = []
+  for (let start = 0; start < jobIds.length; start += SEEN_BATCH_SIZE) {
+    batches.push(postSeenJobs(jobIds.slice(start, start + SEEN_BATCH_SIZE)))
+  }
+  return (await Promise.all(batches)).every(Boolean)
+}
+
+async function postSeenJobs(jobIds: number[]): Promise<boolean> {
   try {
     const response = await fetch('/api/notifications/seen', {
       method: 'POST',

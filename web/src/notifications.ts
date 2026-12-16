@@ -1,27 +1,67 @@
 import type { JobNotification, Location } from './types'
 
-export function postedLabel(firstSeenAt: string, now: Date): string {
+export type NotificationGroup = {
+  label: string
+  items: JobNotification[]
+}
+
+export function daysAgo(firstSeenAt: string, now: Date): number {
   const then = new Date(firstSeenAt)
   const thenMidnight = new Date(then.getFullYear(), then.getMonth(), then.getDate())
   const nowMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-  const days = Math.round((nowMidnight.getTime() - thenMidnight.getTime()) / 86_400_000)
-  if (days <= 0) {
-    return 'today'
-  }
-  if (days === 1) {
-    return 'yesterday'
-  }
-  return `${days} days ago`
+  return Math.round((nowMidnight.getTime() - thenMidnight.getTime()) / 86_400_000)
 }
 
-export function notificationText(
-  notification: JobNotification,
-  now: Date,
-): { prefix: string | null; text: string } {
-  return {
-    prefix: notification.seen ? null : 'New job: ',
-    text: `${notification.title} at ${notification.companyName} is posted ${postedLabel(notification.firstSeenAt, now)}`,
+export function postedLabel(firstSeenAt: string, now: Date): string {
+  const days = daysAgo(firstSeenAt, now)
+  if (days <= 0) {
+    return 'Today'
   }
+  if (days === 1) {
+    return 'Yesterday'
+  }
+  return `${days}d ago`
+}
+
+export function groupNotifications(
+  list: readonly JobNotification[],
+  now: Date,
+): NotificationGroup[] {
+  const groups: NotificationGroup[] = [
+    { label: 'Today', items: [] },
+    { label: 'Yesterday', items: [] },
+    { label: 'This week', items: [] },
+    { label: 'Earlier', items: [] },
+  ]
+  for (const notification of list) {
+    const days = daysAgo(notification.firstSeenAt, now)
+    const index = days <= 0 ? 0 : days === 1 ? 1 : days < 7 ? 2 : 3
+    groups[index].items.push(notification)
+  }
+  return groups
+    .filter((group) => group.items.length > 0)
+    .map((group) => ({ label: group.label, items: sortNotifications(group.items) }))
+}
+
+export function companyInitials(name: string): string {
+  const words = name
+    .replace(/\b(Oy|Oyj|Ltd|Ab|Inc)\b\.?/gi, '')
+    .split(/[\s.-]+/)
+    .filter(Boolean)
+  if (words.length === 0) {
+    return '?'
+  }
+  const first = words[0]
+  const second = words[1]?.[0] ?? first[1] ?? ''
+  return `${first[0]}${second}`.toUpperCase()
+}
+
+export function companyTone(name: string): number {
+  let hash = 0
+  for (let index = 0; index < name.length; index += 1) {
+    hash = (hash * 31 + name.charCodeAt(index)) >>> 0
+  }
+  return (hash % 5) + 1
 }
 
 export function sortNotifications(list: readonly JobNotification[]): JobNotification[] {
