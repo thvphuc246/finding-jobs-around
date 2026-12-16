@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 import {
+  companyInitials,
+  companyTone,
+  groupNotifications,
   markSeen,
-  notificationText,
   postedLabel,
   sortNotifications,
   unseenJobIdsAt,
@@ -59,32 +61,106 @@ function location(jobs: Job[]): Location {
 }
 
 describe('postedLabel', () => {
-  test('same day is today', () => {
-    expect(postedLabel(at(2026, 11, 10, 9).toISOString(), at(2026, 11, 10, 18))).toBe('today')
+  test('same day is Today', () => {
+    expect(postedLabel(at(2026, 11, 10, 9).toISOString(), at(2026, 11, 10, 18))).toBe('Today')
   })
 
-  test('late evening yesterday is yesterday in the morning', () => {
-    expect(postedLabel(at(2026, 11, 10, 23).toISOString(), at(2026, 11, 11, 1))).toBe('yesterday')
+  test('late evening yesterday is Yesterday in the morning', () => {
+    expect(postedLabel(at(2026, 11, 10, 23).toISOString(), at(2026, 11, 11, 1))).toBe('Yesterday')
   })
 
   test('three calendar days back', () => {
-    expect(postedLabel(at(2026, 11, 8, 12).toISOString(), at(2026, 11, 11, 12))).toBe('3 days ago')
+    expect(postedLabel(at(2026, 11, 8, 12).toISOString(), at(2026, 11, 11, 12))).toBe('3d ago')
   })
 })
 
-describe('notificationText', () => {
-  test('an unseen job has the prefix', () => {
-    expect(notificationText(notification(), at(2026, 11, 11, 12))).toEqual({
-      prefix: 'New job: ',
-      text: 'Developer at Alpha Oy is posted yesterday',
-    })
+describe('groupNotifications', () => {
+  const now = at(2026, 11, 11, 12)
+
+  test('labels come out in order Today, Yesterday, This week, Earlier', () => {
+    const list = [
+      notification({ jobId: 1, firstSeenAt: at(2026, 11, 4, 9).toISOString() }),
+      notification({ jobId: 2, firstSeenAt: at(2026, 11, 11, 9).toISOString() }),
+      notification({ jobId: 3, firstSeenAt: at(2026, 11, 5, 9).toISOString() }),
+      notification({ jobId: 4, firstSeenAt: at(2026, 11, 10, 9).toISOString() }),
+    ]
+
+    expect(groupNotifications(list, now).map((group) => group.label)).toEqual([
+      'Today',
+      'Yesterday',
+      'This week',
+      'Earlier',
+    ])
   })
 
-  test('a seen job has no prefix', () => {
-    expect(notificationText(notification({ seen: true }), at(2026, 11, 11, 12))).toEqual({
-      prefix: null,
-      text: 'Developer at Alpha Oy is posted yesterday',
-    })
+  test('6 days is This week and 7 days is Earlier', () => {
+    expect(
+      groupNotifications(
+        [notification({ jobId: 1, firstSeenAt: at(2026, 11, 5, 9).toISOString() })],
+        now,
+      ).map((group) => group.label),
+    ).toEqual(['This week'])
+
+    expect(
+      groupNotifications(
+        [notification({ jobId: 1, firstSeenAt: at(2026, 11, 4, 9).toISOString() })],
+        now,
+      ).map((group) => group.label),
+    ).toEqual(['Earlier'])
+  })
+
+  test('unseen comes before seen inside a group', () => {
+    const list = [
+      notification({
+        jobId: 1,
+        firstSeenAt: at(2026, 11, 10, 15).toISOString(),
+        seen: true,
+      }),
+      notification({
+        jobId: 2,
+        firstSeenAt: at(2026, 11, 10, 9).toISOString(),
+        seen: false,
+      }),
+    ]
+
+    const [group] = groupNotifications(list, now)
+
+    expect(group.items.map((entry) => entry.jobId)).toEqual([2, 1])
+  })
+
+  test('empty groups are absent', () => {
+    const list = [notification({ jobId: 1, firstSeenAt: at(2026, 11, 11, 9).toISOString() })]
+
+    expect(groupNotifications(list, now).map((group) => group.label)).toEqual(['Today'])
+  })
+})
+
+describe('companyInitials', () => {
+  test('uses the first letters of two words', () => {
+    expect(companyInitials('Alpha Oy')).toBe('AL')
+    expect(companyInitials('Talented Growth Oy')).toBe('TG')
+  })
+
+  test('falls back to the second letter for one word', () => {
+    expect(companyInitials('AutoVex.fi')).toBe('AF')
+  })
+
+  test('returns a question mark when no word remains', () => {
+    expect(companyInitials('Oy')).toBe('?')
+  })
+})
+
+describe('companyTone', () => {
+  test('is always between 1 and 5', () => {
+    for (const name of ['Alpha Oy', 'AutoVex.fi', 'Enfo Oy', 'Witted Megacorp Oyj', '']) {
+      const tone = companyTone(name)
+      expect(tone).toBeGreaterThanOrEqual(1)
+      expect(tone).toBeLessThanOrEqual(5)
+    }
+  })
+
+  test('gives the same name the same tone', () => {
+    expect(companyTone('Alpha Oy')).toBe(companyTone('Alpha Oy'))
   })
 })
 

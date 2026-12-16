@@ -259,4 +259,34 @@ describe('markJobsSeen', () => {
 
     expect(await markJobsSeen([1])).toBe(false)
   })
+
+  test('splits 401 ids into two batches of 400 and 1', async () => {
+    const requests: { url: string; method: string | undefined; jobIds: number[] }[] = []
+    const ids = Array.from({ length: 401 }, (_, index) => index + 1)
+    globalThis.fetch = ((input: string | URL | Request, options?: RequestInit) => {
+      const body = JSON.parse(String(options?.body)) as { jobIds: number[] }
+      requests.push({ url: String(input), method: options?.method, jobIds: body.jobIds })
+      return Promise.resolve(new Response(null, { status: 204 }))
+    }) as unknown as typeof fetch
+
+    expect(await markJobsSeen(ids)).toBe(true)
+    expect(requests).toHaveLength(2)
+    expect(requests.every((request) => request.url === '/api/notifications/seen')).toBe(true)
+    expect(requests.every((request) => request.method === 'POST')).toBe(true)
+    expect(requests[0].jobIds).toHaveLength(400)
+    expect(requests[0].jobIds[0]).toBe(1)
+    expect(requests[0].jobIds[399]).toBe(400)
+    expect(requests[1].jobIds).toEqual([401])
+  })
+
+  test('returns false when one batch fails', async () => {
+    let call = 0
+    globalThis.fetch = (() => {
+      call += 1
+      return Promise.resolve(new Response(null, { status: call === 1 ? 204 : 500 }))
+    }) as unknown as typeof fetch
+    const ids = Array.from({ length: 401 }, (_, index) => index + 1)
+
+    expect(await markJobsSeen(ids)).toBe(false)
+  })
 })

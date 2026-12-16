@@ -164,6 +164,20 @@ export default function App() {
     [auth.kind, notifications],
   )
 
+  const markAllSeen = useCallback(() => {
+    if (notifications === null) {
+      return
+    }
+    const ids = notifications
+      .filter((notification) => !notification.seen)
+      .map((notification) => notification.jobId)
+    if (ids.length === 0) {
+      return
+    }
+    setNotifications((current) => current && markSeen(current, new Set(ids)))
+    void markJobsSeen(ids)
+  }, [notifications])
+
   const toggleTheme = useCallback(() => {
     const next = theme === 'dark' ? 'light' : 'dark'
     writeItem('theme', next)
@@ -365,7 +379,11 @@ export default function App() {
         <div className="header-actions">
           <ThemeToggle theme={theme} onToggle={toggleTheme} />
           {route === 'map' && auth.kind === 'user' && notifications !== null ? (
-            <NotificationsMenu notifications={notifications} onOpen={openNotification} />
+            <NotificationsMenu
+              notifications={notifications}
+              onOpen={openNotification}
+              onMarkAllSeen={markAllSeen}
+            />
           ) : null}
           <AccountMenu
             auth={auth}
