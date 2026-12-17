@@ -395,7 +395,7 @@ export default function App() {
       </header>
       <main className="app-main">
         {content}
-        {consent === null ? <StorageConsent onChoose={choose} /> : null}
+        <StorageConsent hidden={consent !== null} onChoose={choose} />
         <WelcomeGuide onChangeStorageChoice={changeStorageChoice} />
         <AuthDialog
           open={authDialogOpen}

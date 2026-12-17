@@ -92,26 +92,24 @@ export default function AccountMenu({
         >
           {auth.user.username}
         </button>
-        {open ? (
-          <div className="account-menu" role="menu">
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setOpen(false)
-                onShowFavourites()
-              }}
-            >
-              Favourites
-            </button>
-            <button type="button" role="menuitem" onClick={signOut}>
-              Log out
-            </button>
-            <button type="button" role="menuitem" onClick={chooseDelete}>
-              Delete account
-            </button>
-          </div>
-        ) : null}
+        <div className="account-menu" role="menu" hidden={!open}>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false)
+              onShowFavourites()
+            }}
+          >
+            Favourites
+          </button>
+          <button type="button" role="menuitem" onClick={signOut}>
+            Log out
+          </button>
+          <button type="button" role="menuitem" onClick={chooseDelete}>
+            Delete account
+          </button>
+        </div>
       </div>
       <dialog
         ref={dialogRef}

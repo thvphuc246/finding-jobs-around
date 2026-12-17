@@ -79,8 +79,8 @@ export default function Controls({
           <ChevronIcon />
         </button>
       </div>
-      {collapsed ? null : (
-        <div id="controls-filters" className="controls-filters">
+      <div id="controls-filters" className="controls-filters" inert={collapsed}>
+        <div className="controls-filters-inner">
           <select
             className="controls-source"
             aria-label="Source"
@@ -152,7 +152,7 @@ export default function Controls({
             {shown} of {total} Locations
           </p>
         </div>
-      )}
+      </div>
     </div>
   )
 }
