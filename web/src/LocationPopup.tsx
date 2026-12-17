@@ -12,6 +12,7 @@ type Props = {
   onCompanyRechecked: (companyId: number, updated: Location[]) => void
   isFavourite: boolean
   onToggleFavourite: (companyId: number) => void
+  hiddenJobs: number
 }
 
 type RecheckState =
@@ -29,6 +30,7 @@ export default function LocationPopup({
   onCompanyRechecked,
   isFavourite,
   onToggleFavourite,
+  hiddenJobs,
 }: Props) {
   const [recheck, setRecheck] = useState<RecheckState>({ kind: 'idle' })
 
@@ -98,9 +100,10 @@ export default function LocationPopup({
             <span>Open jobs</span>
             <span className="popup-count">{location.jobs.length}</span>
           </div>
-          {location.jobs.length === 0 ? (
+          {location.jobs.length === 0 && hiddenJobs === 0 ? (
             <p className="popup-empty">No open jobs right now.</p>
-          ) : (
+          ) : null}
+          {location.jobs.length > 0 ? (
             <ul className="jobs">
               {location.jobs.map((job) => (
                 <li key={job.id} className={job.openApplication ? 'job job-open' : 'job'}>
@@ -143,7 +146,12 @@ export default function LocationPopup({
                 </li>
               ))}
             </ul>
-          )}
+          ) : null}
+          {hiddenJobs > 0 ? (
+            <p className="popup-hidden">
+              {hiddenJobs} other Job{hiddenJobs === 1 ? '' : 's'} hidden by the Skills filter
+            </p>
+          ) : null}
         </section>
         {location.careersUrl && !location.hasFeed ? (
           <div className="popup-recheck" role="status">

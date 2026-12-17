@@ -3,6 +3,7 @@ package teamtailor
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -49,6 +50,9 @@ func TestParse(t *testing.T) {
 	if len(first.Places) != 3 {
 		t.Fatalf("got %d places, want 3", len(first.Places))
 	}
+	if want := []string{"Go", "Kubernetes", "PostgreSQL"}; !slices.Equal(first.Skills, want) {
+		t.Errorf("Skills = %v, want %v", first.Skills, want)
+	}
 	if first.Places[0].City != "Helsinki" || first.Places[0].Country != "Finland" {
 		t.Errorf("first place is %+v", first.Places[0])
 	}
@@ -65,6 +69,9 @@ func TestParse(t *testing.T) {
 
 	if jobs[1].Places[0].City != "Espoo" {
 		t.Errorf("empty tt:city did not fall back to tt:name: %+v", jobs[1].Places[0])
+	}
+	if len(jobs[1].Skills) != 0 {
+		t.Errorf("open application Skills = %v, want none", jobs[1].Skills)
 	}
 	if jobs[2].Title != "Avoin hakemus — Data" {
 		t.Errorf("title was not trimmed: %q", jobs[2].Title)

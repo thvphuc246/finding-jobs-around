@@ -26,13 +26,14 @@ type Place struct {
 }
 
 type Job struct {
-	ID              int64   `json:"id"`
-	Title           string  `json:"title"`
-	URL             string  `json:"url"`
-	IsNew           bool    `json:"isNew"`
-	OpenApplication bool    `json:"openApplication"`
-	Remote          string  `json:"remote"`
-	OtherPlaces     []Place `json:"otherPlaces"`
+	ID              int64    `json:"id"`
+	Title           string   `json:"title"`
+	URL             string   `json:"url"`
+	IsNew           bool     `json:"isNew"`
+	OpenApplication bool     `json:"openApplication"`
+	Remote          string   `json:"remote"`
+	Skills          []string `json:"skills"`
+	OtherPlaces     []Place  `json:"otherPlaces"`
 }
 
 type Location struct {
@@ -153,6 +154,10 @@ func build(data store.MapData, now time.Time) []Location {
 				LocationID: locationInCity(assignments[job.ID], place.City),
 			})
 		}
+		jobSkills := job.Skills
+		if jobSkills == nil {
+			jobSkills = []string{}
+		}
 		jobsByLocation[job.LocationID] = append(jobsByLocation[job.LocationID], Job{
 			ID:              job.ID,
 			Title:           job.Title,
@@ -160,6 +165,7 @@ func build(data store.MapData, now time.Time) []Location {
 			IsNew:           job.FirstSeenAt.After(now.Add(-newWindow)),
 			OpenApplication: job.OpenApplication,
 			Remote:          job.Remote,
+			Skills:          jobSkills,
 			OtherPlaces:     other,
 		})
 	}

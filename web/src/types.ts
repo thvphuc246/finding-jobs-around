@@ -14,6 +14,7 @@ export type Job = {
   isNew: boolean
   openApplication: boolean
   remote: string
+  skills: string[]
   otherPlaces: OtherPlace[]
 }
 

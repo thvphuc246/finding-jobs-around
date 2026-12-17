@@ -32,6 +32,7 @@ type MapJob struct {
 	Remote          string
 	OpenApplication bool
 	FirstSeenAt     time.Time
+	Skills          []string
 }
 
 type JobLocation struct {
@@ -136,7 +137,7 @@ ORDER BY l.id`, source)
 
 func (s *Store) mapJobs(ctx context.Context, source string) ([]MapJob, []JobLocation, error) {
 	rows, err := s.pool.Query(ctx, `
-SELECT jl.job_id, jl.location_id, j.id, j.title, j.url, j.remote, j.open_application, j.first_seen_at, l.city
+SELECT jl.job_id, jl.location_id, j.id, j.title, j.url, j.remote, j.open_application, j.first_seen_at, j.skills, l.city
 FROM job_locations jl
 JOIN jobs j ON j.id = jl.job_id
 JOIN companies c ON c.id = j.company_id
@@ -164,6 +165,7 @@ ORDER BY j.open_application, j.first_seen_at DESC, j.id, jl.location_id`, source
 			&job.Remote,
 			&job.OpenApplication,
 			&job.FirstSeenAt,
+			&job.Skills,
 			&assignment.City,
 		); err != nil {
 			return nil, nil, fmt.Errorf("read map job: %w", err)

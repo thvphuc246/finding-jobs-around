@@ -12,7 +12,7 @@ import MapView, {
   type ViewStateChangeEvent,
 } from 'react-map-gl/maplibre'
 import Controls from './Controls'
-import { filterLocations } from './filter'
+import { filterLocations, narrowToSkills, skillCounts } from './filter'
 import { boundsOf, STATUS, STATUS_ORDER, spreadOverlaps, toFeatureCollection } from './geo'
 import LocationPopup from './LocationPopup'
 import { readItem } from './storage'
@@ -31,6 +31,8 @@ const LABEL: Record<Theme, { text: string; halo: string }> = {
   light: { text: '#020618', halo: '#ffffff' },
   dark: { text: '#f8fafc', halo: '#020618' },
 }
+
+const NO_SKILLS: ReadonlySet<string> = new Set()
 
 const clusterFilter: FilterSpecification = ['has', 'point_count']
 const pointFilter: FilterSpecification = ['!', ['has', 'point_count']]
@@ -66,10 +68,15 @@ export default function JobsMap({
   const mapRef = useRef<MapRef>(null)
   const [statuses, setStatuses] = useState<ReadonlySet<HiringStatus>>(() => new Set(STATUS_ORDER))
   const [query, setQuery] = useState('')
+  const [skills, setSkills] = useState<ReadonlySet<string>>(NO_SKILLS)
   const [selectedId, setSelectedId] = useState<number | null>(null)
 
   const placed = useMemo(() => spreadOverlaps(locations), [locations])
-  const visible = useMemo(() => filterLocations(placed, statuses, query), [placed, statuses, query])
+  const availableSkills = useMemo(() => skillCounts(locations), [locations])
+  const visible = useMemo(
+    () => filterLocations(placed, statuses, query, skills),
+    [placed, statuses, query, skills],
+  )
   const data = useMemo(() => toFeatureCollection(visible), [visible])
 
   const toggleStatus = useCallback((status: HiringStatus) => {
@@ -84,21 +91,43 @@ export default function JobsMap({
     })
   }, [])
 
-  const selected = useMemo(
-    () =>
-      selectedId === null ? null : (placed.find((location) => location.id === selectedId) ?? null),
-    [placed, selectedId],
-  )
+  const toggleSkill = useCallback((skill: string) => {
+    setSkills((current) => {
+      const next = new Set(current)
+      if (next.has(skill)) {
+        next.delete(skill)
+      } else {
+        next.add(skill)
+      }
+      return next
+    })
+  }, [])
+
+  const clearSkills = useCallback(() => setSkills(NO_SKILLS), [])
+
+  const selectedEntry = useMemo(() => {
+    if (selectedId === null) {
+      return null
+    }
+    const full = placed.find((location) => location.id === selectedId)
+    if (!full) {
+      return null
+    }
+    const narrowed = narrowToSkills(full, skills)
+    return { location: narrowed, hiddenJobs: full.jobs.length - narrowed.jobs.length }
+  }, [placed, selectedId, skills])
+  const selected = selectedEntry?.location ?? null
+  const hiddenJobs = selectedEntry?.hiddenJobs ?? 0
 
   const select = useCallback(
-    (locationId: number) => {
+    (locationId: number, activeSkills: ReadonlySet<string> = skills) => {
       setSelectedId(locationId)
       const target = placed.find((location) => location.id === locationId)
       if (target) {
-        onLocationOpened(target)
+        onLocationOpened(narrowToSkills(target, activeSkills))
       }
     },
-    [placed, onLocationOpened],
+    [placed, onLocationOpened, skills],
   )
 
   const initialViewState = useMemo(() => {
@@ -160,28 +189,37 @@ export default function JobsMap({
   }, [])
 
   const flyTo = useCallback(
-    (locationId: number) => {
+    (locationId: number, activeSkills: ReadonlySet<string> = skills) => {
       const target = placed.find((location) => location.id === locationId)
       if (!target) {
         return
       }
-      select(locationId)
+      select(locationId, activeSkills)
       mapRef.current?.flyTo({ center: [target.lon, target.lat], zoom: 16 })
     },
-    [placed, select],
+    [placed, select, skills],
   )
 
   useEffect(() => {
     if (focusLocationId === null) {
       return
     }
-    flyTo(focusLocationId)
+    setSkills(NO_SKILLS)
+    flyTo(focusLocationId, NO_SKILLS)
     onFocusDone()
   }, [focusLocationId, flyTo, onFocusDone])
 
   const isOnMap = useCallback(
     (locationId: number) => locations.some((location) => location.id === locationId),
     [locations],
+  )
+
+  const handleSourceChange = useCallback(
+    (next: Source) => {
+      setSkills(NO_SKILLS)
+      onSourceChange(next)
+    },
+    [onSourceChange],
   )
 
   return (
@@ -289,16 +327,21 @@ export default function JobsMap({
             onCompanyRechecked={onCompanyRechecked}
             isFavourite={favouriteIds.has(selected.companyId)}
             onToggleFavourite={onToggleFavourite}
+            hiddenJobs={hiddenJobs}
           />
         ) : null}
       </MapView>
       <Controls
         source={source}
-        onSourceChange={onSourceChange}
+        onSourceChange={handleSourceChange}
         query={query}
         onQueryChange={setQuery}
         statuses={statuses}
         onToggleStatus={toggleStatus}
+        availableSkills={availableSkills}
+        skills={skills}
+        onToggleSkill={toggleSkill}
+        onClearSkills={clearSkills}
         shown={visible.length}
         total={locations.length}
       />

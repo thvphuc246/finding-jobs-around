@@ -18,6 +18,7 @@ function job(overrides: Partial<Job>): Job {
     isNew: false,
     openApplication: false,
     remote: '',
+    skills: [],
     otherPlaces: [],
     ...overrides,
   }

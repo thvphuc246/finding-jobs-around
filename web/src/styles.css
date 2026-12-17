@@ -204,10 +204,75 @@ body {
   background: var(--background);
 }
 
+.controls-skills input[type="search"] {
+  width: 100%;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--foreground);
+  background: var(--background);
+}
+
 .controls-search:focus-visible,
-.controls-source:focus-visible {
+.controls-source:focus-visible,
+.controls-skills input[type="search"]:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 1px;
+}
+
+.controls-skills {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--background);
+}
+
+.controls-skills summary {
+  padding: 8px 12px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--foreground);
+  cursor: pointer;
+}
+
+.controls-skills-body {
+  display: grid;
+  gap: 8px;
+  padding: 0 12px 10px;
+}
+
+.controls-skills-list {
+  display: grid;
+  gap: 4px;
+  max-height: 16rem;
+  overflow-y: auto;
+}
+
+.controls-skills-empty {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+
+.controls-skills-clear {
+  justify-self: start;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 12px;
+}
+
+.controls-skills-clear:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.controls-skills-clear:hover:not(:disabled) {
+  background: var(--accent);
 }
 
 .controls label {
@@ -714,6 +779,12 @@ body {
   background: var(--secondary);
   color: var(--muted-foreground);
   text-align: center;
+}
+
+.popup-hidden {
+  margin: 10px 2px 0;
+  font-size: 11px;
+  color: var(--muted-foreground);
 }
 
 .popup-recheck {
