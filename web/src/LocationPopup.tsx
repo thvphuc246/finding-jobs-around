@@ -1,8 +1,28 @@
-import { useState } from 'react'
+import type { Popup as MaplibrePopup } from 'maplibre-gl'
+import { useEffect, useRef, useState } from 'react'
 import { Popup } from 'react-map-gl/maplibre'
 import { recheckCompany } from './api'
 import { STATUS } from './geo'
 import type { Location } from './types'
+
+function XIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="16"
+      height="16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M18 6 6 18" />
+      <path d="m6 6 12 12" />
+    </svg>
+  )
+}
 
 type Props = {
   location: Location
@@ -33,6 +53,25 @@ export default function LocationPopup({
   hiddenJobs,
 }: Props) {
   const [recheck, setRecheck] = useState<RecheckState>({ kind: 'idle' })
+  const [leaving, setLeaving] = useState(false)
+  const popupRef = useRef<MaplibrePopup>(null)
+
+  useEffect(() => {
+    if (!leaving) {
+      return
+    }
+    const element = popupRef.current?.getElement()
+    if (!element) {
+      return
+    }
+    const handleAnimationEnd = (event: AnimationEvent) => {
+      if (event.target === element) {
+        onClose()
+      }
+    }
+    element.addEventListener('animationend', handleAnimationEnd)
+    return () => element.removeEventListener('animationend', handleAnimationEnd)
+  }, [leaving, onClose])
 
   const checkForJobs = () => {
     setRecheck({ kind: 'checking' })
@@ -56,14 +95,24 @@ export default function LocationPopup({
 
   return (
     <Popup
+      ref={popupRef}
       longitude={location.lon}
       latitude={location.lat}
       onClose={onClose}
       closeOnClick={false}
-      className="location-popup"
+      closeButton={false}
+      className={leaving ? 'location-popup location-popup-leaving' : 'location-popup'}
       maxWidth="360px"
     >
       <div className="popup">
+        <button
+          type="button"
+          className="popup-close"
+          aria-label="Close"
+          onClick={() => setLeaving(true)}
+        >
+          <XIcon />
+        </button>
         <header className="popup-header">
           <div className="popup-meta">
             <span className="popup-kind">

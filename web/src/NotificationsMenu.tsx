@@ -101,6 +101,7 @@ function BellOffIcon() {
 }
 
 function NotificationsPanel({
+  hidden,
   notifications,
   unseen,
   now,
@@ -108,6 +109,7 @@ function NotificationsPanel({
   onClose,
   onMarkAllSeen,
 }: {
+  hidden: boolean
   notifications: JobNotification[]
   unseen: number
   now: Date
@@ -121,7 +123,7 @@ function NotificationsPanel({
   const groups = groupNotifications(visible, now)
 
   return (
-    <div className="notifications-panel">
+    <div className="notifications-panel" hidden={hidden}>
       <div className="notifications-header">
         <div className="notifications-heading">
           <h2>Notifications</h2>
@@ -279,16 +281,15 @@ export default function NotificationsMenu({
           </span>
         ) : null}
       </button>
-      {open ? (
-        <NotificationsPanel
-          notifications={notifications}
-          unseen={unseen}
-          now={now}
-          onOpen={onOpen}
-          onClose={() => setOpen(false)}
-          onMarkAllSeen={onMarkAllSeen}
-        />
-      ) : null}
+      <NotificationsPanel
+        hidden={!open}
+        notifications={notifications}
+        unseen={unseen}
+        now={now}
+        onOpen={onOpen}
+        onClose={() => setOpen(false)}
+        onMarkAllSeen={onMarkAllSeen}
+      />
     </div>
   )
 }
