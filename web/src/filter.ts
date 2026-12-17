@@ -1,5 +1,10 @@
 import type { HiringStatus, Location } from './types'
 
+export type SkillCount = {
+  skill: string
+  count: number
+}
+
 function searchableText(location: Location): string {
   return [
     location.companyName,
@@ -13,18 +18,53 @@ function searchableText(location: Location): string {
     .toLowerCase()
 }
 
+export function narrowToSkills(location: Location, skills: ReadonlySet<string>): Location {
+  if (skills.size === 0) {
+    return location
+  }
+  return {
+    ...location,
+    jobs: location.jobs.filter((job) => job.skills.some((skill) => skills.has(skill))),
+  }
+}
+
 export function filterLocations(
   locations: Location[],
   statuses: ReadonlySet<HiringStatus>,
   query: string,
+  skills: ReadonlySet<string>,
 ): Location[] {
   const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
 
-  return locations.filter((location) => {
-    if (!statuses.has(location.status)) {
-      return false
+  return locations
+    .map((location) => narrowToSkills(location, skills))
+    .filter((location) => {
+      if (!statuses.has(location.status)) {
+        return false
+      }
+      if (skills.size > 0 && location.jobs.length === 0) {
+        return false
+      }
+      const text = searchableText(location)
+      return terms.every((term) => text.includes(term))
+    })
+}
+
+export function skillCounts(locations: Location[]): SkillCount[] {
+  const jobsBySkill = new Map<string, Set<number>>()
+  for (const location of locations) {
+    for (const job of location.jobs) {
+      for (const skill of job.skills) {
+        let ids = jobsBySkill.get(skill)
+        if (!ids) {
+          ids = new Set()
+          jobsBySkill.set(skill, ids)
+        }
+        ids.add(job.id)
+      }
     }
-    const text = searchableText(location)
-    return terms.every((term) => text.includes(term))
-  })
+  }
+  return [...jobsBySkill.entries()]
+    .map(([skill, ids]) => ({ skill, count: ids.size }))
+    .sort((a, b) => b.count - a.count || a.skill.localeCompare(b.skill))
 }

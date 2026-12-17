@@ -8,6 +8,7 @@
       <guid>11111111-1111-1111-1111-111111111111</guid>
       <pubDate>Tue, 24 Nov 2026 10:00:00 +0200</pubDate>
       <remoteStatus>hybrid</remoteStatus>
+      <description>&lt;p&gt;We build services in &lt;strong&gt;Go&lt;/strong&gt; and run them on &lt;strong&gt;Kubernetes&lt;/strong&gt; with &lt;strong&gt;PostgreSQL&lt;/strong&gt;.&lt;/p&gt;</description>
       <tt:department>Engineering</tt:department>
       <tt:role>Developer</tt:role>
       <tt:locations>
@@ -40,6 +41,7 @@
       <guid>22222222-2222-2222-2222-222222222222</guid>
       <pubDate>Wed, 25 Nov 2026 09:30:00 +0200</pubDate>
       <remoteStatus>none</remoteStatus>
+      <description>&lt;p&gt;Send your application, we use Java!&lt;/p&gt;</description>
       <tt:locations>
         <tt:location>
           <tt:name>Espoo</tt:name>

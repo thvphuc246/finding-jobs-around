@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -90,6 +92,18 @@ func TestHandlerLocations(t *testing.T) {
 	}
 	if !helsinki.Jobs[3].OpenApplication {
 		t.Error("open application job is not marked")
+	}
+	if want := []string{"Go", "React"}; !reflect.DeepEqual(helsinki.Jobs[0].Skills, want) {
+		t.Errorf("New job skills = %v, want %v", helsinki.Jobs[0].Skills, want)
+	}
+	if helsinki.Jobs[3].Skills == nil || len(helsinki.Jobs[3].Skills) != 0 {
+		t.Errorf("Open application skills = %v, want an empty list", helsinki.Jobs[3].Skills)
+	}
+	if body := recorder.Body.String(); !strings.Contains(body, `"skills":["Go","React"]`) {
+		t.Error("response body does not contain the new job skills")
+	}
+	if body := recorder.Body.String(); !strings.Contains(body, `"skills":[]`) {
+		t.Error("response body does not contain an empty skills array")
 	}
 	if len(helsinki.Jobs[0].OtherPlaces) != 0 {
 		t.Errorf("single-city job other places = %v, want none", helsinki.Jobs[0].OtherPlaces)
@@ -405,6 +419,7 @@ func seed(t *testing.T, db *store.Store, conn *pgx.Conn, now time.Time) {
 		GUID:   "new",
 		Title:  "New job",
 		URL:    "https://alpha.example/jobs/new",
+		Skills: []string{"Go", "React"},
 		Places: []teamtailor.Place{{City: "Helsinki", Country: "Finland"}},
 	}
 	openJob := teamtailor.Job{

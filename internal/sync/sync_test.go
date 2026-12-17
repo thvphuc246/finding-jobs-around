@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"html"
 	"io"
 	"log/slog"
 	"net/http"
@@ -13,6 +14,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -716,6 +718,64 @@ func TestRunSavesJobs(t *testing.T) {
 	assertJobLocations(t, conn, "job-b", []int64{1})
 }
 
+func TestRunSavesJobSkills(t *testing.T) {
+	db, conn := testDatabase(t)
+	geocoder := &fakeGeocoder{}
+	feed := jobsFeed(jobItem{
+		guid:        "job-a",
+		title:       "Engineer",
+		city:        "TURKU",
+		country:     "Finland",
+		description: "<ul><li>Go</li><li>React</li></ul>",
+	})
+	site := newFeedSite(t, feed)
+	rows := companyRows(site.server.URL)
+	csv := careersURLRow(t, site)
+
+	firstRun := time.Date(2026, 11, 26, 3, 0, 0, 0, time.UTC)
+	deps := testDepsWithTeamtailor(t, db, geocoder, rows, csv, localTeamtailor())
+	deps.Now = firstRun
+
+	if _, err := Run(context.Background(), deps); err != nil {
+		t.Fatalf("first run: %v", err)
+	}
+	if got := jobSkills(t, conn, "job-a"); !slices.Equal(got, []string{"Go", "React"}) {
+		t.Errorf("skills after first run = %v, want [Go React]", got)
+	}
+
+	site.setFeed(jobsFeed(jobItem{
+		guid:        "job-a",
+		title:       "Engineer",
+		city:        "TURKU",
+		country:     "Finland",
+		description: "<p>Java</p>",
+	}))
+	deps.Now = firstRun.Add(24 * time.Hour)
+	if _, err := Run(context.Background(), deps); err != nil {
+		t.Fatalf("second run: %v", err)
+	}
+	if got := jobSkills(t, conn, "job-a"); !slices.Equal(got, []string{"Java"}) {
+		t.Errorf("skills after second run = %v, want [Java]", got)
+	}
+
+	site.setFeed(jobsFeed(jobItem{
+		guid:    "job-a",
+		title:   "Open application",
+		city:    "TURKU",
+		country: "Finland",
+	}))
+	deps.Now = firstRun.Add(48 * time.Hour)
+	if _, err := Run(context.Background(), deps); err != nil {
+		t.Fatalf("third run: %v", err)
+	}
+	if got := jobSkills(t, conn, "job-a"); len(got) != 0 {
+		t.Errorf("skills after third run = %v, want none", got)
+	}
+	if got := count(t, conn, "SELECT count(*) FROM jobs WHERE guid = 'job-a' AND skills = '{}'::text[]"); got != 1 {
+		t.Error("jobs.skills is not the empty array")
+	}
+}
+
 func TestRunKeepsFirstSeenAt(t *testing.T) {
 	db, conn := testDatabase(t)
 	geocoder := &fakeGeocoder{}
@@ -1129,19 +1189,24 @@ func TestRunReassignsJobsAfterCityChange(t *testing.T) {
 }
 
 type jobItem struct {
-	guid    string
-	title   string
-	city    string
-	country string
-	remote  string
+	guid        string
+	title       string
+	city        string
+	country     string
+	remote      string
+	description string
 }
 
 func jobsFeed(items ...jobItem) string {
 	var builder strings.Builder
 	builder.WriteString(`<?xml version="1.0"?><rss version="2.0" xmlns:tt="https://teamtailor.com/locations"><channel>`)
 	for _, item := range items {
-		_, _ = fmt.Fprintf(&builder, `<item><title>%s</title><link>https://acme.example/jobs/%s</link><guid>%s</guid><pubDate>Tue, 24 Nov 2026 10:00:00 +0200</pubDate><remoteStatus>%s</remoteStatus><tt:locations><tt:location><tt:name>%s</tt:name><tt:city>%s</tt:city><tt:country>%s</tt:country></tt:location></tt:locations></item>`,
-			item.title, item.guid, item.guid, item.remote, item.city, item.city, item.country)
+		description := ""
+		if item.description != "" {
+			description = "<description>" + html.EscapeString(item.description) + "</description>"
+		}
+		_, _ = fmt.Fprintf(&builder, `<item><title>%s</title><link>https://acme.example/jobs/%s</link><guid>%s</guid><pubDate>Tue, 24 Nov 2026 10:00:00 +0200</pubDate><remoteStatus>%s</remoteStatus>%s<tt:locations><tt:location><tt:name>%s</tt:name><tt:city>%s</tt:city><tt:country>%s</tt:country></tt:location></tt:locations></item>`,
+			item.title, item.guid, item.guid, item.remote, description, item.city, item.city, item.country)
 	}
 	builder.WriteString(`</channel></rss>`)
 	return builder.String()
@@ -1267,6 +1332,15 @@ ORDER BY jl.location_id`, guid)
 			t.Fatalf("job %s locations are %v, want %v", guid, got, want)
 		}
 	}
+}
+
+func jobSkills(t *testing.T, conn *pgx.Conn, guid string) []string {
+	t.Helper()
+	var skills []string
+	if err := conn.QueryRow(context.Background(), "SELECT skills FROM jobs WHERE guid = $1", guid).Scan(&skills); err != nil {
+		t.Fatalf("read skills for job %s: %v", guid, err)
+	}
+	return skills
 }
 
 func jobTime(t *testing.T, conn *pgx.Conn, guid, column string) time.Time {

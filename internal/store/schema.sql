@@ -50,6 +50,8 @@ CREATE TABLE IF NOT EXISTS jobs (
     UNIQUE (company_id, guid)
 );
 
+ALTER TABLE jobs ADD COLUMN IF NOT EXISTS skills text[] NOT NULL DEFAULT '{}';
+
 CREATE TABLE IF NOT EXISTS job_places (
     job_id bigint NOT NULL REFERENCES jobs (id),
     city text NOT NULL,

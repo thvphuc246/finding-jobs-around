@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/thvphuc246/finding-jobs-around/internal/skills"
 	"github.com/thvphuc246/finding-jobs-around/internal/useragent"
 )
 
@@ -24,6 +25,7 @@ type Job struct {
 	Remote          string
 	OpenApplication bool
 	Places          []Place
+	Skills          []string
 }
 
 type Place struct {
@@ -47,6 +49,7 @@ type item struct {
 	GUID         string    `xml:"guid"`
 	PubDate      string    `xml:"pubDate"`
 	RemoteStatus string    `xml:"remoteStatus"`
+	Description  string    `xml:"description"`
 	Locations    locations `xml:"locations"`
 }
 
@@ -84,6 +87,9 @@ func Parse(reader io.Reader) ([]Job, error) {
 		}
 		if !useragent.IsWebURL(job.URL) {
 			continue
+		}
+		if !job.OpenApplication {
+			job.Skills = skills.Extract(job.Title, entry.Description)
 		}
 		job.PublishedAt = parsePublished(entry.PubDate)
 		for _, place := range entry.Locations.Location {

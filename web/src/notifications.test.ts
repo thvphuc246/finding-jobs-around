@@ -35,6 +35,7 @@ function job(overrides: Partial<Job> = {}): Job {
     isNew: true,
     openApplication: false,
     remote: '',
+    skills: [],
     otherPlaces: [],
     ...overrides,
   }

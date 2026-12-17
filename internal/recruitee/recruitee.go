@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/thvphuc246/finding-jobs-around/internal/skills"
 	"github.com/thvphuc246/finding-jobs-around/internal/teamtailor"
 	"github.com/thvphuc246/finding-jobs-around/internal/useragent"
 )
@@ -31,13 +32,15 @@ type offers struct {
 }
 
 type offer struct {
-	ID          int64           `json:"id"`
-	Title       string          `json:"title"`
-	CareersURL  string          `json:"careers_url"`
-	PublishedAt string          `json:"published_at"`
-	Remote      bool            `json:"remote"`
-	Hybrid      bool            `json:"hybrid"`
-	Locations   []offerLocation `json:"locations"`
+	ID           int64           `json:"id"`
+	Title        string          `json:"title"`
+	CareersURL   string          `json:"careers_url"`
+	PublishedAt  string          `json:"published_at"`
+	Remote       bool            `json:"remote"`
+	Hybrid       bool            `json:"hybrid"`
+	Description  string          `json:"description"`
+	Requirements string          `json:"requirements"`
+	Locations    []offerLocation `json:"locations"`
 }
 
 type offerLocation struct {
@@ -85,6 +88,9 @@ func Parse(reader io.Reader) ([]teamtailor.Job, error) {
 		}
 		if !useragent.IsWebURL(job.URL) {
 			continue
+		}
+		if !job.OpenApplication {
+			job.Skills = skills.Extract(job.Title, entry.Description+"\n"+entry.Requirements)
 		}
 		job.PublishedAt = parsePublished(entry.PublishedAt)
 		for _, place := range entry.Locations {

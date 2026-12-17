@@ -109,7 +109,8 @@ export default function WelcomeGuide({
             (Teknologiateollisuus) member list. Use the dropdown under the search box to switch
             between Teknologiateollisuus members and TheHub startups. Select a pin to see the
             company, its open jobs and its careers page. Numbered circles group nearby offices:
-            select one to zoom in. Drag the map to look around and use the controls to zoom.
+            select one to zoom in. Drag the map to look around and use the controls to zoom. Use
+            Skills to show only jobs that ask for at least one of the technologies you pick.
           </p>
           <div className="guide-tip">
             <PointerIcon />

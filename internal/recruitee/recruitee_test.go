@@ -68,6 +68,7 @@ func TestParse(t *testing.T) {
 				{City: "Helsinki", Country: "Finland"},
 				{City: "Tampere", Country: "Finland"},
 			},
+			Skills: []string{},
 		},
 		{
 			GUID:        "2440987",
@@ -78,6 +79,7 @@ func TestParse(t *testing.T) {
 			Places: []teamtailor.Place{
 				{City: "Ho Chi Minh", Country: "VN"},
 			},
+			Skills: []string{".NET", "Azure", "C#"},
 		},
 		{
 			GUID:            "2302073",
@@ -102,6 +104,7 @@ func TestParse(t *testing.T) {
 				{City: "Hamburg", Country: "DE"},
 				{City: "Cologne", Country: "DE"},
 			},
+			Skills: []string{},
 		},
 	}
 
