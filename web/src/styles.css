@@ -190,6 +190,47 @@ body {
   border-radius: 12px;
   box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1);
   font-size: 13px;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s;
+}
+
+.controls-bar {
+  display: flex;
+  gap: 8px;
+}
+
+.controls-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.controls-toggle {
+  --chevron-rotation: 0deg;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--background);
+  color: var(--foreground);
+  cursor: pointer;
+}
+
+.controls-toggle svg {
+  transition: transform 0.15s;
+  transform: rotate(var(--chevron-rotation));
+}
+
+.controls-toggle:hover {
+  background: var(--accent);
+}
+
+.controls-toggle[aria-expanded="false"] {
+  --chevron-rotation: 180deg;
 }
 
 .controls-search,
@@ -213,6 +254,11 @@ body {
   font-size: 13px;
   color: var(--foreground);
   background: var(--background);
+}
+
+.controls-bar .controls-search {
+  flex: 1;
+  min-width: 0;
 }
 
 .controls-search:focus-visible,
@@ -309,6 +355,29 @@ body {
   margin: 0;
   font-size: 12px;
   color: var(--muted-foreground);
+}
+
+.controls:not(:hover, :focus-within) {
+  background: color-mix(in oklab, var(--card) 65%, transparent);
+  border-color: color-mix(in oklab, var(--border) 60%, transparent);
+  backdrop-filter: blur(12px) saturate(1.5);
+}
+
+.controls:not(:hover, :focus-within)
+  :is(.controls-search, .controls-source, .controls-skills, .controls-toggle) {
+  background: color-mix(in oklab, var(--background) 45%, transparent);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .controls:not(:hover, :focus-within) {
+    background: var(--card);
+    backdrop-filter: none;
+  }
+
+  .controls:not(:hover, :focus-within)
+    :is(.controls-search, .controls-source, .controls-skills, .controls-toggle) {
+    background: var(--background);
+  }
 }
 
 .guide-open {
