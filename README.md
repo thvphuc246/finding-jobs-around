@@ -67,6 +67,7 @@ Two Vercel projects are used from this repo:
 | `DATABASE_URL` | pooled (from Neon integration) | none | secret, unpooled | local Docker DB |
 | `DIGITRANSIT_API_KEY` | none | none | secret | yes |
 | `SYNC_ENABLED` | none | none | variable `true` | none |
+| `VERCEL_TOKEN` | none | none | secret (purges both projects' CDN caches after Sync) | none |
 
 ### Firewall
 
