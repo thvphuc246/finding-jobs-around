@@ -19,7 +19,7 @@ import (
 )
 
 const (
-	memberListURL = "https://teknologiateollisuus.fi/jasenille/wp-admin/admin-ajax.php?action=em_member_feed&association_numbers=394&industries[]=390"
+	memberListURL = "https://teknologiateollisuus.fi/jasenille/wp-admin/admin-ajax.php?action=em_member_feed&association_numbers=388&industries[]=390"
 	theHubURL     = "https://thehub.io/api/companiesProper?industries[]=itsoftware&countryCodes[]=FI"
 	geocodingURL  = "https://api.digitransit.fi/geocoding/v1/search"
 	careersPath   = "careers.csv"
