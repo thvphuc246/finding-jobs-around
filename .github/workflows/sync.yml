@@ -28,3 +28,9 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           DIGITRANSIT_API_KEY: ${{ secrets.DIGITRANSIT_API_KEY }}
           RECHECK_FEEDS: ${{ github.event.schedule == '0 11 * * 1' || inputs.recheck_feeds }}
+      - run: |
+          npm install --global vercel@69.5.1
+          vercel cache purge --project finding-jobs-around-api --type cdn --yes --scope thvphuc246s-projects
+          vercel cache purge --project finding-jobs-around --type cdn --yes --scope thvphuc246s-projects
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
