@@ -83,7 +83,7 @@ var careerSegments = map[string]bool{
 	"jobba-hos-oss":     true,
 }
 
-var careerTextPattern = regexp.MustCompile(`(?i)^(?:careers?|jobs|join us|join our team|work with us|open positions|vacancies|rekry|rekrytointi|ura|uralla|työpaikat|avoimet työpaikat|tule meille(?: töihin)?|tule töihin|töihin(?: meille)?|meille töihin|lediga tjänster|lediga jobb|karriär|jobba hos oss)$`)
+var careerTextPattern = regexp.MustCompile(`(?i)^(?:careers?|jobs|join us|join our team|work with us|open positions|vacancies|rekry|rekrytointi|ura|uralla|ura [\p{L}\p{N} .&-]+?(?:lla|llä|ssa|ssä)|job openings|career opportunities|työpaikat|avoimet työpaikat|tule meille(?: töihin)?|tule töihin|töihin(?: meille)?|meille töihin|lediga tjänster|lediga jobb|karriär|karriärer|jobba hos oss)$`)
 
 type Status int
 
@@ -283,7 +283,8 @@ func careerPath(parsed *url.URL) bool {
 		if err != nil {
 			continue
 		}
-		if !careerSegments[strings.ToLower(decoded)] {
+		lower := strings.ToLower(decoded)
+		if !careerSegments[lower] && !strings.HasPrefix(lower, "ura-") {
 			continue
 		}
 		if i == len(segments)-1 || len(segments) <= 2 {

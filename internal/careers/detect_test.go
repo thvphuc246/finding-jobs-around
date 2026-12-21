@@ -31,6 +31,10 @@ func TestDetectScores(t *testing.T) {
 		{name: "meille toihin path", page: "meille-toihin.html", want: "/meilletoihin/"},
 		{name: "meille toihin text", page: "meille-toihin-text.html", want: "/fi/meille"},
 		{name: "lediga tjanster", page: "lediga-tjanster.html", want: "/sv/hos-oss"},
+		{name: "ura path", page: "ura-path.html", want: "/fi/ura-acmella/"},
+		{name: "ura text", page: "ura-text.html", want: "/life-at-acme/"},
+		{name: "job openings", page: "job-openings.html", want: "/roles"},
+		{name: "uranuurtajat", page: "uranuurtajat.html"},
 		{name: "haileyhr", page: "haileyhr.html", want: "https://ada.careers.haileyhr.app/"},
 	}
 
