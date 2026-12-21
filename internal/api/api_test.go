@@ -14,9 +14,9 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/thvphuc246/finding-jobs-around/internal/geocode"
+	"github.com/thvphuc246/finding-jobs-around/internal/jobs"
 	"github.com/thvphuc246/finding-jobs-around/internal/members"
 	"github.com/thvphuc246/finding-jobs-around/internal/store"
-	"github.com/thvphuc246/finding-jobs-around/internal/teamtailor"
 	"github.com/thvphuc246/finding-jobs-around/internal/thehub"
 )
 
@@ -386,7 +386,7 @@ func seed(t *testing.T, db *store.Store, conn *pgx.Conn, now time.Time) {
 	if err := db.SaveDetectedCareers(ctx, 1, &alphaCareers, alphaWebsite, now); err != nil {
 		t.Fatalf("save careers: %v", err)
 	}
-	if err := db.SaveFeedDiscovery(ctx, 1, &alphaFeed, nil, alphaCareers, now); err != nil {
+	if err := db.SaveFeedDiscovery(ctx, 1, "teamtailor", &alphaFeed, alphaCareers, now); err != nil {
 		t.Fatalf("save feed discovery: %v", err)
 	}
 	if err := db.SaveDetectedCareers(ctx, 4, &deltaCareers, deltaWebsite, now); err != nil {
@@ -399,45 +399,45 @@ func seed(t *testing.T, db *store.Store, conn *pgx.Conn, now time.Time) {
 		t.Fatalf("mark Epsilon careers unreachable: %v", err)
 	}
 
-	oldJob := teamtailor.Job{
+	oldJob := jobs.Job{
 		GUID:  "old",
 		Title: "Old job",
 		URL:   "https://alpha.example/jobs/old",
-		Places: []teamtailor.Place{
+		Places: []jobs.Place{
 			{City: "Helsinki", Country: "Finland"},
 			{City: "Tampere", Country: "Finland"},
 			{City: "Stockholm", Country: "Sweden"},
 		},
 	}
-	boundaryJob := teamtailor.Job{
+	boundaryJob := jobs.Job{
 		GUID:   "boundary",
 		Title:  "Boundary job",
 		URL:    "https://alpha.example/jobs/boundary",
-		Places: []teamtailor.Place{{City: "Helsinki", Country: "Finland"}},
+		Places: []jobs.Place{{City: "Helsinki", Country: "Finland"}},
 	}
-	newJob := teamtailor.Job{
+	newJob := jobs.Job{
 		GUID:   "new",
 		Title:  "New job",
 		URL:    "https://alpha.example/jobs/new",
 		Skills: []string{"Go", "React"},
-		Places: []teamtailor.Place{{City: "Helsinki", Country: "Finland"}},
+		Places: []jobs.Place{{City: "Helsinki", Country: "Finland"}},
 	}
-	openJob := teamtailor.Job{
+	openJob := jobs.Job{
 		GUID:            "open",
 		Title:           "Open application",
 		URL:             "https://alpha.example/jobs/open",
 		OpenApplication: true,
-		Places:          []teamtailor.Place{{City: "Helsinki", Country: "Finland"}},
+		Places:          []jobs.Place{{City: "Helsinki", Country: "Finland"}},
 	}
 
 	saves := []struct {
 		at   time.Time
-		jobs []teamtailor.Job
+		jobs []jobs.Job
 	}{
-		{at: now.Add(-10 * 24 * time.Hour), jobs: []teamtailor.Job{oldJob}},
-		{at: now.Add(-7 * 24 * time.Hour), jobs: []teamtailor.Job{oldJob, boundaryJob}},
-		{at: now.Add(-2 * 24 * time.Hour), jobs: []teamtailor.Job{oldJob, boundaryJob, newJob}},
-		{at: now.Add(-1 * 24 * time.Hour), jobs: []teamtailor.Job{oldJob, boundaryJob, newJob, openJob}},
+		{at: now.Add(-10 * 24 * time.Hour), jobs: []jobs.Job{oldJob}},
+		{at: now.Add(-7 * 24 * time.Hour), jobs: []jobs.Job{oldJob, boundaryJob}},
+		{at: now.Add(-2 * 24 * time.Hour), jobs: []jobs.Job{oldJob, boundaryJob, newJob}},
+		{at: now.Add(-1 * 24 * time.Hour), jobs: []jobs.Job{oldJob, boundaryJob, newJob, openJob}},
 	}
 	for _, save := range saves {
 		if _, err := db.SaveJobs(ctx, 1, save.jobs, save.at); err != nil {

@@ -1,0 +1,81 @@
+{
+  "jobs": [
+    {
+      "id": "15c06195-aafa-4590-8355-c7242eed070a",
+      "title": "Open application, Finland",
+      "department": "General",
+      "team": "General",
+      "employmentType": "FullTime",
+      "location": "Helsinki (HQ), Finland",
+      "secondaryLocations": [],
+      "publishedAt": "2026-12-04T10:24:15.376+00:00",
+      "isListed": true,
+      "isRemote": null,
+      "workplaceType": null,
+      "address": {
+        "postalAddress": {
+          "postalCode": "00530",
+          "addressRegion": "Uusimaa",
+          "streetAddress": "John Stenbergin ranta 2",
+          "addressCountry": "Finland",
+          "addressLocality": "Helsinki"
+        }
+      },
+      "jobUrl": "https://jobs.ashbyhq.com/distance/15c06195-aafa-4590-8355-c7242eed070a",
+      "applyUrl": "https://jobs.ashbyhq.com/distance/15c06195-aafa-4590-8355-c7242eed070a/application",
+      "descriptionHtml": "<p style=\"min-height:1.5em\">Didn't find a role on our job board that matches you, but still want to build what we're building? Send us an <strong>open application</strong>. We go through open applications every time we start hiring for a new role in Finland, so this is a way to get on our radar befo",
+      "descriptionPlain": "Didn't find a role on our job board that matches you, but still want to build what we're building? Send us an open application. We go through open applications every time we start hiring for a new role in Finland, so this is a way to get on our radar before the job ad goes out.\n\n\n\nWHY DISTANCE?\n\nAt "
+    },
+    {
+      "id": "5c1f8db8-ed3c-4b5b-8efc-ea2a43dcebb4",
+      "title": "Office Assistant",
+      "department": "Operations",
+      "team": "Operations",
+      "employmentType": "FullTime",
+      "location": "Helsinki (HQ), Finland",
+      "secondaryLocations": [],
+      "publishedAt": "2026-12-15T15:45:37.123+00:00",
+      "isListed": true,
+      "isRemote": false,
+      "workplaceType": "OnSite",
+      "address": {
+        "postalAddress": {
+          "postalCode": "00530",
+          "addressRegion": "Uusimaa",
+          "streetAddress": "John Stenbergin ranta 2",
+          "addressCountry": "Finland",
+          "addressLocality": "Helsinki"
+        }
+      },
+      "jobUrl": "https://jobs.ashbyhq.com/distance/5c1f8db8-ed3c-4b5b-8efc-ea2a43dcebb4",
+      "applyUrl": "https://jobs.ashbyhq.com/distance/5c1f8db8-ed3c-4b5b-8efc-ea2a43dcebb4/application",
+      "descriptionHtml": "<p style=\"min-height:1.5em\">Our office in Hakaniemi, Helsinki, is home base for over 50 people building technology the world hasn't seen before. As our <strong>Office Assistant</strong>, you'll make sure that the office works: our team has what it needs, guests feel welcome, and the hundred small th",
+      "descriptionPlain": "Our office in Hakaniemi, Helsinki, is home base for over 50 people building technology the world hasn't seen before. As our Office Assistant, you'll make sure that the office works: our team has what it needs, guests feel welcome, and the hundred small things behind a good workday just happen. It's "
+    },
+    {
+      "id": "a2a8c151-9bdb-4877-bbdd-cd80c15e473a",
+      "title": "Product Integration Engineer, Defence",
+      "department": "Tech",
+      "team": "Software",
+      "employmentType": "FullTime",
+      "location": "Bath, UK",
+      "secondaryLocations": [],
+      "publishedAt": "2026-09-02T19:21:36.690+00:00",
+      "isListed": true,
+      "isRemote": null,
+      "workplaceType": null,
+      "address": {
+        "postalAddress": {
+          "addressRegion": "South West England",
+          "addressCountry": "United Kingdom",
+          "addressLocality": "Bath"
+        }
+      },
+      "jobUrl": "https://jobs.ashbyhq.com/distance/a2a8c151-9bdb-4877-bbdd-cd80c15e473a",
+      "applyUrl": "https://jobs.ashbyhq.com/distance/a2a8c151-9bdb-4877-bbdd-cd80c15e473a/application",
+      "descriptionHtml": "<p style=\"min-height:1.5em\">We're looking for a <strong>Product Integration Engineer</strong> to develop and prove out our products with military customers, starting with the Field Operator HUD (FOH): a head-mounted, always-on visual intelligence system built from Distance hardware, a HUD operating ",
+      "descriptionPlain": "We're looking for a Product Integration Engineer to develop and prove out our products with military customers, starting with the Field Operator HUD (FOH): a head-mounted, always-on visual intelligence system built from Distance hardware, a HUD operating system and AI-assisted data processing that p"
+    }
+  ],
+  "apiVersion": "1"
+}

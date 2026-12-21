@@ -1,0 +1,53 @@
+[
+  {
+    "id": 2892513,
+    "name": "Senior Key Account Manager",
+    "employment_type": "Permanent employee",
+    "seniority": "Experienced",
+    "keywords": "Senior Key Account Manager Finland,Key Account Manager Care Software,Enterprise Software Sales Finland,B2B software sales,enterprise account management,strategic account management,key account growth,new business development,C-level stakeholder management,care software sales,healthcare software sale",
+    "description": "",
+    "office": "Finland - Tampere,Finland - remote",
+    "offices": [
+      "Finland - Tampere",
+      "Finland - remote"
+    ],
+    "schedule": "Full-time",
+    "category": "All positions",
+    "department": "Sales_FI",
+    "subcompany": "myneva Finland Oy"
+  },
+  {
+    "id": 2926445,
+    "name": "Financial Administrator (m/f/x)",
+    "employment_type": "Permanent employee",
+    "seniority": "Experienced",
+    "keywords": "",
+    "description": "",
+    "office": "Finland - Tampere,Finland - Joensuu",
+    "offices": [
+      "Finland - Tampere",
+      "Finland - Joensuu"
+    ],
+    "schedule": "Part-time",
+    "category": "All positions",
+    "department": "Admin/Finance_FI",
+    "subcompany": "myneva Finland Oy"
+  },
+  {
+    "id": 2651876,
+    "name": "Sales Representative (w/m/d)",
+    "employment_type": "Festanstellung",
+    "seniority": "Berufserfahren",
+    "keywords": "Sales Representative,Sales Manager,Sales,Account Manager,Account Management,Key Account,SAAS,Softwarevertrieb,Software Vertrieb",
+    "description": "",
+    "office": "Germany - Essen,Germany - remote",
+    "offices": [
+      "Germany - Essen",
+      "Germany - remote"
+    ],
+    "schedule": "Vollzeit",
+    "category": "All positions",
+    "department": "Sales_DE",
+    "subcompany": "myneva Deutschland GmbH"
+  }
+]

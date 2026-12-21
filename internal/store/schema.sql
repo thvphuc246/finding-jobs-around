@@ -35,7 +35,18 @@ ALTER TABLE companies
     ADD COLUMN IF NOT EXISTS teamtailor_checked_careers_url text,
     ADD COLUMN IF NOT EXISTS teamtailor_checked_at timestamptz,
     ADD COLUMN IF NOT EXISTS recruitee_feed_url text,
-    ADD COLUMN IF NOT EXISTS careers_unreachable_at timestamptz;
+    ADD COLUMN IF NOT EXISTS careers_unreachable_at timestamptz,
+    ADD COLUMN IF NOT EXISTS job_feed_kind text,
+    ADD COLUMN IF NOT EXISTS job_feed_url text;
+
+UPDATE companies
+SET job_feed_url = COALESCE(recruitee_feed_url, teamtailor_feed_url),
+    job_feed_kind = CASE
+        WHEN recruitee_feed_url IS NOT NULL THEN 'recruitee'
+        WHEN teamtailor_feed_url IS NOT NULL THEN 'teamtailor'
+    END
+WHERE job_feed_url IS NULL
+  AND COALESCE(recruitee_feed_url, teamtailor_feed_url) IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS jobs (
     id bigserial PRIMARY KEY,

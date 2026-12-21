@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/thvphuc246/finding-jobs-around/internal/feeds"
 	"github.com/thvphuc246/finding-jobs-around/internal/store"
-	"github.com/thvphuc246/finding-jobs-around/internal/teamtailor"
 )
 
 const (
@@ -76,7 +76,7 @@ func Status(careersReadable, hasFeed bool, jobs []Job) string {
 	return StatusUnknown
 }
 
-func Handler(db *store.Store, feeds *teamtailor.Client, now func() time.Time) http.Handler {
+func Handler(db *store.Store, feedClient *feeds.Client, now func() time.Time) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/locations", func(w http.ResponseWriter, r *http.Request) {
 		source, ok := sourceParam(r)
@@ -93,7 +93,7 @@ func Handler(db *store.Store, feeds *teamtailor.Client, now func() time.Time) ht
 		w.Header().Set("Cache-Control", "public, max-age=300, s-maxage=3600")
 		writeJSON(w, http.StatusOK, Response{Locations: build(data, now())})
 	})
-	mux.HandleFunc("POST /api/companies/{id}/recheck", recheck(db, feeds, now))
+	mux.HandleFunc("POST /api/companies/{id}/recheck", recheck(db, feedClient, now))
 	mux.HandleFunc("POST /api/auth/signup", signup(db, now))
 	mux.HandleFunc("POST /api/auth/login", login(db, now))
 	mux.HandleFunc("POST /api/auth/logout", logout(db))

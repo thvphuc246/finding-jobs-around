@@ -1,0 +1,464 @@
+{
+  "offset": 0,
+  "limit": 100,
+  "totalFound": 232,
+  "content": [
+    {
+      "id": "744000168167359",
+      "name": "Talent Acquisition Specialist ",
+      "uuid": "0da8c8c3-dccd-4066-82a9-10f694f18bae",
+      "jobAdId": "bf1dbaf2-d45f-4664-abbf-b1414befd2c5",
+      "defaultJobAd": true,
+      "refNumber": "REF10924E",
+      "company": {
+        "identifier": "IFS1",
+        "name": "IFS"
+      },
+      "releasedDate": "2026-12-21T06:38:21.679Z",
+      "location": {
+        "city": "Colombo",
+        "region": "Western Province",
+        "country": "lk",
+        "remote": false,
+        "hybrid": false,
+        "fullLocation": "Colombo, Western Province, Sri Lanka"
+      },
+      "industry": {
+        "id": "it_and_services",
+        "label": "Information Technology And Services"
+      },
+      "department": {
+        "id": "1535294",
+        "label": "Human Resource Management"
+      },
+      "function": {
+        "id": "human_resources",
+        "label": "Human Resources"
+      },
+      "typeOfEmployment": {
+        "id": "permanent",
+        "label": "Full-time"
+      },
+      "experienceLevel": {
+        "id": "mid_senior_level",
+        "label": "Mid-Senior Level"
+      },
+      "customField": [
+        {
+          "fieldId": "5fec299521dedc60e1fe0b10",
+          "fieldLabel": "Default Job Ad Type",
+          "valueId": "0d7a48be-970a-439a-9ea2-a7ff93da9c90",
+          "valueLabel": "Public"
+        },
+        {
+          "fieldId": "5e67c8ea20b84c432fea755f",
+          "fieldLabel": "IFS Region",
+          "valueId": "878cb8bb-3d5a-4e11-b2bc-ce59084cc348",
+          "valueLabel": "APJMEA"
+        },
+        {
+          "fieldId": "5e67c9bf336cbf68dd5d5755",
+          "fieldLabel": "Cost Center",
+          "valueId": "d26a6bea-bbb0-45b5-bd6a-9edcf9caca6f",
+          "valueLabel": "7177 - HR - Global"
+        },
+        {
+          "fieldId": "5e67cb9ff735ac2800068f1a",
+          "fieldLabel": "Job Type",
+          "valueId": "cfd12cd9-c8d9-4846-98ae-48f888821fdb",
+          "valueLabel": "Full-time"
+        },
+        {
+          "fieldId": "5e1864a69ac9c52e787ed9a5",
+          "fieldLabel": "Brands",
+          "valueId": "default",
+          "valueLabel": "IFS"
+        },
+        {
+          "fieldId": "5e67c87120b84c432fea755e",
+          "fieldLabel": "IFS Market Unit",
+          "valueId": "c33c943b-f8f2-4062-a98c-53845eb78935",
+          "valueLabel": "Indirect Markets"
+        },
+        {
+          "fieldId": "5e1864a69ac9c52e787ed9a6",
+          "fieldLabel": "Department",
+          "valueId": "1535294",
+          "valueLabel": "Human Resource Management"
+        },
+        {
+          "fieldId": "6a1d397099e716687de3f310",
+          "fieldLabel": "Employment Type",
+          "valueId": "20c399f5-bb8e-42bf-bf7c-f665a530c685",
+          "valueLabel": "IFS - Permanent Employee"
+        },
+        {
+          "fieldId": "COUNTRY",
+          "fieldLabel": "Country/Region",
+          "valueId": "lk",
+          "valueLabel": "Sri Lanka"
+        },
+        {
+          "fieldId": "5e67c92f336cbf68dd5d5754",
+          "fieldLabel": "IFS Company",
+          "valueId": "LK60",
+          "valueLabel": "LK60 - IFS R&D International Pvt Ltd"
+        },
+        {
+          "fieldId": "5ffd8b148565d83fc08f0f0e",
+          "fieldLabel": "Cost Center Range",
+          "valueId": "9786cb27-81a6-489d-a5b9-9e6a2ea51573",
+          "valueLabel": "HR - Global (7177)"
+        },
+        {
+          "fieldId": "609bb02fe329662bb05fc944",
+          "fieldLabel": "Additional Pay Type",
+          "valueId": "db61310f-206b-4844-82a3-f1e27b05bd20",
+          "valueLabel": "NCF - IFS Bonus Pl (Non Customer Facing - IFS Bonus Plan)"
+        },
+        {
+          "fieldId": "6a2180b315514ac8fad8b77e",
+          "fieldLabel": "Business Leader",
+          "valueId": "5afe31b6-84cb-4fa9-b3eb-5b1893c5f5ec",
+          "valueLabel": "Jennifer O'Hara"
+        },
+        {
+          "fieldId": "5e67cfbb336cbf68dd5d575d",
+          "fieldLabel": "Reporting Person's Title",
+          "valueLabel": "Senior Manager - Talent Acquisition & Employer Branding"
+        },
+        {
+          "fieldId": "5e67cd38f735ac2800068f1d",
+          "fieldLabel": "Reporting Person's Name",
+          "valueLabel": "Chanukah Gunawardena"
+        }
+      ],
+      "visibility": "PUBLIC",
+      "ref": "https://api.smartrecruiters.com/v1/companies/IFS1/postings/744000168167359",
+      "language": {
+        "code": "en",
+        "label": "English",
+        "labelNative": "English (US)"
+      }
+    },
+    {
+      "id": "744000168073806",
+      "name": "Key Account Executive Aerospace and Defence (new business development)",
+      "uuid": "99366389-f23e-4691-a68b-bab32d2168ee",
+      "jobAdId": "edfbf0f0-23bb-4518-8867-93c16642e456",
+      "defaultJobAd": true,
+      "refNumber": "REF10940G",
+      "company": {
+        "identifier": "IFS1",
+        "name": "IFS"
+      },
+      "releasedDate": "2026-12-21T01:35:12.524Z",
+      "location": {
+        "city": "Tokyo",
+        "region": "Tokyo",
+        "country": "jp",
+        "remote": false,
+        "hybrid": false,
+        "fullLocation": "Tokyo, Tokyo, Japan"
+      },
+      "industry": {
+        "id": "computer_software",
+        "label": "Computer Software"
+      },
+      "department": {
+        "id": "1535124",
+        "label": "Sales"
+      },
+      "function": {
+        "id": "business_development",
+        "label": "Business Development"
+      },
+      "typeOfEmployment": {
+        "id": "permanent",
+        "label": "Full-time"
+      },
+      "experienceLevel": {
+        "id": "mid_senior_level",
+        "label": "Mid-Senior Level"
+      },
+      "customField": [
+        {
+          "fieldId": "5fec299521dedc60e1fe0b10",
+          "fieldLabel": "Default Job Ad Type",
+          "valueId": "0d7a48be-970a-439a-9ea2-a7ff93da9c90",
+          "valueLabel": "Public"
+        },
+        {
+          "fieldId": "5e1864a69ac9c52e787ed9a5",
+          "fieldLabel": "Brands",
+          "valueId": "default",
+          "valueLabel": "IFS"
+        },
+        {
+          "fieldId": "5e67c87120b84c432fea755e",
+          "fieldLabel": "IFS Market Unit",
+          "valueId": "Japan",
+          "valueLabel": "Japan"
+        },
+        {
+          "fieldId": "5e1864a69ac9c52e787ed9a6",
+          "fieldLabel": "Department",
+          "valueId": "1535124",
+          "valueLabel": "Sales"
+        },
+        {
+          "fieldId": "COUNTRY",
+          "fieldLabel": "Country/Region",
+          "valueId": "jp",
+          "valueLabel": "Japan"
+        },
+        {
+          "fieldId": "609bb02fe329662bb05fc944",
+          "fieldLabel": "Additional Pay Type",
+          "valueId": "98dbec6c-5b48-4c40-b58c-40738e599fb2",
+          "valueLabel": "SP - Sales Exec IB (Sales and Pre-sales - Sales Executive - Installed Base)"
+        },
+        {
+          "fieldId": "6a2180b315514ac8fad8b77e",
+          "fieldLabel": "Business Leader",
+          "valueId": "70ecb9d3-9400-4f38-9be9-984726888c32",
+          "valueLabel": "Mark Buongiorno"
+        },
+        {
+          "fieldId": "5e67c8ea20b84c432fea755f",
+          "fieldLabel": "IFS Region",
+          "valueId": "878cb8bb-3d5a-4e11-b2bc-ce59084cc348",
+          "valueLabel": "APJMEA"
+        },
+        {
+          "fieldId": "5e67c9bf336cbf68dd5d5755",
+          "fieldLabel": "Cost Center",
+          "valueId": "013fa6c9-6006-4833-97e7-0eafe5c1fa3b",
+          "valueLabel": "2201 - Sales - Local - Core"
+        },
+        {
+          "fieldId": "5e67cb9ff735ac2800068f1a",
+          "fieldLabel": "Job Type",
+          "valueId": "cfd12cd9-c8d9-4846-98ae-48f888821fdb",
+          "valueLabel": "Full-time"
+        },
+        {
+          "fieldId": "6a1d397099e716687de3f310",
+          "fieldLabel": "Employment Type",
+          "valueId": "20c399f5-bb8e-42bf-bf7c-f665a530c685",
+          "valueLabel": "IFS - Permanent Employee"
+        },
+        {
+          "fieldId": "6836812958006d2115edc53c",
+          "fieldLabel": "Quota Carrying Type",
+          "valueId": "11222d58-8206-4ae6-9d95-f8b130c1e3d2",
+          "valueLabel": "Install Base and Net New"
+        },
+        {
+          "fieldId": "5e67c92f336cbf68dd5d5754",
+          "fieldLabel": "IFS Company",
+          "valueId": "JP10",
+          "valueLabel": "JP10 - IFS Japan K.K"
+        },
+        {
+          "fieldId": "5ffd8b148565d83fc08f0f0e",
+          "fieldLabel": "Cost Center Range",
+          "valueId": "472d9fb4-5be9-4e3c-97af-c96a6ead3fec",
+          "valueLabel": "Sales - Local - Core"
+        },
+        {
+          "fieldId": "6a2294e317fd02e5b9626aca",
+          "fieldLabel": "Is this an Overhire?",
+          "valueId": "fe8211cd-5d72-42d4-93d1-b3b071b593b5",
+          "valueLabel": "No"
+        },
+        {
+          "fieldId": "5e67cfbb336cbf68dd5d575d",
+          "fieldLabel": "Reporting Person's Title",
+          "valueLabel": "Senior Sales Director"
+        },
+        {
+          "fieldId": "5e67cd38f735ac2800068f1d",
+          "fieldLabel": "Reporting Person's Name",
+          "valueLabel": "Tiana Adolphe"
+        },
+        {
+          "fieldId": "60f3c22213ba090b9ccd27fe",
+          "fieldLabel": "Incumbent End Date",
+          "valueLabel": "N/A"
+        }
+      ],
+      "visibility": "PUBLIC",
+      "ref": "https://api.smartrecruiters.com/v1/companies/IFS1/postings/744000168073806",
+      "language": {
+        "code": "en",
+        "label": "English",
+        "labelNative": "English (US)"
+      }
+    },
+    {
+      "id": "744000168040339",
+      "name": "Global Vice President of Sales - Chemicals, Oil & Gas | IFS Copperleaf: EAM, AIP",
+      "uuid": "b4e258f1-fc75-470a-9f88-a055ba2bf148",
+      "jobAdId": "812832b7-cae2-4b67-8ea7-4091803ca783",
+      "defaultJobAd": true,
+      "refNumber": "REF10943C",
+      "company": {
+        "identifier": "IFS1",
+        "name": "IFS"
+      },
+      "releasedDate": "2026-12-20T11:50:12.055Z",
+      "location": {
+        "city": "Houston",
+        "region": "Texas",
+        "country": "us",
+        "remote": true,
+        "hybrid": false,
+        "fullLocation": "Houston, Texas, United States"
+      },
+      "industry": {
+        "id": "computer_software",
+        "label": "Computer Software"
+      },
+      "department": {
+        "id": "1535124",
+        "label": "Sales"
+      },
+      "function": {
+        "id": "sales",
+        "label": "Sales"
+      },
+      "typeOfEmployment": {
+        "id": "permanent",
+        "label": "Full-time"
+      },
+      "experienceLevel": {
+        "id": "director",
+        "label": "Director"
+      },
+      "customField": [
+        {
+          "fieldId": "5fec299521dedc60e1fe0b10",
+          "fieldLabel": "Default Job Ad Type",
+          "valueId": "0d7a48be-970a-439a-9ea2-a7ff93da9c90",
+          "valueLabel": "Public"
+        },
+        {
+          "fieldId": "5e1864a69ac9c52e787ed9a5",
+          "fieldLabel": "Brands",
+          "valueId": "default",
+          "valueLabel": "IFS"
+        },
+        {
+          "fieldId": "5e67c87120b84c432fea755e",
+          "fieldLabel": "IFS Market Unit",
+          "valueId": "737095db-36f4-41c7-831c-8c74d61fe0c6",
+          "valueLabel": "US & Canada"
+        },
+        {
+          "fieldId": "5e1864a69ac9c52e787ed9a6",
+          "fieldLabel": "Department",
+          "valueId": "1535124",
+          "valueLabel": "Sales"
+        },
+        {
+          "fieldId": "620345952793986b957ed82e",
+          "fieldLabel": "M&A/External Company",
+          "valueId": "b71372e1-999b-49db-acc9-360281f41196",
+          "valueLabel": "Copperleaf"
+        },
+        {
+          "fieldId": "COUNTRY",
+          "fieldLabel": "Country/Region",
+          "valueId": "us",
+          "valueLabel": "United States"
+        },
+        {
+          "fieldId": "609bb02fe329662bb05fc944",
+          "fieldLabel": "Additional Pay Type",
+          "valueId": "34f6c0fc-8e6c-4d67-a73a-48cfd8c69ec9",
+          "valueLabel": "ACQ - Copperleaf C (Acquisition - Copperleaf Commission)"
+        },
+        {
+          "fieldId": "6a2180b315514ac8fad8b77e",
+          "fieldLabel": "Business Leader",
+          "valueId": "5d369577-34ad-4821-a1f8-2fca1b3f3d46",
+          "valueLabel": "Lance Olmsted"
+        },
+        {
+          "fieldId": "5e67c8ea20b84c432fea755f",
+          "fieldLabel": "IFS Region",
+          "valueId": "8030d669-9a85-4faf-b479-f67120b2f0ae",
+          "valueLabel": "Americas & LatAm"
+        },
+        {
+          "fieldId": "5e67c9bf336cbf68dd5d5755",
+          "fieldLabel": "Cost Center",
+          "valueId": "f1bf8d0b-87c6-4b1b-9bb9-bc6f4ddbeb2a",
+          "valueLabel": "2245 - Sales - Local - Copperleaf"
+        },
+        {
+          "fieldId": "5e67cb9ff735ac2800068f1a",
+          "fieldLabel": "Job Type",
+          "valueId": "cfd12cd9-c8d9-4846-98ae-48f888821fdb",
+          "valueLabel": "Full-time"
+        },
+        {
+          "fieldId": "6a1d397099e716687de3f310",
+          "fieldLabel": "Employment Type",
+          "valueId": "20c399f5-bb8e-42bf-bf7c-f665a530c685",
+          "valueLabel": "IFS - Permanent Employee"
+        },
+        {
+          "fieldId": "6836812958006d2115edc53c",
+          "fieldLabel": "Quota Carrying Type",
+          "valueId": "c2e16368-48f6-43f7-83f7-61842bb77186",
+          "valueLabel": "Net New"
+        },
+        {
+          "fieldId": "5e67c92f336cbf68dd5d5754",
+          "fieldLabel": "IFS Company",
+          "valueId": "US10",
+          "valueLabel": "US10 - IFS North America Inc"
+        },
+        {
+          "fieldId": "5ffd8b148565d83fc08f0f0e",
+          "fieldLabel": "Cost Center Range",
+          "valueId": "255c288f-1234-49c2-9ee1-348774072435",
+          "valueLabel": "Sales - Local - Copperleaf"
+        },
+        {
+          "fieldId": "6a2294e317fd02e5b9626aca",
+          "fieldLabel": "Is this an Overhire?",
+          "valueId": "fe8211cd-5d72-42d4-93d1-b3b071b593b5",
+          "valueLabel": "No"
+        },
+        {
+          "fieldId": "5e67cfbb336cbf68dd5d575d",
+          "fieldLabel": "Reporting Person's Title",
+          "valueLabel": "CrO"
+        },
+        {
+          "fieldId": "5e67cd38f735ac2800068f1d",
+          "fieldLabel": "Reporting Person's Name",
+          "valueLabel": "Chris Peterson"
+        },
+        {
+          "fieldId": "60f3c22213ba090b9ccd27fe",
+          "fieldLabel": "Incumbent End Date",
+          "valueLabel": "N/A"
+        }
+      ],
+      "visibility": "PUBLIC",
+      "ref": "https://api.smartrecruiters.com/v1/companies/IFS1/postings/744000168040339",
+      "creator": {
+        "name": "Dan Metz"
+      },
+      "language": {
+        "code": "en",
+        "label": "English",
+        "labelNative": "English (US)"
+      }
+    }
+  ]
+}

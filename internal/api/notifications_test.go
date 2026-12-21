@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/thvphuc246/finding-jobs-around/internal/teamtailor"
+	"github.com/thvphuc246/finding-jobs-around/internal/jobs"
 	"github.com/thvphuc246/finding-jobs-around/internal/thehub"
 )
 
@@ -56,7 +56,7 @@ func TestNotifications(t *testing.T) {
 	if err := conn.QueryRow(ctx, "SELECT id FROM companies WHERE source = 'thehub' AND source_key = $1", hub.Key).Scan(&hubCompanyID); err != nil {
 		t.Fatalf("read thehub company: %v", err)
 	}
-	if _, err := db.SaveJobs(ctx, hubCompanyID, []teamtailor.Job{
+	if _, err := db.SaveJobs(ctx, hubCompanyID, []jobs.Job{
 		{GUID: "hub", Title: "Hub job", URL: "https://hub.example/jobs/1"},
 	}, fixedNow.Add(-time.Hour)); err != nil {
 		t.Fatalf("save hub job: %v", err)

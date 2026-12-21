@@ -1,0 +1,193 @@
+[
+  {
+    "id": "c0559b32d49d",
+    "friendly_id": "c0559b32d49d-engineering-director",
+    "name": "Engineering Director",
+    "url": "https://leaddesk.breezy.hr/p/c0559b32d49d-engineering-director",
+    "published_date": "2026-12-14T13:37:49.411Z",
+    "type": {
+      "id": "fullTime",
+      "name": "Full-Time"
+    },
+    "location": {
+      "id": "b3c507cc5dde",
+      "country": {
+        "id": "FI",
+        "name": "Finland"
+      },
+      "state": {
+        "id": "Uusimaa",
+        "name": "Uusimaa"
+      },
+      "city": "Helsinki",
+      "primary": true,
+      "is_remote": true,
+      "remote_details": {
+        "value": "hybrid",
+        "label": "Hybrid (Some remote, some in person)"
+      },
+      "streetAddress": {
+        "location": "Hämeentie 15, 00500 Helsinki, Finland",
+        "components": [
+          {
+            "long_name": "15",
+            "short_name": "15",
+            "types": [
+              "street_number"
+            ]
+          },
+          {
+            "long_name": "Hämeentie",
+            "short_name": "Hämeentie",
+            "types": [
+              "route"
+            ]
+          },
+          {
+            "long_name": "Helsinki",
+            "short_name": "HKI",
+            "types": [
+              "locality",
+              "political"
+            ]
+          },
+          {
+            "long_name": "Helsinki",
+            "short_name": "Helsinki",
+            "types": [
+              "administrative_area_level_3",
+              "political"
+            ]
+          },
+          {
+            "long_name": "Helsinki",
+            "short_name": "Helsinki",
+            "types": [
+              "administrative_area_level_2",
+              "political"
+            ]
+          },
+          {
+            "long_name": "Uusimaa",
+            "short_name": "Uusimaa",
+            "types": [
+              "administrative_area_level_1",
+              "political"
+            ]
+          },
+          {
+            "long_name": "Finland",
+            "short_name": "FI",
+            "types": [
+              "country",
+              "political"
+            ]
+          },
+          {
+            "long_name": "00500",
+            "short_name": "00500",
+            "types": [
+              "postal_code"
+            ]
+          }
+        ]
+      },
+      "name": "Helsinki, Uusimaa"
+    },
+    "department": "",
+    "salary": "",
+    "company": {
+      "name": "LeadDesk",
+      "logo_url": null,
+      "friendly_id": "leaddesk",
+      "isMultipleLocationsEnabled": true
+    },
+    "locations": [
+      {
+        "id": "b3c507cc5dde",
+        "country": {
+          "id": "FI",
+          "name": "Finland"
+        },
+        "state": {
+          "id": "Uusimaa",
+          "name": "Uusimaa"
+        },
+        "city": "Helsinki",
+        "primary": true,
+        "is_remote": true,
+        "remote_details": {
+          "value": "hybrid",
+          "label": "Hybrid (Some remote, some in person)"
+        },
+        "streetAddress": {
+          "location": "Hämeentie 15, 00500 Helsinki, Finland",
+          "components": [
+            {
+              "long_name": "15",
+              "short_name": "15",
+              "types": [
+                "street_number"
+              ]
+            },
+            {
+              "long_name": "Hämeentie",
+              "short_name": "Hämeentie",
+              "types": [
+                "route"
+              ]
+            },
+            {
+              "long_name": "Helsinki",
+              "short_name": "HKI",
+              "types": [
+                "locality",
+                "political"
+              ]
+            },
+            {
+              "long_name": "Helsinki",
+              "short_name": "Helsinki",
+              "types": [
+                "administrative_area_level_3",
+                "political"
+              ]
+            },
+            {
+              "long_name": "Helsinki",
+              "short_name": "Helsinki",
+              "types": [
+                "administrative_area_level_2",
+                "political"
+              ]
+            },
+            {
+              "long_name": "Uusimaa",
+              "short_name": "Uusimaa",
+              "types": [
+                "administrative_area_level_1",
+                "political"
+              ]
+            },
+            {
+              "long_name": "Finland",
+              "short_name": "FI",
+              "types": [
+                "country",
+                "political"
+              ]
+            },
+            {
+              "long_name": "00500",
+              "short_name": "00500",
+              "types": [
+                "postal_code"
+              ]
+            }
+          ]
+        },
+        "name": "Helsinki, Uusimaa"
+      }
+    ]
+  }
+]

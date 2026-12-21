@@ -2,103 +2,15 @@ package teamtailor
 
 import (
 	"bytes"
-	"context"
-	"fmt"
-	"net/http"
 	"net/url"
 	"strings"
-	"time"
 
 	"golang.org/x/net/html"
-
-	"github.com/thvphuc246/finding-jobs-around/internal/useragent"
 )
 
-type Client struct {
-	HTTP  *http.Client
-	Delay time.Duration
-}
-
-func Discover(ctx context.Context, client *Client, careersURL string) (string, bool, error) {
-	careers, err := parseCareersURL(careersURL)
-	if err != nil {
-		return "", false, err
-	}
-	fetcher := client.fetcher()
-
-	allowed, err := fetcher.RobotsAllowed(ctx, careers)
-	if err != nil {
-		return "", false, err
-	}
-	if !allowed {
-		return "", false, nil
-	}
-
-	origins, err := candidateOrigins(ctx, fetcher, careers)
-	if err != nil {
-		return "", false, err
-	}
-
-	for _, origin := range origins {
-		feedURL := origin + "/jobs.rss"
-		status, _, body, err := fetcher.Get(ctx, feedURL, useragent.MaxPageBytes)
-		if err != nil {
-			return "", false, fmt.Errorf("fetch feed %s: %w", feedURL, err)
-		}
-		if status != http.StatusOK {
-			continue
-		}
-		if _, err := Parse(bytes.NewReader(body)); err != nil {
-			continue
-		}
-		return feedURL, true, nil
-	}
-	return "", false, nil
-}
-
-func (c *Client) Fetch(ctx context.Context, feedURL string) ([]Job, error) {
-	status, _, body, err := c.fetcher().Get(ctx, feedURL, useragent.MaxPageBytes)
-	if err != nil {
-		return nil, fmt.Errorf("fetch feed: %w", err)
-	}
-	if status != http.StatusOK {
-		return nil, fmt.Errorf("feed returned HTTP %d", status)
-	}
-	return Parse(bytes.NewReader(body))
-}
-
-func (c *Client) fetcher() *useragent.Fetcher {
-	return &useragent.Fetcher{HTTP: c.HTTP, Delay: c.Delay}
-}
-
-func parseCareersURL(raw string) (*url.URL, error) {
-	if !strings.Contains(raw, "://") {
-		raw = "https://" + raw
-	}
-	careers, err := url.Parse(raw)
-	if err != nil {
-		return nil, fmt.Errorf("parse careers URL %q: %w", raw, err)
-	}
-	if careers.Scheme != "http" && careers.Scheme != "https" {
-		return nil, fmt.Errorf("careers URL %q is not http(s)", raw)
-	}
-	if careers.Host == "" {
-		return nil, fmt.Errorf("careers URL %q has no host", raw)
-	}
-	return careers, nil
-}
-
-func candidateOrigins(ctx context.Context, fetcher *useragent.Fetcher, careers *url.URL) ([]string, error) {
-	if isTeamtailorHost(careers.Hostname()) {
-		return []string{origin(careers)}, nil
-	}
-
-	status, final, body, err := fetcher.Get(ctx, careers.String(), useragent.MaxPageBytes)
-	if err != nil {
-		return nil, fmt.Errorf("fetch careers page: %w", err)
-	}
-	if status < http.StatusOK || status >= http.StatusMultipleChoices {
-		return nil, fmt.Errorf("careers page returned HTTP %d", status)
+func FeedOrigins(final *url.URL, body []byte) []string {
+	if isTeamtailorHost(final.Hostname()) {
+		return []string{origin(final)}
 	}
 
 	var origins []string
@@ -108,7 +20,7 @@ func candidateOrigins(ctx context.Context, fetcher *useragent.Fetcher, careers *
 	for _, linked := range teamtailorLinks(final, body) {
 		origins = append(origins, origin(linked))
 	}
-	return unique(origins), nil
+	return unique(origins)
 }
 
 func teamtailorLinks(base *url.URL, body []byte) []*url.URL {
