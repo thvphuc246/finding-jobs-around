@@ -49,7 +49,7 @@ func Load(path string) (map[string]Override, error) {
 		}
 
 		key := record[0]
-		if !validKey(key) {
+		if !ValidKey(key) {
 			return nil, fmt.Errorf("%s line %d: company_id %q is not an integer or a thehub:<slug> key", path, line, key)
 		}
 		if _, exists := overrides[key]; exists {
@@ -66,7 +66,7 @@ func Load(path string) (map[string]Override, error) {
 	return overrides, nil
 }
 
-func validKey(key string) bool {
+func ValidKey(key string) bool {
 	if slug, isHub := strings.CutPrefix(key, "thehub:"); isHub {
 		return slug != ""
 	}
