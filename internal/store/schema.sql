@@ -28,6 +28,8 @@ ALTER TABLE companies
     ADD COLUMN IF NOT EXISTS careers_checked_website text,
     ADD COLUMN IF NOT EXISTS careers_checked_at timestamptz;
 
+ALTER TABLE companies ADD COLUMN IF NOT EXISTS closed_at timestamptz;
+
 ALTER TABLE companies
     ADD COLUMN IF NOT EXISTS teamtailor_feed_url text,
     ADD COLUMN IF NOT EXISTS teamtailor_checked_careers_url text,

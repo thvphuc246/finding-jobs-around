@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/thvphuc246/finding-jobs-around/internal/careers"
+	"github.com/thvphuc246/finding-jobs-around/internal/closures"
 	"github.com/thvphuc246/finding-jobs-around/internal/geocode"
 	"github.com/thvphuc246/finding-jobs-around/internal/members"
 	"github.com/thvphuc246/finding-jobs-around/internal/recruitee"
@@ -22,6 +23,7 @@ type Report struct {
 	Companies       int
 	Locations       int
 	NewlyInactive   int
+	Closed          int
 	Precise         int
 	Approximate     int
 	NotFound        int
@@ -52,6 +54,7 @@ type Deps struct {
 	Geocoder     Geocoder
 	Careers      *careers.Client
 	CareersPath  string
+	ClosuresPath string
 	Teamtailor   *teamtailor.Client
 	Recruitee    *recruitee.Client
 	RecheckFeeds bool
@@ -71,8 +74,30 @@ func Run(ctx context.Context, deps Deps) (Report, error) {
 		return report, err
 	}
 
+	closuresPath := deps.ClosuresPath
+	if closuresPath == "" {
+		closuresPath = "closed.csv"
+	}
+	closureList, err := closures.Load(closuresPath)
+	if err != nil {
+		return report, err
+	}
+
 	if err := deps.Store.InitSchema(ctx); err != nil {
 		return report, err
+	}
+
+	closedOn := make(map[string]time.Time, len(closureList))
+	for key, closure := range closureList {
+		closedOn[key] = closure.ClosedOn
+	}
+	newlyClosed, unknownKeys, err := deps.Store.ApplyClosures(ctx, closedOn, deps.Now)
+	if err != nil {
+		return report, err
+	}
+	report.Closed = newlyClosed
+	for _, key := range unknownKeys {
+		deps.Log.Warn("closure for unknown company", "company_key", key)
 	}
 
 	expiredSessions, err := deps.Store.DeleteExpiredSessions(ctx, deps.Now)

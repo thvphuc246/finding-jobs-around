@@ -1,0 +1,70 @@
+company_id,company_name,business_id,closed_on,evidence
+thehub:3rd-eye-studios,3rd Eye Studios,2765638-4,2023-03-08,PRH: ceased 2023-03-08; website now redirects to nettitrendi.fi; checked 2026-12-21
+thehub:ajr-solutions-oy,AJR Solutions Oy,2729069-3,2025-12-31,"PRH: ceased, merged into acquirer 2025-12-31; website down (23); checked 2026-12-21"
+thehub:anvita-ayurveda-oy,Anvita Ayurveda Oy,3376892-1,2025-11-12,PRH: in liquidation (SELTILA) 2025-11-12; website HTTP 404; checked 2026-12-21
+thehub:appgyver,AppGyver,2327104-9,2025-07-01,"PRH: ceased, merged into acquirer 2025-07-01; website down (EAI_AGAIN); checked 2026-12-21"
+thehub:arilyn-1,Arilyn,2557311-2,2025-05-30,PRH: ceased 2025-05-30; website HTTP 404; checked 2026-12-21
+thehub:arvova,Arvova,3108217-6,2026-08-17,PRH: ceased 2026-08-17; website down (EAI_AGAIN); checked 2026-12-21
+thehub:aurabear,Aurabear,2952899-2,2023-06-06,PRH: ceased 2023-06-06; website HTTP 403; checked 2026-12-21
+thehub:bearit-oy,BearIT Oy,2529594-1,2026-09-21,PRH: ceased 2026-09-21; website now redirects to sedo.com; checked 2026-12-21
+thehub:beemray,Beemray,2620618-9,2022-10-04,PRH: ceased 2022-10-04; website still loads; checked 2026-12-21
+thehub:businesseducator-oy,Businesseducator Oy,3152622-4,2026-10-09,PRH: ceased 2026-10-09; website still loads; checked 2026-12-21
+thehub:caidio,Caidio,2907307-8,2026-07-06,PRH: ceased 2026-07-06; website still loads; checked 2026-12-21
+thehub:callstats-io,CALLSTATS I/O,2618223-6,2020-10-06,PRH: ceased 2020-10-06; website HTTP 403; checked 2026-12-21
+thehub:cerecaptio-oy-ltd,Cerecaptio,3159564-1,2026-10-30,PRH: ceased 2026-10-30; website down (EPROTO); checked 2026-12-21
+thehub:cleac-oy,Cleac Oy,2680155-1,2020-09-08,PRH: ceased 2020-09-08; website still loads; checked 2026-12-21
+thehub:cloudronics-solutions,Cloudronics Solutions,2760646-7,2025-07-14,PRH: ceased 2025-07-14; website still loads; checked 2026-12-21
+thehub:conexbird,Conexbird,2548885-8,2025-09-16,PRH: bankrupt (KONK) 2025-09-16; website down (EAI_AGAIN); checked 2026-12-21
+thehub:connax,CONNAX,2792279-3,2026-09-07,PRH: bankrupt (KONK) 2026-09-07; website still loads; checked 2026-12-21
+thehub:dazzle-rocks,Dazzle Rocks,2648248-2,2026-03-02,PRH: ceased 2026-03-02; website down (ENOTFOUND); checked 2026-12-21
+thehub:duara-travels,Duara Travels,2720288-4,2025-09-26,PRH: ceased 2025-09-26; website now redirects to addfreesources.net; checked 2026-12-21
+thehub:emedi-innovations,eMedi Innovations,2707269-6,2017-12-31,"PRH: ceased, merged into acquirer 2017-12-31; website down (EAI_AGAIN); checked 2026-12-21"
+thehub:entocube,Entocube,2658740-1,2023-01-23,PRH: ceased 2023-01-23; website HTTP 403; checked 2026-12-21
+thehub:fitarenaa-oy-1,FitArenaa Oy,3578648-8,2026-09-03,PRH: ceased 2026-09-03; website down (ENOTFOUND); checked 2026-12-21
+thehub:food-to-home,Food to Home,2820590-5,2023-12-31,PRH: ceased 2023-12-31; website HTTP 403; checked 2026-12-21
+thehub:fourdeg,Fourdeg,2519793-8,2024-02-12,PRH: ceased 2024-02-12; website still loads; checked 2026-12-21
+thehub:frameright,Frameright,2825424-8,2026-09-29,PRH: ceased 2026-09-29; website now redirects to github.com; checked 2026-12-21
+thehub:futurefly,Futurefly,2607095-5,2021-06-02,PRH: ceased 2021-06-02; website still loads; checked 2026-12-21
+thehub:glue-collaboration,Glue Collaboration,2273132-2,2024-12-31,PRH: ceased 2024-12-31; website still loads; checked 2026-12-21
+thehub:gosayhello,GoSayHello,2838466-7,2020-10-12,PRH: ceased 2020-10-12; website now redirects to gosayhelloapp.com; checked 2026-12-21
+thehub:huoleti-ltd,Huoleti Ltd,2808780-6,2026-11-04,PRH: bankrupt (KONK) 2026-11-04; website down (ENOTFOUND); checked 2026-12-21
+thehub:industrysim-ltd,IndustrySim Ltd.,2569008-7,2020-08-24,PRH: ceased 2020-08-24; website down (ENOTFOUND); checked 2026-12-21
+thehub:jakoa,Jakoa Enterprises Oy,3001890-6,2026-09-01,"PRH: ceased, merged into acquirer 2026-09-01; website HTTP 404; checked 2026-12-21"
+thehub:jongla,Jongla,1893981-7,2020-05-26,PRH: ceased 2020-05-26; website down (EAI_AGAIN); checked 2026-12-21
+thehub:kamu-collective-oy,Kamu Collective Oy,2937328-1,2025-07-24,PRH: ceased 2025-07-24; website down (ENOTFOUND); checked 2026-12-21
+thehub:kokoustaja-oy,Kokoustaja Oy,3153069-6,2026-05-06,PRH: ceased 2026-05-06; website down (ENOTFOUND); checked 2026-12-21
+thehub:kuveno,Kuveno,2825813-4,2024-12-10,PRH: ceased 2024-12-10; website down (ENOTFOUND); checked 2026-12-21
+thehub:meeshkan-1,Meeshkan,2864679-4,2025-04-21,PRH: ceased 2025-04-21; website HTTP 403; checked 2026-12-21
+thehub:millisecond-digital,Millisecond Digital,2726240-6,2025-03-14,PRH: ceased 2025-03-14; website HTTP 503; checked 2026-12-21
+thehub:mytruesound-oy,myTrueSound Oy,2862264-5,2025-10-31,PRH: in liquidation (SELTILA) 2025-10-31; website HTTP 404; checked 2026-12-21
+thehub:ninchat,Ninchat,2399492-5,2023-08-31,"PRH: ceased, merged into acquirer 2023-08-31; website still loads; checked 2026-12-21"
+thehub:nordcheck-oy,NordCheck Oy,2873801-5,2026-01-09,PRH: ceased 2026-01-09; website HTTP 403; checked 2026-12-21
+thehub:peili-vision,Peili Vision,2730552-5,2026-08-10,PRH: bankrupt (KONK) 2026-08-10; website HTTP 404; checked 2026-12-21
+thehub:pixels-helsinki,Pixels Helsinki,2815063-3,2021-12-31,"PRH: ceased, merged into acquirer 2021-12-31; website HTTP 409; checked 2026-12-21"
+thehub:pk-cloud,PK Cloud,3397522-6,2026-11-26,PRH: ceased 2026-11-26; website down (ENOTFOUND); checked 2026-12-21
+thehub:pk-talents,PK Cloud,3147832-2,2026-10-22,PRH: ceased 2026-10-22; website down (ENOTFOUND); checked 2026-12-21
+thehub:plehat-oy,Plehat Oy,2808435-7,2020-06-09,PRH: ceased 2020-06-09; website still loads; checked 2026-12-21
+thehub:popit,Popit,2531308-9,2024-12-05,PRH: bankrupt (KONK) 2024-12-05; website down (ENOTFOUND); checked 2026-12-21
+thehub:poplapay,Poplapay,2681117-8,2024-01-03,"PRH: ceased, merged into acquirer 2024-01-03; website still loads; checked 2026-12-21"
+thehub:poss-balance,Poss Balance,3175794-6,2024-08-28,PRH: ceased 2024-08-28; website down (ENOTFOUND); checked 2026-12-21
+thehub:robonomist,Robonomist,2967818-1,2026-06-10,PRH: in liquidation (SELTILA) 2026-06-10; website down (EAI_AGAIN); checked 2026-12-21
+thehub:sayduck,Sayduck,2473688-0,2025-11-25,PRH: ceased 2025-11-25; website still loads; checked 2026-12-21
+thehub:school-day-helsinki-oy,School Day Helsinki Oy,2863094-4,2026-03-02,PRH: ceased 2026-03-02; website down (ENOTFOUND); checked 2026-12-21
+thehub:sense-of-space,Sense of Space,2975631-1,2024-08-13,PRH: ceased 2024-08-13; website parked; checked 2026-12-21
+thehub:speechly,Speechly,3273881-9,2026-01-13,PRH: ceased 2026-01-13; website now redirects to www.roblox.com; checked 2026-12-21
+thehub:supremacy-games-oy,Supremacy Games Oy,3116376-9,2025-08-28,PRH: ceased 2025-08-28; website down (ENOTFOUND); checked 2026-12-21
+thehub:swapcom,Swap.com,2171879-1,2023-02-21,PRH: ceased 2023-02-21; website now redirects to www.retjg.com; checked 2026-12-21
+thehub:talbit,Talbit,2862399-8,2024-05-27,PRH: ceased 2024-05-27; website down (EPROTO); checked 2026-12-21
+thehub:taskshare,TaskShare,3117134-7,2026-07-29,PRH: ceased 2026-07-29; website down (ENOTFOUND); checked 2026-12-21
+thehub:tomorrow-tech,Tomorrow Tech,2780412-1,2024-04-30,PRH: ceased 2024-04-30; website still loads; checked 2026-12-21
+thehub:top-data-science,Top Data Science,2758068-2,2026-02-27,PRH: bankrupt (KONK) 2026-02-27; website HTTP 403; checked 2026-12-21
+thehub:tribered,Tribered,2661759-4,2026-11-19,PRH: bankrupt (KONK) 2026-11-19; website still loads; checked 2026-12-21
+thehub:uoma-mind,Uoma Mind Oy,3448317-8,2026-11-18,PRH: ceased 2026-11-18; website still loads; checked 2026-12-21
+thehub:uros-oy,Uros Oy,2403929-2,2022-02-08,PRH: bankrupt (KONK) 2022-02-08; website still loads; checked 2026-12-21
+thehub:vaana-oy,Vaana Oy,2780101-9,2026-09-30,"PRH: ceased, merged into acquirer 2026-09-30; website down (ENOTFOUND); checked 2026-12-21"
+thehub:valscope,Hetki.ai,3105135-3,2025-07-23,PRH: ceased 2025-07-23; website still loads; checked 2026-12-21
+thehub:vorna-id,Vorna ID,2954813-3,2025-11-24,PRH: ceased 2025-11-24; website HTTP 403; checked 2026-12-21
+thehub:wanderfeel,Wanderfeel,2740591-3,2023-06-15,PRH: ceased 2023-06-15; website HTTP 403; checked 2026-12-21
+thehub:x2concept-oy,X2concept Oy,3187926-5,2026-12-16,PRH: bankrupt (KONK) 2026-12-16; website still loads; checked 2026-12-21
+thehub:zero-keyboard,Zero Keyboard,2575183-9,2023-04-25,PRH: ceased 2023-04-25; website still loads; checked 2026-12-21
+thehub:zoan,ZOAN,2352411-4,2026-12-10,PRH: ceased 2026-12-10; website still loads; checked 2026-12-21

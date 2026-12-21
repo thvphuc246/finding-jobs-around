@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -105,7 +106,7 @@ ON CONFLICT (id) DO UPDATE
 SET name = EXCLUDED.name,
     website_url = EXCLUDED.website_url,
     updated_at = EXCLUDED.updated_at,
-    inactive_at = NULL`,
+    inactive_at = companies.closed_at`,
 			company.ID, company.Name, company.WebsiteURL, now); err != nil {
 			return 0, fmt.Errorf("save company %d: %w", company.ID, err)
 		}
@@ -122,7 +123,7 @@ SET company_id = EXCLUDED.company_id,
     postal_code = EXCLUDED.postal_code,
     city = EXCLUDED.city,
     updated_at = EXCLUDED.updated_at,
-    inactive_at = NULL`,
+    inactive_at = (SELECT closed_at FROM companies WHERE id = EXCLUDED.company_id)`,
 				location.ID, company.ID, location.Kind, location.Street, location.PostalCode, location.City, now); err != nil {
 				return 0, fmt.Errorf("save location %d: %w", location.ID, err)
 			}
@@ -170,7 +171,7 @@ ON CONFLICT (source, source_key) DO UPDATE
 SET name = EXCLUDED.name,
     website_url = EXCLUDED.website_url,
     updated_at = EXCLUDED.updated_at,
-    inactive_at = NULL
+    inactive_at = companies.closed_at
 RETURNING id`,
 			company.Key, company.Name, company.WebsiteURL, now).Scan(&id); err != nil {
 			return 0, fmt.Errorf("save thehub company %s: %w", company.Key, err)
@@ -184,7 +185,7 @@ ON CONFLICT (id) DO UPDATE
 SET lat = EXCLUDED.lat,
     lon = EXCLUDED.lon,
     updated_at = EXCLUDED.updated_at,
-    inactive_at = NULL`,
+    inactive_at = (SELECT closed_at FROM companies WHERE id = EXCLUDED.company_id)`,
 			id, company.Lat, company.Lon, now); err != nil {
 			return 0, fmt.Errorf("save thehub location %d: %w", id, err)
 		}
@@ -209,6 +210,102 @@ WHERE inactive_at IS NULL
 		return 0, fmt.Errorf("commit thehub save: %w", err)
 	}
 	return int(companyResult.RowsAffected() + locationResult.RowsAffected()), nil
+}
+
+func (s *Store) ApplyClosures(ctx context.Context, closedOn map[string]time.Time, now time.Time) (newlyClosed int, unknownKeys []string, err error) {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return 0, nil, fmt.Errorf("begin closure apply: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	keys := make([]string, 0, len(closedOn))
+	for key := range closedOn {
+		keys = append(keys, key)
+	}
+	slices.Sort(keys)
+	times := make([]time.Time, 0, len(keys))
+	for _, key := range keys {
+		times = append(times, closedOn[key])
+	}
+
+	if _, err := tx.Exec(ctx, `
+UPDATE companies
+SET closed_at = NULL
+WHERE closed_at IS NOT NULL
+  AND (CASE WHEN source = 'thehub' THEN 'thehub:' || source_key ELSE id::text END) <> ALL($1::text[])`, keys); err != nil {
+		return 0, nil, fmt.Errorf("reopen companies outside closures: %w", err)
+	}
+
+	rows, err := tx.Query(ctx, `
+WITH matched AS (
+    SELECT c.id,
+           CASE WHEN c.source = 'thehub' THEN 'thehub:' || c.source_key ELSE c.id::text END AS key,
+           c.closed_at IS NULL AS newly_closed,
+           v.closed_on
+    FROM companies c
+    JOIN unnest($1::text[], $2::timestamptz[]) AS v(key, closed_on)
+      ON (CASE WHEN c.source = 'thehub' THEN 'thehub:' || c.source_key ELSE c.id::text END) = v.key
+),
+updated AS (
+    UPDATE companies c
+    SET closed_at = matched.closed_on,
+        inactive_at = COALESCE(c.inactive_at, matched.closed_on)
+    FROM matched
+    WHERE c.id = matched.id
+    RETURNING c.id
+)
+SELECT matched.key, matched.newly_closed
+FROM updated
+JOIN matched ON matched.id = updated.id`, keys, times)
+	if err != nil {
+		return 0, nil, fmt.Errorf("apply closures: %w", err)
+	}
+	defer rows.Close()
+
+	matched := make(map[string]bool, len(keys))
+	for rows.Next() {
+		var key string
+		var newly bool
+		if err := rows.Scan(&key, &newly); err != nil {
+			return 0, nil, fmt.Errorf("read applied closure: %w", err)
+		}
+		matched[key] = true
+		if newly {
+			newlyClosed++
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return 0, nil, fmt.Errorf("apply closures: %w", err)
+	}
+	rows.Close()
+
+	for _, key := range keys {
+		if !matched[key] {
+			unknownKeys = append(unknownKeys, key)
+		}
+	}
+
+	if _, err := tx.Exec(ctx, `
+UPDATE locations l
+SET inactive_at = COALESCE(l.inactive_at, c.closed_at)
+FROM companies c
+WHERE l.company_id = c.id AND c.closed_at IS NOT NULL`); err != nil {
+		return 0, nil, fmt.Errorf("deactivate locations of closed companies: %w", err)
+	}
+
+	if _, err := tx.Exec(ctx, `
+UPDATE jobs j
+SET closed_at = $1
+FROM companies c
+WHERE j.company_id = c.id AND c.closed_at IS NOT NULL AND j.closed_at IS NULL`, now); err != nil {
+		return 0, nil, fmt.Errorf("close jobs of closed companies: %w", err)
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return 0, nil, fmt.Errorf("commit closure apply: %w", err)
+	}
+	return newlyClosed, unknownKeys, nil
 }
 
 func (s *Store) CompanyKeys(ctx context.Context) (map[string]int64, error) {

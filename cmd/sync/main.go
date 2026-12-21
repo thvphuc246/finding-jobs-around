@@ -97,6 +97,7 @@ func run(log *slog.Logger) error {
 		"companies", report.Companies,
 		"locations", report.Locations,
 		"newly_inactive", report.NewlyInactive,
+		"closed", report.Closed,
 		"precise", report.Precise,
 		"approximate", report.Approximate,
 		"not_found", report.NotFound,

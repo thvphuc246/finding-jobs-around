@@ -163,6 +163,214 @@ func TestRunDeactivatesMissingMember(t *testing.T) {
 	}
 }
 
+func TestRunClosedMemberStaysInactive(t *testing.T) {
+	db, conn := testDatabase(t)
+	geocoder := &fakeGeocoder{}
+	rows := companyRows("https://acme.example")
+	closedOn := "2026-12-01"
+	closedTime := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+
+	deps := testDeps(t, db, geocoder, rows)
+	if _, err := Run(context.Background(), deps); err != nil {
+		t.Fatalf("setup run: %v", err)
+	}
+
+	deps.ClosuresPath = writeClosures(t, closureRow{id: "1", name: "Acme Oy", businessID: "1234567-1", closedOn: closedOn, evidence: "PRH: ceased"})
+	report, err := Run(context.Background(), deps)
+	if err != nil {
+		t.Fatalf("closed run: %v", err)
+	}
+	if report.Closed != 1 {
+		t.Fatalf("closed: %d, want 1", report.Closed)
+	}
+	if got := inactiveAt(t, conn, "companies", 1); !got.Equal(closedTime) {
+		t.Errorf("company 1 inactive_at is %v, want %v", got, closedTime)
+	}
+	for _, id := range []int64{1, 2} {
+		if got := inactiveAt(t, conn, "locations", id); !got.Equal(closedTime) {
+			t.Errorf("location %d inactive_at is %v, want %v", id, got, closedTime)
+		}
+	}
+
+	report, err = Run(context.Background(), deps)
+	if err != nil {
+		t.Fatalf("second closed run: %v", err)
+	}
+	if report.Closed != 0 {
+		t.Fatalf("second closed run closed %d, want 0", report.Closed)
+	}
+	if got := inactiveAt(t, conn, "companies", 1); !got.Equal(closedTime) {
+		t.Errorf("company 1 inactive_at moved to %v, want %v", got, closedTime)
+	}
+	for _, id := range []int64{1, 2} {
+		if got := inactiveAt(t, conn, "locations", id); !got.Equal(closedTime) {
+			t.Errorf("location %d inactive_at moved to %v, want %v", id, got, closedTime)
+		}
+	}
+}
+
+func TestRunClosedCompanyIsNeverFetched(t *testing.T) {
+	db, conn := testDatabase(t)
+	geocoder := &fakeGeocoder{}
+	site := newFeedSite(t, jobsFeed(jobItem{guid: "job-a", title: "Engineer", city: "TURKU", country: "Finland"}))
+	homepage, requests := careersSite(t, site.server.URL+"/careers")
+	rows := websiteRow(homepage.URL)
+
+	firstRun := time.Date(2026, 12, 1, 3, 0, 0, 0, time.UTC)
+	deps := testDepsWithTeamtailor(t, db, geocoder, rows, writeCareers(t), localTeamtailor())
+	deps.Careers = localCareers()
+	deps.Now = firstRun
+	report, err := Run(context.Background(), deps)
+	if err != nil {
+		t.Fatalf("setup run: %v", err)
+	}
+	if report.JobsOpen != 1 || jobClosed(t, conn, "job-a") {
+		t.Fatalf("setup run report %+v, want 1 open job", report)
+	}
+	if got := requests.Load(); got != 1 {
+		t.Fatalf("homepage fetched %d times, want 1", got)
+	}
+
+	requests.Store(0)
+	careersRequests := site.careersRequests.Load()
+	deps.ClosuresPath = writeClosures(t, closureRow{id: "1", name: "Acme Oy", businessID: "1234567-1", closedOn: "2026-12-01", evidence: "PRH: ceased"})
+	deps.Now = firstRun.Add(24 * time.Hour)
+	report, err = Run(context.Background(), deps)
+	if err != nil {
+		t.Fatalf("closed run: %v", err)
+	}
+	if report.Closed != 1 {
+		t.Fatalf("closed: %d, want 1", report.Closed)
+	}
+	if got := requests.Load(); got != 0 {
+		t.Errorf("closed company's homepage fetched %d times, want 0", got)
+	}
+	if got := site.careersRequests.Load(); got != careersRequests {
+		t.Errorf("closed company's careers page fetched %d times, want %d", got, careersRequests)
+	}
+	if !jobClosed(t, conn, "job-a") {
+		t.Error("job-a is still open")
+	}
+}
+
+func TestRunRemovedClosureReopens(t *testing.T) {
+	db, conn := testDatabase(t)
+	geocoder := &fakeGeocoder{}
+	rows := companyRows("https://acme.example")
+
+	deps := testDeps(t, db, geocoder, rows)
+	if _, err := Run(context.Background(), deps); err != nil {
+		t.Fatalf("setup run: %v", err)
+	}
+	deps.ClosuresPath = writeClosures(t, closureRow{id: "1", name: "Acme Oy", businessID: "1234567-1", closedOn: "2026-12-01", evidence: "PRH: ceased"})
+	report, err := Run(context.Background(), deps)
+	if err != nil {
+		t.Fatalf("closed run: %v", err)
+	}
+	if report.Closed != 1 || !inactive(t, conn, "companies", 1) {
+		t.Fatalf("closed run report %+v, company 1 is not closed", report)
+	}
+
+	deps.ClosuresPath = writeClosures(t)
+	report, err = Run(context.Background(), deps)
+	if err != nil {
+		t.Fatalf("reopened run: %v", err)
+	}
+	if report.Closed != 0 {
+		t.Errorf("reopened run closed %d, want 0", report.Closed)
+	}
+	if inactive(t, conn, "companies", 1) {
+		t.Error("company 1 is still inactive")
+	}
+	for _, id := range []int64{1, 2} {
+		if inactive(t, conn, "locations", id) {
+			t.Errorf("location %d is still inactive", id)
+		}
+	}
+	var closedAt *time.Time
+	if err := conn.QueryRow(context.Background(), "SELECT closed_at FROM companies WHERE id = 1").Scan(&closedAt); err != nil {
+		t.Fatalf("read closed_at: %v", err)
+	}
+	if closedAt != nil {
+		t.Errorf("company 1 closed_at is %v, want NULL", closedAt)
+	}
+}
+
+func TestRunClosedHubCompany(t *testing.T) {
+	db, conn := testDatabase(t)
+	geocoder := &fakeGeocoder{}
+	hub := []thehub.Company{
+		{Key: "iceye", Name: "ICEYE", WebsiteURL: "https://www.iceye.com", Lat: 60.18734680000001, Lon: 24.815301599999998},
+	}
+	deps := testDeps(t, db, geocoder, nil)
+	deps.FetchHub = func(context.Context) ([]thehub.Company, int, error) {
+		return hub, 0, nil
+	}
+	if _, err := Run(context.Background(), deps); err != nil {
+		t.Fatalf("setup run: %v", err)
+	}
+	closedTime := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	deps.ClosuresPath = writeClosures(t, closureRow{id: "thehub:iceye", name: "ICEYE", businessID: "2345678-2", closedOn: "2026-12-01", evidence: "PRH: ceased"})
+
+	report, err := Run(context.Background(), deps)
+	if err != nil {
+		t.Fatalf("closed run: %v", err)
+	}
+	if report.Closed != 1 {
+		t.Fatalf("closed: %d, want 1", report.Closed)
+	}
+	id := hubID(t, conn, "iceye")
+	if got := inactiveAt(t, conn, "companies", id); !got.Equal(closedTime) {
+		t.Errorf("company inactive_at is %v, want %v", got, closedTime)
+	}
+	if got := inactiveAt(t, conn, "locations", id); !got.Equal(closedTime) {
+		t.Errorf("location inactive_at is %v, want %v", got, closedTime)
+	}
+
+	report, err = Run(context.Background(), deps)
+	if err != nil {
+		t.Fatalf("second closed run: %v", err)
+	}
+	if report.Closed != 0 {
+		t.Fatalf("second closed run closed %d, want 0", report.Closed)
+	}
+	if got := inactiveAt(t, conn, "companies", id); !got.Equal(closedTime) {
+		t.Errorf("company inactive_at moved to %v, want %v", got, closedTime)
+	}
+	if got := inactiveAt(t, conn, "locations", id); !got.Equal(closedTime) {
+		t.Errorf("location inactive_at moved to %v, want %v", got, closedTime)
+	}
+}
+
+func TestRunClosureForUnknownCompany(t *testing.T) {
+	db, conn := testDatabase(t)
+	geocoder := &fakeGeocoder{}
+	rows := []members.Row{{
+		ID:             1,
+		Title:          "Acme Oy",
+		Type:           "päätoimipaikka",
+		StreetAddress1: "Testikatu 1",
+		PostalCode:     "00100",
+		City:           "HELSINKI",
+	}}
+	deps := testDeps(t, db, geocoder, rows)
+	deps.ClosuresPath = writeClosures(t,
+		closureRow{id: "999", name: "Gone Oy", businessID: "1234567-1", closedOn: "2026-12-01", evidence: "PRH: ceased"},
+		closureRow{id: "thehub:missing", name: "Missing", businessID: "2345678-2", closedOn: "2026-12-01", evidence: "PRH: ceased"},
+	)
+
+	report, err := Run(context.Background(), deps)
+	if err != nil {
+		t.Fatalf("run with unknown closures: %v", err)
+	}
+	if report.Closed != 0 {
+		t.Errorf("closed: %d, want 0", report.Closed)
+	}
+	if inactive(t, conn, "companies", 1) {
+		t.Error("company 1 was closed by an unknown closure")
+	}
+}
+
 func TestRunSavesHubCompanies(t *testing.T) {
 	db, conn := testDatabase(t)
 	geocoder := &fakeGeocoder{}
@@ -1373,13 +1581,14 @@ func testDepsWithCareers(t *testing.T, db *store.Store, geocoder Geocoder, rows 
 		Fetch: func(context.Context) ([]members.Row, error) {
 			return rows, nil
 		},
-		Geocoder:    geocoder,
-		Careers:     careersClient,
-		CareersPath: careersPath,
-		Teamtailor:  offlineTeamtailor(),
-		Recruitee:   offlineRecruitee(),
-		Now:         time.Now(),
-		Log:         slog.New(slog.DiscardHandler),
+		Geocoder:     geocoder,
+		Careers:      careersClient,
+		CareersPath:  careersPath,
+		ClosuresPath: writeClosures(t),
+		Teamtailor:   offlineTeamtailor(),
+		Recruitee:    offlineRecruitee(),
+		Now:          time.Now(),
+		Log:          slog.New(slog.DiscardHandler),
 	}
 }
 
@@ -1390,13 +1599,14 @@ func testDepsWithTeamtailor(t *testing.T, db *store.Store, geocoder Geocoder, ro
 		Fetch: func(context.Context) ([]members.Row, error) {
 			return rows, nil
 		},
-		Geocoder:    geocoder,
-		Careers:     offlineCareers(),
-		CareersPath: careersPath,
-		Teamtailor:  teamtailorClient,
-		Recruitee:   offlineRecruitee(),
-		Now:         time.Now(),
-		Log:         slog.New(slog.DiscardHandler),
+		Geocoder:     geocoder,
+		Careers:      offlineCareers(),
+		CareersPath:  careersPath,
+		ClosuresPath: writeClosures(t),
+		Teamtailor:   teamtailorClient,
+		Recruitee:    offlineRecruitee(),
+		Now:          time.Now(),
+		Log:          slog.New(slog.DiscardHandler),
 	}
 }
 
@@ -1430,6 +1640,28 @@ type careersRow struct {
 	id   string
 	name string
 	url  string
+}
+
+type closureRow struct {
+	id         string
+	name       string
+	businessID string
+	closedOn   string
+	evidence   string
+}
+
+func writeClosures(t *testing.T, rows ...closureRow) string {
+	t.Helper()
+	var builder strings.Builder
+	builder.WriteString("company_id,company_name,business_id,closed_on,evidence\n")
+	for _, row := range rows {
+		_, _ = fmt.Fprintf(&builder, "%s,%s,%s,%s,%s\n", row.id, row.name, row.businessID, row.closedOn, row.evidence)
+	}
+	path := filepath.Join(t.TempDir(), "closed.csv")
+	if err := os.WriteFile(path, []byte(builder.String()), 0o644); err != nil {
+		t.Fatalf("write closed.csv: %v", err)
+	}
+	return path
 }
 
 func writeCareers(t *testing.T, rows ...careersRow) string {
@@ -1579,4 +1811,16 @@ func inactive(t *testing.T, conn *pgx.Conn, table string, id int64) bool {
 		t.Fatalf("read %s %d: %v", table, id, err)
 	}
 	return inactiveAt != nil
+}
+
+func inactiveAt(t *testing.T, conn *pgx.Conn, table string, id int64) time.Time {
+	t.Helper()
+	var value *time.Time
+	if err := conn.QueryRow(context.Background(), "SELECT inactive_at FROM "+table+" WHERE id = $1", id).Scan(&value); err != nil {
+		t.Fatalf("read %s %d: %v", table, id, err)
+	}
+	if value == nil {
+		t.Fatalf("%s %d is active", table, id)
+	}
+	return *value
 }
