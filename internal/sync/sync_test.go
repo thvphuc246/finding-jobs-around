@@ -24,11 +24,10 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/thvphuc246/finding-jobs-around/internal/careers"
+	"github.com/thvphuc246/finding-jobs-around/internal/feeds"
 	"github.com/thvphuc246/finding-jobs-around/internal/geocode"
 	"github.com/thvphuc246/finding-jobs-around/internal/members"
-	"github.com/thvphuc246/finding-jobs-around/internal/recruitee"
 	"github.com/thvphuc246/finding-jobs-around/internal/store"
-	"github.com/thvphuc246/finding-jobs-around/internal/teamtailor"
 	"github.com/thvphuc246/finding-jobs-around/internal/thehub"
 	"github.com/thvphuc246/finding-jobs-around/internal/useragent"
 )
@@ -217,7 +216,7 @@ func TestRunClosedCompanyIsNeverFetched(t *testing.T) {
 	rows := websiteRow(homepage.URL)
 
 	firstRun := time.Date(2026, 12, 1, 3, 0, 0, 0, time.UTC)
-	deps := testDepsWithTeamtailor(t, db, geocoder, rows, writeCareers(t), localTeamtailor())
+	deps := testDepsWithFeeds(t, db, geocoder, rows, writeCareers(t), localFeeds())
 	deps.Careers = localCareers()
 	deps.Now = firstRun
 	report, err := Run(context.Background(), deps)
@@ -900,7 +899,7 @@ func TestRunSavesJobs(t *testing.T) {
 	rows := companyRows(site.server.URL)
 	csv := careersURLRow(t, site)
 
-	deps := testDepsWithTeamtailor(t, db, geocoder, rows, csv, localTeamtailor())
+	deps := testDepsWithFeeds(t, db, geocoder, rows, csv, localFeeds())
 	deps.Now = time.Date(2026, 11, 26, 3, 0, 0, 0, time.UTC)
 
 	report, err := Run(context.Background(), deps)
@@ -941,7 +940,7 @@ func TestRunSavesJobSkills(t *testing.T) {
 	csv := careersURLRow(t, site)
 
 	firstRun := time.Date(2026, 11, 26, 3, 0, 0, 0, time.UTC)
-	deps := testDepsWithTeamtailor(t, db, geocoder, rows, csv, localTeamtailor())
+	deps := testDepsWithFeeds(t, db, geocoder, rows, csv, localFeeds())
 	deps.Now = firstRun
 
 	if _, err := Run(context.Background(), deps); err != nil {
@@ -994,7 +993,7 @@ func TestRunKeepsFirstSeenAt(t *testing.T) {
 
 	firstRun := time.Date(2026, 11, 26, 3, 0, 0, 0, time.UTC)
 	secondRun := firstRun.Add(24 * time.Hour)
-	deps := testDepsWithTeamtailor(t, db, geocoder, rows, csv, localTeamtailor())
+	deps := testDepsWithFeeds(t, db, geocoder, rows, csv, localFeeds())
 	deps.Now = firstRun
 
 	if _, err := Run(context.Background(), deps); err != nil {
@@ -1033,7 +1032,7 @@ func TestRunClosesVanishedJob(t *testing.T) {
 	csv := careersURLRow(t, site)
 
 	firstRun := time.Date(2026, 11, 26, 3, 0, 0, 0, time.UTC)
-	deps := testDepsWithTeamtailor(t, db, geocoder, rows, csv, localTeamtailor())
+	deps := testDepsWithFeeds(t, db, geocoder, rows, csv, localFeeds())
 	deps.Now = firstRun
 
 	if _, err := Run(context.Background(), deps); err != nil {
@@ -1085,7 +1084,7 @@ func TestRunEmptyFeedClosesAll(t *testing.T) {
 	csv := careersURLRow(t, site)
 
 	firstRun := time.Date(2026, 11, 26, 3, 0, 0, 0, time.UTC)
-	deps := testDepsWithTeamtailor(t, db, geocoder, rows, csv, localTeamtailor())
+	deps := testDepsWithFeeds(t, db, geocoder, rows, csv, localFeeds())
 	deps.Now = firstRun
 
 	if _, err := Run(context.Background(), deps); err != nil {
@@ -1114,7 +1113,7 @@ func TestRunFeedFailureChangesNothing(t *testing.T) {
 	csv := careersURLRow(t, site)
 
 	firstRun := time.Date(2026, 11, 26, 3, 0, 0, 0, time.UTC)
-	deps := testDepsWithTeamtailor(t, db, geocoder, rows, csv, localTeamtailor())
+	deps := testDepsWithFeeds(t, db, geocoder, rows, csv, localFeeds())
 	deps.Now = firstRun
 
 	if _, err := Run(context.Background(), deps); err != nil {
@@ -1147,7 +1146,7 @@ func TestRunDiscoversFeedOnce(t *testing.T) {
 	csv := careersURLRow(t, site)
 
 	firstRun := time.Date(2026, 11, 26, 3, 0, 0, 0, time.UTC)
-	deps := testDepsWithTeamtailor(t, db, geocoder, rows, csv, localTeamtailor())
+	deps := testDepsWithFeeds(t, db, geocoder, rows, csv, localFeeds())
 	deps.Now = firstRun
 
 	report, err := Run(context.Background(), deps)
@@ -1183,7 +1182,7 @@ func TestRunRechecksMissingFeed(t *testing.T) {
 	csv := careersURLRow(t, site)
 
 	firstRun := time.Date(2026, 11, 26, 3, 0, 0, 0, time.UTC)
-	deps := testDepsWithTeamtailor(t, db, geocoder, rows, csv, localTeamtailor())
+	deps := testDepsWithFeeds(t, db, geocoder, rows, csv, localFeeds())
 	deps.Now = firstRun
 
 	report, err := Run(context.Background(), deps)
@@ -1228,7 +1227,7 @@ func TestRunMarksUnreachableCareersPage(t *testing.T) {
 	csv := careersURLRow(t, site)
 
 	firstRun := time.Date(2026, 11, 26, 3, 0, 0, 0, time.UTC)
-	deps := testDepsWithTeamtailor(t, db, geocoder, rows, csv, localTeamtailor())
+	deps := testDepsWithFeeds(t, db, geocoder, rows, csv, localFeeds())
 	deps.Now = firstRun
 
 	report, err := Run(context.Background(), deps)
@@ -1288,7 +1287,7 @@ func TestRunReadsRecruiteeFeed(t *testing.T) {
 		},
 	}
 
-	fixture, err := os.ReadFile(filepath.Join("..", "recruitee", "testdata", "offers.json"))
+	fixture, err := os.ReadFile(filepath.Join("..", "feeds", "testdata", "offers.json"))
 	if err != nil {
 		t.Fatalf("read Recruitee fixture: %v", err)
 	}
@@ -1316,8 +1315,7 @@ func TestRunReadsRecruiteeFeed(t *testing.T) {
 	client := &http.Client{Transport: rewriteTransport{target: target}}
 
 	careersPath := writeCareers(t, careersRow{id: "1", name: "Acme Oy", url: "https://acme.recruitee.com"})
-	deps := testDepsWithTeamtailor(t, db, geocoder, rows, careersPath, &teamtailor.Client{HTTP: client})
-	deps.Recruitee = &recruitee.Client{HTTP: client}
+	deps := testDepsWithFeeds(t, db, geocoder, rows, careersPath, &feeds.Client{HTTP: client})
 	deps.Now = time.Date(2026, 12, 3, 3, 0, 0, 0, time.UTC)
 
 	report, err := Run(context.Background(), deps)
@@ -1336,8 +1334,8 @@ func TestRunReadsRecruiteeFeed(t *testing.T) {
 	if got := count(t, conn, "SELECT count(*) FROM jobs"); got != 4 {
 		t.Fatalf("jobs in database: %d, want 4", got)
 	}
-	if got := requests.Load(); got != 1 {
-		t.Fatalf("test server got %d requests, want only the Recruitee feed", got)
+	if got := requests.Load(); got != 2 {
+		t.Fatalf("test server got %d requests, want the validation and fetch of the Recruitee feed", got)
 	}
 
 	assertJobLocations(t, conn, "2631808", []int64{1, 2, 3})
@@ -1352,12 +1350,108 @@ func TestRunReadsRecruiteeFeed(t *testing.T) {
 		t.Fatalf("second run: %v", err)
 	}
 
-	var recruiteeFeed *string
-	if err := conn.QueryRow(context.Background(), "SELECT recruitee_feed_url FROM companies WHERE id = 1").Scan(&recruiteeFeed); err != nil {
+	var recruiteeFeed, jobFeed *string
+	if err := conn.QueryRow(context.Background(), "SELECT recruitee_feed_url, job_feed_url FROM companies WHERE id = 1").Scan(&recruiteeFeed, &jobFeed); err != nil {
 		t.Fatalf("read recruitee feed: %v", err)
 	}
 	if recruiteeFeed != nil {
 		t.Fatalf("recruitee feed is %q, want it cleared", *recruiteeFeed)
+	}
+	if jobFeed != nil {
+		t.Fatalf("job feed is %q, want it cleared", *jobFeed)
+	}
+}
+
+func TestRunReadsGreenhouseBoard(t *testing.T) {
+	db, conn := testDatabase(t)
+	geocoder := &fakeGeocoder{}
+	fixture, err := os.ReadFile(filepath.Join("..", "feeds", "testdata", "greenhouse.json"))
+	if err != nil {
+		t.Fatalf("read Greenhouse fixture: %v", err)
+	}
+	var requests atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/boards/smartlyio/jobs" {
+			http.NotFound(w, r)
+			return
+		}
+		requests.Add(1)
+		_, _ = w.Write(fixture)
+	}))
+	t.Cleanup(server.Close)
+
+	target, err := url.Parse(server.URL)
+	if err != nil {
+		t.Fatalf("parse test server URL: %v", err)
+	}
+	client := &http.Client{Transport: rewriteTransport{target: target}}
+	website := "https://smartly.example"
+	rows := []members.Row{{
+		ID:             1,
+		Title:          "Smartly Oy",
+		Type:           "päätoimipaikka",
+		StreetAddress1: "Testikatu 1",
+		PostalCode:     "00100",
+		City:           "HELSINKI",
+		WebsiteURL:     &website,
+	}}
+	careersPath := writeCareers(t, careersRow{id: "1", name: "Smartly Oy", url: "https://job-boards.greenhouse.io/smartlyio"})
+	deps := testDepsWithFeeds(t, db, geocoder, rows, careersPath, &feeds.Client{HTTP: client})
+	deps.Now = time.Date(2026, 12, 3, 3, 0, 0, 0, time.UTC)
+
+	report, err := Run(context.Background(), deps)
+	if err != nil {
+		t.Fatalf("run: %v", err)
+	}
+	if report.FeedsFound != 1 || report.FeedsFailed != 0 || report.JobsOpen != 3 {
+		t.Fatalf("report = %+v, want 1 feed, 0 failed and 3 jobs", report)
+	}
+	if got := requests.Load(); got != 2 {
+		t.Fatalf("feed requested %d times, want validation and fetch", got)
+	}
+	if got := count(t, conn, "SELECT count(*) FROM jobs"); got != 3 {
+		t.Fatalf("jobs in database: %d, want 3", got)
+	}
+	assertJobLocations(t, conn, "5790147004", []int64{1})
+	assertJobLocations(t, conn, "6126653004", []int64{1})
+	assertJobLocations(t, conn, "6271887004", nil)
+	var feedURL, kind string
+	if err := conn.QueryRow(context.Background(), "SELECT job_feed_url, job_feed_kind FROM companies WHERE id = 1").Scan(&feedURL, &kind); err != nil {
+		t.Fatalf("read discovered feed: %v", err)
+	}
+	if feedURL != "https://boards-api.greenhouse.io/v1/boards/smartlyio/jobs?content=true" || kind != "greenhouse" {
+		t.Errorf("discovered feed = %q, %q", feedURL, kind)
+	}
+}
+
+func TestInitSchemaBackfillsLegacyFeedColumns(t *testing.T) {
+	db, conn := testDatabase(t)
+	ctx := context.Background()
+	now := time.Date(2026, 12, 1, 3, 0, 0, 0, time.UTC)
+	if _, err := conn.Exec(ctx, `
+INSERT INTO companies (id, name, updated_at, teamtailor_feed_url, recruitee_feed_url)
+VALUES
+    (1, 'Teamtailor Oy', $1, 'https://one.teamtailor.com/jobs.rss', NULL),
+    (2, 'Recruitee Oy', $1, NULL, 'https://two.recruitee.com/api/offers/'),
+    (3, 'Both Oy', $1, 'https://three.teamtailor.com/jobs.rss', 'https://three.recruitee.com/api/offers/')`, now); err != nil {
+		t.Fatalf("insert legacy rows: %v", err)
+	}
+	if err := db.InitSchema(ctx); err != nil {
+		t.Fatalf("init schema again: %v", err)
+	}
+	want := map[int64][2]string{
+		1: {"https://one.teamtailor.com/jobs.rss", "teamtailor"},
+		2: {"https://two.recruitee.com/api/offers/", "recruitee"},
+		3: {"https://three.recruitee.com/api/offers/", "recruitee"},
+	}
+	for id, expected := range want {
+		var feedURL, kind *string
+		if err := conn.QueryRow(ctx, "SELECT job_feed_url, job_feed_kind FROM companies WHERE id = $1", id).Scan(&feedURL, &kind); err != nil {
+			t.Fatalf("read company %d: %v", id, err)
+		}
+		if feedURL == nil || *feedURL != expected[0] || kind == nil || *kind != expected[1] {
+			t.Errorf("company %d job feed = %v/%v, want %q/%q", id, feedURL, kind, expected[0], expected[1])
+		}
 	}
 }
 
@@ -1380,7 +1474,7 @@ func TestRunReassignsJobsAfterCityChange(t *testing.T) {
 	csv := careersURLRow(t, site)
 
 	firstRun := time.Date(2026, 11, 26, 3, 0, 0, 0, time.UTC)
-	deps := testDepsWithTeamtailor(t, db, geocoder, rows, csv, localTeamtailor())
+	deps := testDepsWithFeeds(t, db, geocoder, rows, csv, localFeeds())
 	deps.Now = firstRun
 
 	if _, err := Run(context.Background(), deps); err != nil {
@@ -1585,14 +1679,13 @@ func testDepsWithCareers(t *testing.T, db *store.Store, geocoder Geocoder, rows 
 		Careers:      careersClient,
 		CareersPath:  careersPath,
 		ClosuresPath: writeClosures(t),
-		Teamtailor:   offlineTeamtailor(),
-		Recruitee:    offlineRecruitee(),
+		Feeds:        offlineFeeds(),
 		Now:          time.Now(),
 		Log:          slog.New(slog.DiscardHandler),
 	}
 }
 
-func testDepsWithTeamtailor(t *testing.T, db *store.Store, geocoder Geocoder, rows []members.Row, careersPath string, teamtailorClient *teamtailor.Client) Deps {
+func testDepsWithFeeds(t *testing.T, db *store.Store, geocoder Geocoder, rows []members.Row, careersPath string, feedClient *feeds.Client) Deps {
 	t.Helper()
 	return Deps{
 		Store: db,
@@ -1603,8 +1696,7 @@ func testDepsWithTeamtailor(t *testing.T, db *store.Store, geocoder Geocoder, ro
 		Careers:      offlineCareers(),
 		CareersPath:  careersPath,
 		ClosuresPath: writeClosures(t),
-		Teamtailor:   teamtailorClient,
-		Recruitee:    offlineRecruitee(),
+		Feeds:        feedClient,
 		Now:          time.Now(),
 		Log:          slog.New(slog.DiscardHandler),
 	}
@@ -1614,16 +1706,12 @@ func offlineCareers() *careers.Client {
 	return &careers.Client{HTTP: &http.Client{Transport: offlineTransport{}}}
 }
 
-func offlineTeamtailor() *teamtailor.Client {
-	return &teamtailor.Client{HTTP: &http.Client{Transport: offlineTransport{}}}
+func offlineFeeds() *feeds.Client {
+	return &feeds.Client{HTTP: &http.Client{Transport: offlineTransport{}}}
 }
 
-func offlineRecruitee() *recruitee.Client {
-	return &recruitee.Client{HTTP: &http.Client{Transport: offlineTransport{}}}
-}
-
-func localTeamtailor() *teamtailor.Client {
-	return &teamtailor.Client{HTTP: useragent.Client(0)}
+func localFeeds() *feeds.Client {
+	return &feeds.Client{HTTP: useragent.Client(0)}
 }
 
 type offlineTransport struct{}

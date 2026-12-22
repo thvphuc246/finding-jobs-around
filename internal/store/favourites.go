@@ -61,7 +61,7 @@ func (s *Store) Favourites(ctx context.Context, userID int64) ([]FavouriteCompan
 func (s *Store) favouriteCompanies(ctx context.Context, userID int64) ([]FavouriteCompany, error) {
 	rows, err := s.pool.Query(ctx, `
 SELECT c.id, c.name, c.source, c.inactive_at IS NOT NULL, c.careers_url,
-       (c.teamtailor_feed_url IS NOT NULL OR c.recruitee_feed_url IS NOT NULL),
+       c.job_feed_url IS NOT NULL,
        c.careers_unreachable_at IS NOT NULL, COALESCE(c.careers_source = 'website', false)
 FROM favourites f
 JOIN companies c ON c.id = f.company_id

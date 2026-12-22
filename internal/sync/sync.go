@@ -9,11 +9,10 @@ import (
 
 	"github.com/thvphuc246/finding-jobs-around/internal/careers"
 	"github.com/thvphuc246/finding-jobs-around/internal/closures"
+	"github.com/thvphuc246/finding-jobs-around/internal/feeds"
 	"github.com/thvphuc246/finding-jobs-around/internal/geocode"
 	"github.com/thvphuc246/finding-jobs-around/internal/members"
-	"github.com/thvphuc246/finding-jobs-around/internal/recruitee"
 	"github.com/thvphuc246/finding-jobs-around/internal/store"
-	"github.com/thvphuc246/finding-jobs-around/internal/teamtailor"
 	"github.com/thvphuc246/finding-jobs-around/internal/thehub"
 )
 
@@ -55,8 +54,7 @@ type Deps struct {
 	Careers      *careers.Client
 	CareersPath  string
 	ClosuresPath string
-	Teamtailor   *teamtailor.Client
-	Recruitee    *recruitee.Client
+	Feeds        *feeds.Client
 	RecheckFeeds bool
 	Now          time.Time
 	Log          *slog.Logger
@@ -225,15 +223,7 @@ func Run(ctx context.Context, deps Deps) (Report, error) {
 		return report, err
 	}
 	for _, company := range pendingFeeds {
-		if recruiteeFeed, ok := recruitee.FeedURL(company.CareersURL); ok {
-			if err := deps.Store.SaveFeedDiscovery(ctx, company.ID, nil, &recruiteeFeed, company.CareersURL, deps.Now); err != nil {
-				return report, err
-			}
-			report.FeedsFound++
-			continue
-		}
-
-		feedURL, found, err := teamtailor.Discover(ctx, deps.Teamtailor, company.CareersURL)
+		kind, feedURL, found, err := feeds.Discover(ctx, deps.Feeds, company.CareersURL)
 		if err != nil {
 			report.FeedsFailed++
 			deps.Log.Warn("feed discovery failed", "company_id", company.ID, "careers_url", company.CareersURL, "error", err)
@@ -244,11 +234,13 @@ func Run(ctx context.Context, deps Deps) (Report, error) {
 		}
 
 		var feed *string
+		kindName := ""
 		if found {
 			feed = &feedURL
+			kindName = string(kind)
 			report.FeedsFound++
 		}
-		if err := deps.Store.SaveFeedDiscovery(ctx, company.ID, feed, nil, company.CareersURL, deps.Now); err != nil {
+		if err := deps.Store.SaveFeedDiscovery(ctx, company.ID, kindName, feed, company.CareersURL, deps.Now); err != nil {
 			return report, err
 		}
 	}
@@ -258,11 +250,7 @@ func Run(ctx context.Context, deps Deps) (Report, error) {
 		return report, err
 	}
 	for _, company := range feedCompanies {
-		fetch := deps.Teamtailor.Fetch
-		if company.Recruitee {
-			fetch = deps.Recruitee.Fetch
-		}
-		jobs, err := fetch(ctx, company.FeedURL)
+		jobs, err := deps.Feeds.Fetch(ctx, feeds.Kind(company.Kind), company.FeedURL)
 		if err != nil {
 			report.FeedsFailed++
 			deps.Log.Warn("feed fetch failed", "company_id", company.ID, "feed", company.FeedURL, "error", err)

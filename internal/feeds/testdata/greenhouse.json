@@ -1,0 +1,169 @@
+{
+  "jobs": [
+    {
+      "absolute_url": "https://job-boards.greenhouse.io/smartlyio/jobs/5790147004",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": true
+        }
+      ],
+      "internal_job_id": 5045407004,
+      "location": {
+        "name": "Helsinki, Uusimaa, Finland"
+      },
+      "metadata": [
+        {
+          "id": 4007830004,
+          "name": "GHBGCheck",
+          "value": null,
+          "value_type": "single_select"
+        }
+      ],
+      "id": 5790147004,
+      "updated_at": "2026-12-17T07:00:55-05:00",
+      "requisition_id": "JR101857",
+      "title": "Senior Data Scientist",
+      "company_name": "Smartly",
+      "first_published": "2026-02-06T09:18:04-05:00",
+      "language": "en",
+      "application_deadline": null,
+      "content": "&lt;p&gt;We are looking for a &lt;strong&gt;Senior Data Scientist&lt;/strong&gt; to join the &lt;strong&gt;AI Platform Team&lt;/strong&gt; at Smartly! Our team works on helping marketers make the most of their ad creatives (images, video, text) and campaigns (product and performance data). We build ",
+      "departments": [
+        {
+          "id": 4064508004,
+          "name": "Data Science",
+          "child_ids": [],
+          "parent_id": null
+        }
+      ],
+      "offices": [
+        {
+          "id": 4000680004,
+          "name": "Helsinki",
+          "location": "Helsinki, Uusimaa, Finland",
+          "child_ids": [],
+          "parent_id": null
+        }
+      ],
+      "ai_disclaimer": "<p>We use Greenhouse’s AI-powered Talent Matching tool to compare your application against our job requirements. To learn more or to opt-out of this process entirely follow the Learn More link!</p>",
+      "include_ai_disclaimer": true,
+      "ai_opt_out_request_url": "http://app4.greenhouse.io/ai_opt_out_request/job_post/5790147004/ai_opt_out"
+    },
+    {
+      "absolute_url": "https://job-boards.greenhouse.io/smartlyio/jobs/6126653004",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": true
+        }
+      ],
+      "internal_job_id": 5191759004,
+      "location": {
+        "name": "Helsinki, Uusimaa, Finland"
+      },
+      "metadata": [
+        {
+          "id": 4007830004,
+          "name": "GHBGCheck",
+          "value": null,
+          "value_type": "single_select"
+        }
+      ],
+      "id": 6126653004,
+      "updated_at": "2026-12-17T07:00:55-05:00",
+      "requisition_id": "JR102245",
+      "title": "Senior Engineering Manager, Ad Performance Recommendation",
+      "company_name": "Smartly",
+      "first_published": "2026-08-10T04:03:50-04:00",
+      "language": "en",
+      "application_deadline": null,
+      "content": "&lt;p&gt;We are seeking a&lt;strong&gt; Senior Engineering Manager&lt;/strong&gt; to join our 200+ product development organization and lead our&lt;strong&gt; Ad Performance Recommendation team&lt;/strong&gt;. The team is responsible for developing an innovative AI-powered system that leverages mark",
+      "departments": [
+        {
+          "id": 4001094004,
+          "name": "Research & Development",
+          "child_ids": [],
+          "parent_id": null
+        }
+      ],
+      "offices": [
+        {
+          "id": 4000682004,
+          "name": "Berlin",
+          "location": "Berlin, Berlin, Germany",
+          "child_ids": [],
+          "parent_id": null
+        }
+      ],
+      "ai_disclaimer": "<p>We use Greenhouse’s AI-powered Talent Matching tool to compare your application against our job requirements. To learn more or to opt-out of this process entirely follow the Learn More link!</p>",
+      "include_ai_disclaimer": true,
+      "ai_opt_out_request_url": "http://app4.greenhouse.io/ai_opt_out_request/job_post/6126653004/ai_opt_out"
+    },
+    {
+      "absolute_url": "https://job-boards.greenhouse.io/smartlyio/jobs/6271887004",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": true
+        }
+      ],
+      "internal_job_id": 5244818004,
+      "location": {
+        "name": "Philippines"
+      },
+      "metadata": [
+        {
+          "id": 4007830004,
+          "name": "GHBGCheck",
+          "value": null,
+          "value_type": "single_select"
+        }
+      ],
+      "id": 6271887004,
+      "updated_at": "2026-12-17T07:00:55-05:00",
+      "requisition_id": "JR102497",
+      "title": "AI Transformation Specialist",
+      "company_name": "Smartly",
+      "first_published": "2026-12-15T02:35:18-05:00",
+      "language": "en",
+      "application_deadline": null,
+      "content": "&lt;p&gt;Smartly is looking for an AI Transformation Specialist to join our AI Transformation team within Customer Operations. In this role, you will support the day-to-day operation, administration, and governance of Smartly’s AI tools, platforms, and connectors. Working closely with AI Transformat",
+      "departments": [
+        {
+          "id": 4001091004,
+          "name": "Operations",
+          "child_ids": [],
+          "parent_id": null
+        }
+      ],
+      "offices": [
+        {
+          "id": 4028840004,
+          "name": "Manila",
+          "location": "Philippines",
+          "child_ids": [],
+          "parent_id": null
+        }
+      ],
+      "ai_disclaimer": "<p>We use Greenhouse’s AI-powered Talent Matching tool to compare your application against our job requirements. To learn more or to opt-out of this process entirely follow the Learn More link!</p>",
+      "include_ai_disclaimer": true,
+      "ai_opt_out_request_url": "http://app4.greenhouse.io/ai_opt_out_request/job_post/6271887004/ai_opt_out"
+    }
+  ],
+  "meta": {
+    "total": 65
+  }
+}

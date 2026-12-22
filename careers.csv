@@ -4,7 +4,7 @@ company_id,company_name,careers_url
 17839,Advania Fokus Oy,https://www.advania.fi/toihin-advanialle/avoimet-tyopaikat?hsLang=fi
 17551,Aico Group Oy,https://aico.teamtailor.com
 19037,Alfame Systems Oy,https://ura.alfame.com
-20647,Analyse2 Oyj,https://www.analyse2.com/company/jobs
+20647,Analyse2 Oyj,https://analyse2-oy.breezy.hr
 17257,Appmore Oy,https://appmore.com/career/
 23872,Atostek Oy,https://atostek.recruitee.com
 17847,AtoZ Oy,https://www.atoz.fi/ura?hsLang=fi
@@ -29,13 +29,13 @@ company_id,company_name,careers_url
 31707,Digitalland Services (FI) Oy,https://dayonedc.com/careers
 19597,Druid Oy,https://careers.druid.fi/
 23834,Dustin Finland Oy,https://jobs.dustin.com/
-19567,Econia Solutions Oy,https://econia.com/henkilostovuokraus/tyonhakijalle
+19567,Econia Solutions Oy,https://jobilla.talentadore.com/positions/z1eLwspT3/json?businessUnits=kon5
 17443,Eduhouse Oy,https://career.eduhouse.fi/
 19297,EG Finland Oy,https://egsoftware.com/global/careers
 17765,EG Software Finland Oy,https://egsoftware.com/global/careers
 20579,Elektrobit Automotive Finland Oy,https://jobs.elektrobit.com/
 19615,Elisa Santa Monica Oy,
-19539,Emce Solution Partner Oy,https://www.emce.fi/avoimet-tyopaikat
+19539,Emce Solution Partner Oy,https://jobilla.talentadore.com/positions/z1eLwspT3/json?businessUnits=pj0Z
 17949,Enersoft Oy,https://enersoft.fi/rekry/
 19113,Enfo Oy,https://ura.aurilo.fi/
 17623,Enfuce Financial Services Oy,https://enfuceoy.teamtailor.com
@@ -71,16 +71,16 @@ company_id,company_name,careers_url
 17365,Intito Oy,https://www.intito.com/career
 19687,Iptor Finland Oy,https://iptor.com/careers/
 19569,Kehätieto Oy,https://kehatieto.fi/rekry/
-20589,Keyloop (Finland) Oy,https://keyloop.com/careers
+20589,Keyloop (Finland) Oy,https://jobs.lever.co/keyloop
 17759,Knowit Experience Oy,
 17757,Knowit Solutions Oy,
 18231,Koho Sales Oy,https://kohosales.teamtailor.com/
 17989,Kyndryl Finland Oy,https://kyndryl.wd5.myworkdayjobs.com/KyndrylProfessionalCareers?q=consult
-18023,LeadDesk Oyj,https://leaddesk.com/people/vacancies/
+18023,LeadDesk Oyj,https://leaddesk.breezy.hr
 18695,Lemonsoft Oyj,https://lemonsoft.teamtailor.com
 20377,Logex Oy,https://logex.recruitee.com
 17279,Lyyti Oy,https://www.lyyti.com/en/careers
-19555,M-Files Oy,https://www.m-files.com/careers/
+19555,M-Files Oy,https://apply.workable.com/m-files
 18027,Marvel Consulting Group Oy,https://www.marvelconsulting.fi/careers
 19463,Matrix42 Finland Oy,https://matrix42.jobs.personio.com/?language=en
 17995,Mavericks Software Oy,https://witted.com/careers
@@ -90,7 +90,7 @@ company_id,company_name,careers_url
 17919,Mintly Oy,https://mintly.fi/tietoa-meista/toihin-meille/
 17917,Miradore Oy,https://goto.wd5.myworkdayjobs.com/GoToCareers
 20001,Moontalk Oy,https://moontalk.com/rekrytointi/asiakkuuspaallikko-ouluun-tai-espooseen-2/
-17451,MVC Videra Oy,https://www.mvcvidera.com/careers
+17451,MVC Videra Oy,https://mvcvidera.jobs.personio.com
 20027,Mylab Oy,https://mylaboy.teamtailor.com/en-GB
 17363,myneva Finland Oy,https://myneva-group.jobs.personio.de/?language=en
 20453,Napa Oy,https://www.napa.fi/careers/
@@ -138,7 +138,7 @@ company_id,company_name,careers_url
 19107,Tehden Oy,https://tehden.com/meista/tyopaikat/
 18141,Telia Cygate Oy,https://www.telia.fi/telia-yrityksena/toissa-telialla/avoimet-tyopaikat/
 20281,TKMS ATLAS ELEKTRONIK Finland OY,https://jobs.tkmsgroup.com/en
-19213,Topcon Healthcare Solutions EMEA Oy,https://topconhealthcare.eu/en_EU/careers
+19213,Topcon Healthcare Solutions EMEA Oy,https://careers.smartrecruiters.com/TopconEuropeMedicalBV
 17849,TSS Finland Oy,https://totalspecificsolutions.com/careers
 17423,Unikie Oy,https://www.unikie.com/careers/
 17591,Unity Technologies Finland Oy,https://unity.com/careers
@@ -303,8 +303,8 @@ thehub:fiksari,Fiksari,https://www.fiksari.fi/rekry
 20765,Vitec Acute Oy,https://jobs.vitecsoftware.fi
 thehub:witted,Witted  Megacorp,https://witted.teamtailor.com
 17977,Atex Software Oy,https://www.atex.com/resources/careers/
-18235,Keyloop (Finland) Holding Oy,https://keyloop.com/careers
-18667,Digia Finland Oy,https://digia.com/rekrytointi
+18235,Keyloop (Finland) Holding Oy,
+18667,Digia Finland Oy,
 18613,Innofactor Oyj,https://innofactorsuomi.teamtailor.com
 23830,Innofactor Code Oy,https://www.innofactor.com/join-us
 23820,Innofactor Dynasty Oy,https://www.innofactor.com/join-us
@@ -327,3 +327,19 @@ thehub:provet-cloud-finnish-net-solutions-oy,Provet Cloud / Finnish Net Solution
 thehub:nightingale,Nightingale,https://nightingalehealth.teamtailor.com
 thehub:oneio,ONEiO,https://careers.oneio.cloud
 thehub:lenus-ehealth,Lenus,https://lenus.teamtailor.com
+17869,Roima Intelligence Oy,https://ats.talentadore.com/positions/4wjIOSk/json
+18059,Atex Media Oy,https://atex.bamboohr.com/careers
+18543,Digia Oyj,https://ats.talentadore.com/positions/0RRIOSz/json
+19785,Tieto Oyj,https://careers.smartrecruiters.com/Tieto2
+18195,Intragen Oy,https://intragen.bamboohr.com/careers
+20719,Verifone Finland Oy,https://job-boards.greenhouse.io/verifone
+thehub:smartlyio,Smartly,https://job-boards.greenhouse.io/smartlyio
+thehub:hoxhunt,Hoxhunt,https://jobs.ashbyhq.com/hoxhunt
+thehub:avidly,Avidly,https://avidly.jobs.personio.com
+thehub:yousician-fi,Yousician,https://job-boards.greenhouse.io/yousician
+thehub:linear-1,Linear,https://jobs.ashbyhq.com/linear
+thehub:distance-technologies,Distance Technologies,https://jobs.ashbyhq.com/distance
+thehub:leadfeeder,Leadfeeder,https://apply.workable.com/leadfeeder
+thehub:addsearch,AddSearch,https://job-boards.greenhouse.io/saasgroup
+thehub:brandbastion-1,BrandBastion,https://apply.workable.com/brandbastion
+19035,Tieto Finland Oy,

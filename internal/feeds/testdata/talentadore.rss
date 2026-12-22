@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"
+     xmlns:deadline="https://ats.talentadore.com"
+     xmlns:ta="https://ats.talentadore.com/metadata"
+     xmlns:ev="http://purl.org/rss/1.0/modules/event/"
+     xmlns:dc="http://purl.org/dc/elements/1.1/"
+     xmlns:media="http://search.yahoo.com/mrss/"
+     xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <atom:link href="https://ats.talentadore.com/positions/4wjIOSk/rss" rel="self" type="application/rss+xml" />
+    <title>List of open positions</title>
+    <link>https://ats.talentadore.com/positions/vzq/rss</link>
+    <description>Open positions for Roima Intelligence</description>
+    <lastBuildDate>Mon, 21 Dec 2026 14:52:33 GMT</lastBuildDate>
+        <item>
+        <title>Open application Finland</title>
+        <dc:creator>Roima Intelligence</dc:creator>
+        <link>https://ats.talentadore.com/apply/open-application-finland/8RbaMJ</link>
+        <guid>https://ats.talentadore.com/apply/jobs/8RbaMJ</guid>
+        <dc:identifier>8RbaMJ</dc:identifier>
+        <pubDate>Tue, 31 Dec 2024 22:00:00 GMT</pubDate>
+        <atom:updated>Tue, 31 Dec 2024 22:00:20 GMT</atom:updated>
+        <description><![CDATA[<div><p><br><strong>Are you ready to take your career to the next level in an international environment with challenging projects, cutting-edge technologies, and industry-leading experts? At Roima, we strive to be the best solution provider in the industry for our clients. With a global presence in ]]></description>
+        <ev:location>Säterinkatu 6, 02600 Espoo</ev:location>
+        <ev:country>Finland</ev:country>
+        <ev:county>Uusimaa</ev:county>
+        <ev:city>Espoo</ev:city>
+        <media:content medium="image" url="https://s3-eu-west-1.amazonaws.com/feedback-production/jiuploads/newHeader_449_17493_2024122306050025LPDEsapv.jpg" />
+        </item>
+
+<item>
+        <title>ERP-Projektipäällikkö / -Konsultti</title>
+        <dc:creator>Roima Intelligence</dc:creator>
+        <link>https://ats.talentadore.com/apply/erp-projektipaallikko-konsultti/83NGd2</link>
+        <guid>https://ats.talentadore.com/apply/jobs/83NGd2</guid>
+        <dc:identifier>83NGd2</dc:identifier>
+        <pubDate>Tue, 10 Nov 2026 08:00:00 GMT</pubDate>
+        <atom:updated>Mon, 07 Dec 2026 07:17:47 GMT</atom:updated>
+        <description><![CDATA[<div><p><br><strong>Miltä kuulostaa mahdollisuus kehittyä sekä toteuttaa itseään kansainvälisessä ympäristössä, uusimpien teknologioiden sekä alan johtavien asiantuntijoiden kanssa? Haemme Projektipäällikköä Lean System -tiimiin ja ennen kaikkea mahtavaa kollegaa. Ota seuraava askel urallasi ja liit]]></description>
+        <deadline:date>Sun, 03 Jan 2027 21:59:00 GMT</deadline:date>
+        <ta:deadline>Sun, 03 Jan 2027 21:59:00 GMT</ta:deadline>
+        <ev:location>Säterinkatu 6, 02600 Espoo</ev:location>
+        <ev:country>Finland</ev:country>
+        <ev:county>Uusimaa</ev:county>
+        <ev:city>Espoo</ev:city>
+        <media:content medium="image" url="https://s3-eu-west-1.amazonaws.com/feedback-production/jiuploads/header-image_449_17493_20261110073447xc1ytcjuwv.jpg" />
+        <ta:employment_type>Vakituinen</ta:employment_type>
+        </item>
+
+<item>
+        <title>Open application Sweden</title>
+        <dc:creator>Roima Intelligence</dc:creator>
+        <link>https://ats.talentadore.com/apply/open-application-sweden/Z0Gwj4</link>
+        <guid>https://ats.talentadore.com/apply/jobs/Z0Gwj4</guid>
+        <dc:identifier>Z0Gwj4</dc:identifier>
+        <pubDate>Tue, 31 Dec 2024 23:00:00 GMT</pubDate>
+        <atom:updated>Wed, 08 Jan 2025 07:09:33 GMT</atom:updated>
+        <description><![CDATA[<div><p><br><strong>Are you ready to take your career to the next level in an international environment with challenging projects, cutting-edge technologies, and industry-leading experts? At Roima, we strive to be the best solution provider in the industry for our clients. With a global presence in ]]></description>
+        <ev:location>Varmvalsvägen 4, 721 30 Västerås</ev:location>
+        <ev:country>Sverige</ev:country>
+        <ev:county>Sweden</ev:county>
+        <ev:city>Västerås</ev:city>
+        <media:content medium="image" url="https://s3-eu-west-1.amazonaws.com/feedback-production/jiuploads/newHeader_449_17493_2024122306050025LPDEsapv.jpg" />
+        </item>
+  </channel>
+</rss>

@@ -13,10 +13,10 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/thvphuc246/finding-jobs-around/internal/feeds"
 	"github.com/thvphuc246/finding-jobs-around/internal/geocode"
 	"github.com/thvphuc246/finding-jobs-around/internal/members"
 	"github.com/thvphuc246/finding-jobs-around/internal/store"
-	"github.com/thvphuc246/finding-jobs-around/internal/teamtailor"
 	"github.com/thvphuc246/finding-jobs-around/internal/thehub"
 	"github.com/thvphuc246/finding-jobs-around/internal/useragent"
 )
@@ -338,13 +338,13 @@ func seedRecheckCompanies(t *testing.T, db *store.Store, feedSite, missingSite, 
 	}
 
 	feedURL := feedSite.server.URL + "/jobs.rss"
-	if err := db.SaveFeedDiscovery(ctx, 53, &feedURL, nil, careersURLs[53], fixedNow); err != nil {
+	if err := db.SaveFeedDiscovery(ctx, 53, "teamtailor", &feedURL, careersURLs[53], fixedNow); err != nil {
 		t.Fatalf("save feed discovery: %v", err)
 	}
 }
 
-func localFeeds() *teamtailor.Client {
-	return &teamtailor.Client{HTTP: useragent.Client(0)}
+func localFeeds() *feeds.Client {
+	return &feeds.Client{HTTP: useragent.Client(0)}
 }
 
 func postRecheck(t *testing.T, handler http.Handler, companyID string) *httptest.ResponseRecorder {

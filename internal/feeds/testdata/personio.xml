@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<workzag-jobs>
+
+<position>
+    <id>2840911</id>
+    <subcompany>Matrix42 Finland Oy</subcompany>
+    <office>Espoo Hybrid</office>
+    <additionalOffices>
+        <office>Remote Finland</office>
+    </additionalOffices>
+    <department>Customer Success</department>
+    <recruitingCategory>Permanent employee - Matrix42 standard process</recruitingCategory>
+    <name>Customer Success Manager Digital - Finland (m/f/d)</name>
+    <jobDescriptions></jobDescriptions>
+    <employmentType>permanent</employmentType>
+    <seniority>experienced</seniority>
+    <schedule>full-time</schedule>
+    <keywords>saas,customer success,finland</keywords>
+    <occupation>account_management_non_commissioned</occupation>
+    <occupationCategory>customer_support_and_client_care</occupationCategory>
+    <createdAt>2026-10-13T15:55:56+00:00</createdAt>
+    <applyUrl>https://matrix42.jobs.personio.com/job/2840911</applyUrl>
+</position>
+
+<position>
+    <id>2840875</id>
+    <subcompany>Matrix42 Finland Oy</subcompany>
+    <office>Espoo Hybrid</office>
+    <additionalOffices>
+        <office>Remote Finland</office>
+    </additionalOffices>
+    <department>Customer Success</department>
+    <recruitingCategory>Permanent employee - Matrix42 standard process</recruitingCategory>
+    <name>Customer Success Manager Scaled Accounts - Finland (m/f/d)</name>
+    <jobDescriptions></jobDescriptions>
+    <employmentType>permanent</employmentType>
+    <seniority>experienced</seniority>
+    <schedule>full-time</schedule>
+    <keywords>saas,customer success,itsm,ism,finland,espoo</keywords>
+    <occupation>account_management_non_commissioned</occupation>
+    <occupationCategory>customer_support_and_client_care</occupationCategory>
+    <createdAt>2026-10-13T15:42:24+00:00</createdAt>
+    <applyUrl>https://matrix42.jobs.personio.com/job/2840875</applyUrl>
+</position>
+
+<position>
+    <id>2882343</id>
+    <subcompany>Matrix42 GmbH</subcompany>
+    <office>Remote (Deutschland)</office>
+    <department>GoToMarket</department>
+    <recruitingCategory>Germany -Permanent employee - Matrix42 standard process</recruitingCategory>
+    <name>(Junior/Senior) Account Executive Germany (m/f/d)</name>
+    <jobDescriptions></jobDescriptions>
+    <employmentType>permanent</employmentType>
+    <seniority>experienced</seniority>
+    <schedule>full-time</schedule>
+    <keywords>account executive,germany,ism,techsales,software sales,saas</keywords>
+    <occupation>general_and_other_sales_and_business_development</occupation>
+    <occupationCategory>sales_and_business_development</occupationCategory>
+    <createdAt>2026-11-10T08:40:46+00:00</createdAt>
+    <applyUrl>https://matrix42.jobs.personio.com/job/2882343</applyUrl>
+</position>
+
+</workzag-jobs>

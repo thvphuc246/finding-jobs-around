@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/thvphuc246/finding-jobs-around/internal/feeds"
 	"github.com/thvphuc246/finding-jobs-around/internal/store"
-	"github.com/thvphuc246/finding-jobs-around/internal/teamtailor"
 )
 
 const (
@@ -18,7 +18,7 @@ const (
 	recheckGlobalWindow = time.Minute
 )
 
-func recheck(db *store.Store, feeds *teamtailor.Client, now func() time.Time) http.HandlerFunc {
+func recheck(db *store.Store, feedClient *feeds.Client, now func() time.Time) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 		if err != nil {
@@ -48,7 +48,7 @@ func recheck(db *store.Store, feeds *teamtailor.Client, now func() time.Time) ht
 			return
 		}
 
-		feedURL, found, err := teamtailor.Discover(r.Context(), feeds, careersURL)
+		kind, feedURL, found, err := feeds.Discover(r.Context(), feedClient, careersURL)
 		if err != nil {
 			slog.Warn("feed discovery failed", "company_id", id, "careers_url", careersURL, "error", err)
 			if markErr := db.MarkCareersUnreachable(r.Context(), id, at); markErr != nil {
@@ -59,17 +59,19 @@ func recheck(db *store.Store, feeds *teamtailor.Client, now func() time.Time) ht
 		}
 
 		var feed *string
+		kindName := ""
 		if found {
 			feed = &feedURL
+			kindName = string(kind)
 		}
-		if err := db.SaveFeedDiscovery(r.Context(), id, feed, nil, careersURL, at); err != nil {
+		if err := db.SaveFeedDiscovery(r.Context(), id, kindName, feed, careersURL, at); err != nil {
 			slog.Error("save feed discovery", "company_id", id, "error", err)
 			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to save recheck"})
 			return
 		}
 
 		if found {
-			jobs, err := feeds.Fetch(r.Context(), feedURL)
+			jobs, err := feedClient.Fetch(r.Context(), kind, feedURL)
 			if err != nil {
 				slog.Warn("feed fetch failed", "company_id", id, "feed", feedURL, "error", err)
 				writeJSON(w, http.StatusBadGateway, map[string]string{"error": "careers page could not be read"})

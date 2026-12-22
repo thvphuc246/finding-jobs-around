@@ -8,12 +8,11 @@ import (
 	"time"
 
 	"github.com/thvphuc246/finding-jobs-around/internal/careers"
+	"github.com/thvphuc246/finding-jobs-around/internal/feeds"
 	"github.com/thvphuc246/finding-jobs-around/internal/geocode"
 	"github.com/thvphuc246/finding-jobs-around/internal/members"
-	"github.com/thvphuc246/finding-jobs-around/internal/recruitee"
 	"github.com/thvphuc246/finding-jobs-around/internal/store"
 	syncpkg "github.com/thvphuc246/finding-jobs-around/internal/sync"
-	"github.com/thvphuc246/finding-jobs-around/internal/teamtailor"
 	"github.com/thvphuc246/finding-jobs-around/internal/thehub"
 	"github.com/thvphuc246/finding-jobs-around/internal/useragent"
 )
@@ -63,11 +62,7 @@ func run(log *slog.Logger) error {
 		HTTP:  httpClient,
 		Delay: requestDelay,
 	}
-	teamtailorClient := &teamtailor.Client{
-		HTTP:  httpClient,
-		Delay: requestDelay,
-	}
-	recruiteeClient := &recruitee.Client{
+	feedClient := &feeds.Client{
 		HTTP:  httpClient,
 		Delay: requestDelay,
 	}
@@ -83,8 +78,7 @@ func run(log *slog.Logger) error {
 		Geocoder:     geocoder,
 		Careers:      careersClient,
 		CareersPath:  careersPath,
-		Teamtailor:   teamtailorClient,
-		Recruitee:    recruiteeClient,
+		Feeds:        feedClient,
 		RecheckFeeds: os.Getenv("RECHECK_FEEDS") == "true",
 		Now:          time.Now(),
 		Log:          log,

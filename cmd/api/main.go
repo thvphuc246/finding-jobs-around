@@ -10,8 +10,8 @@ import (
 	"time"
 
 	"github.com/thvphuc246/finding-jobs-around/internal/api"
+	"github.com/thvphuc246/finding-jobs-around/internal/feeds"
 	"github.com/thvphuc246/finding-jobs-around/internal/store"
-	"github.com/thvphuc246/finding-jobs-around/internal/teamtailor"
 	"github.com/thvphuc246/finding-jobs-around/internal/useragent"
 )
 
@@ -43,14 +43,14 @@ func run(log *slog.Logger) error {
 	}
 	defer db.Close()
 
-	feeds := &teamtailor.Client{
+	feedClient := &feeds.Client{
 		HTTP:  useragent.PublicClient(30 * time.Second),
 		Delay: time.Second,
 	}
 
 	server := &http.Server{
 		Addr:              ":" + port,
-		Handler:           api.Handler(db, feeds, time.Now),
+		Handler:           api.Handler(db, feedClient, time.Now),
 		ReadHeaderTimeout: readHeaderTimeout,
 	}
 
