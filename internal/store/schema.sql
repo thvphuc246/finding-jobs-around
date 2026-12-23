@@ -89,6 +89,11 @@ ALTER TABLE companies ADD CONSTRAINT companies_careers_source_check
 UPDATE companies SET careers_url = website_url, careers_source = 'website'
 WHERE careers_source = 'detected' AND careers_url IS NULL AND website_url IS NOT NULL;
 
+UPDATE companies
+SET careers_url = 'https://' || regexp_replace(substring(careers_url from '[^\s,]+'), '^(h?t+ps?:/+)+', '', 'i')
+WHERE careers_source = 'website'
+  AND (careers_url !~* '^https?://' OR careers_url ~ '[\s,]' OR careers_url ~* '^https?://+h?t+ps?:/');
+
 CREATE TABLE IF NOT EXISTS users (
     id bigserial PRIMARY KEY,
     username text NOT NULL,

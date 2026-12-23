@@ -7,10 +7,9 @@ import (
 	"io"
 	"os"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
-
-	"github.com/thvphuc246/finding-jobs-around/internal/careers"
 )
 
 var header = []string{"company_id", "company_name", "business_id", "closed_on", "evidence"}
@@ -55,7 +54,7 @@ func Load(path string) (map[string]Closure, error) {
 		}
 
 		key := record[0]
-		if !careers.ValidKey(key) {
+		if !validKey(key) {
 			return nil, fmt.Errorf("%s line %d: company_id %q is not an integer or a thehub:<slug> key", path, line, key)
 		}
 		if _, exists := closures[key]; exists {
@@ -78,6 +77,14 @@ func Load(path string) (map[string]Closure, error) {
 	}
 
 	return closures, nil
+}
+
+func validKey(key string) bool {
+	if slug, isHub := strings.CutPrefix(key, "thehub:"); isHub {
+		return slug != ""
+	}
+	_, err := strconv.ParseInt(key, 10, 64)
+	return err == nil
 }
 
 func sameFields(got, want []string) bool {
