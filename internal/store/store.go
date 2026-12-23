@@ -5,8 +5,12 @@ import (
 	_ "embed"
 	"errors"
 	"fmt"
+	"net/url"
+	"regexp"
 	"slices"
+	"strings"
 	"time"
+	"unicode"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -443,13 +447,17 @@ ORDER BY id`, recheckBefore)
 }
 
 func (s *Store) SaveDetectedCareers(ctx context.Context, id int64, careersURL *string, checkedWebsite string, checkedAt time.Time) error {
+	website, err := siteURL(checkedWebsite)
+	if err != nil {
+		return fmt.Errorf("save careers for company %d: %w", id, err)
+	}
 	result, err := s.pool.Exec(ctx, `
 UPDATE companies
-SET careers_url = COALESCE($2::text, $3),
+SET careers_url = COALESCE($2::text, $5),
     careers_source = CASE WHEN $2::text IS NULL THEN 'website' ELSE 'detected' END,
     careers_checked_website = $3,
     careers_checked_at = $4
-WHERE id = $1`, id, careersURL, checkedWebsite, checkedAt)
+WHERE id = $1`, id, careersURL, checkedWebsite, checkedAt, website.String())
 	if err != nil {
 		return fmt.Errorf("save careers for company %d: %w", id, err)
 	}
@@ -683,6 +691,39 @@ ON CONFLICT DO NOTHING`, jobID, locationID); err != nil {
 		return stats, fmt.Errorf("commit job save: %w", err)
 	}
 	return stats, nil
+}
+
+var schemePrefixPattern = regexp.MustCompile(`(?i)^(?:h?t+ps?:/+)+`)
+
+func siteURL(raw string) (*url.URL, error) {
+	tokens := strings.FieldsFunc(strings.TrimSpace(raw), func(r rune) bool {
+		return r == ',' || unicode.IsSpace(r)
+	})
+	if len(tokens) == 0 {
+		return nil, fmt.Errorf("website URL %q is empty", raw)
+	}
+
+	value := tokens[0]
+	scheme := "https://"
+	if prefix := schemePrefixPattern.FindString(value); prefix != "" {
+		if strings.EqualFold(prefix, "http://") {
+			scheme = "http://"
+		}
+		value = value[len(prefix):]
+	}
+	if strings.Contains(value, "://") {
+		return nil, fmt.Errorf("website URL %q is not http(s)", raw)
+	}
+
+	normalized := scheme + value
+	site, err := url.Parse(normalized)
+	if err != nil {
+		return nil, fmt.Errorf("parse website URL %q: %w", normalized, err)
+	}
+	if site.Host == "" {
+		return nil, fmt.Errorf("website URL %q has no host", raw)
+	}
+	return site, nil
 }
 
 func activeLocations(ctx context.Context, tx pgx.Tx, companyID int64) ([]jobs.Location, error) {

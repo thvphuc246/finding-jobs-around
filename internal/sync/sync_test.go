@@ -888,6 +888,89 @@ func TestRunCareersFallsBackToWebsite(t *testing.T) {
 	}
 }
 
+func TestSaveDetectedCareersFallbackAddsScheme(t *testing.T) {
+	db, conn := testDatabase(t)
+	ctx := context.Background()
+	now := time.Date(2026, 12, 1, 3, 0, 0, 0, time.UTC)
+
+	tests := []struct {
+		name    string
+		website string
+		want    string
+	}{
+		{name: "bare host", website: "www.informa.fi", want: "https://www.informa.fi"},
+		{name: "mistyped scheme", website: "htttps://www.cabbie.fi", want: "https://www.cabbie.fi"},
+		{name: "comma separated", website: "http://crosskey.fi, www.crosskey.fi", want: "http://crosskey.fi"},
+	}
+
+	for i, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			id := int64(i + 1)
+			if _, err := conn.Exec(ctx, `
+INSERT INTO companies (id, name, website_url, updated_at)
+VALUES ($1, 'Acme Oy', $2, $3)`, id, test.website, now); err != nil {
+				t.Fatalf("insert company: %v", err)
+			}
+			if err := db.SaveDetectedCareers(ctx, id, nil, test.website, now); err != nil {
+				t.Fatalf("save detected careers: %v", err)
+			}
+			careersURL, source, checked := careersState(t, conn, id)
+			if careersURL == nil || *careersURL != test.want {
+				t.Errorf("careers_url is %v, want %q", careersURL, test.want)
+			}
+			if source == nil || *source != "website" {
+				t.Errorf("careers_source is %v, want website", source)
+			}
+			if checked == nil || *checked != test.website {
+				t.Errorf("careers_checked_website is %v, want %q", checked, test.website)
+			}
+		})
+	}
+}
+
+func TestInitSchemaRepairsRelativeWebsiteLinks(t *testing.T) {
+	db, conn := testDatabase(t)
+	ctx := context.Background()
+	now := time.Date(2026, 12, 1, 3, 0, 0, 0, time.UTC)
+	if _, err := conn.Exec(ctx, `
+INSERT INTO companies (id, name, updated_at, careers_url, careers_source)
+VALUES
+    (1, 'Informa Oy', $1, 'www.informa.fi', 'website'),
+    (2, 'Cabbie Oy', $1, 'htttps://www.cabbie.fi', 'website'),
+    (3, 'Elinar Oy', $1, 'www.elinar.com, www.elinar.fi', 'website'),
+    (4, 'Intragen Oy', $1, 'https://Https://www.intragen.com', 'website'),
+    (5, 'Vastuu Group Oy', $1, 'https://www.vastuugroup.fi ', 'website'),
+    (6, 'OK Oy', $1, 'http://ok.fi', 'website'),
+    (7, 'CSV Oy', $1, 'www.kept.example', 'csv')`, now); err != nil {
+		t.Fatalf("insert companies: %v", err)
+	}
+
+	for range 2 {
+		if err := db.InitSchema(ctx); err != nil {
+			t.Fatalf("init schema: %v", err)
+		}
+	}
+
+	want := map[int64]string{
+		1: "https://www.informa.fi",
+		2: "https://www.cabbie.fi",
+		3: "https://www.elinar.com",
+		4: "https://www.intragen.com",
+		5: "https://www.vastuugroup.fi",
+		6: "http://ok.fi",
+		7: "www.kept.example",
+	}
+	for id, expected := range want {
+		var careersURL *string
+		if err := conn.QueryRow(ctx, "SELECT careers_url FROM companies WHERE id = $1", id).Scan(&careersURL); err != nil {
+			t.Fatalf("read company %d: %v", id, err)
+		}
+		if careersURL == nil || *careersURL != expected {
+			t.Errorf("company %d careers_url = %v, want %q", id, careersURL, expected)
+		}
+	}
+}
+
 func TestRunSavesJobs(t *testing.T) {
 	db, conn := testDatabase(t)
 	geocoder := &fakeGeocoder{}
