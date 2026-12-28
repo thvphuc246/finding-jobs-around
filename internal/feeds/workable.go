@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/thvphuc246/finding-jobs-around/internal/jobs"
-	"github.com/thvphuc246/finding-jobs-around/internal/skills"
 	"github.com/thvphuc246/finding-jobs-around/internal/useragent"
 )
 
@@ -24,6 +23,7 @@ type workableJob struct {
 	Telecommuting bool               `json:"telecommuting"`
 	Country       string             `json:"country"`
 	City          string             `json:"city"`
+	Description   string             `json:"description"`
 	Locations     []workableLocation `json:"locations"`
 }
 
@@ -64,9 +64,7 @@ func parseWorkable(reader io.Reader) ([]jobs.Job, error) {
 			continue
 		}
 		job.PublishedAt = parseTimeLayouts(entry.PublishedOn, "2006-01-02")
-		if !job.OpenApplication {
-			job.Skills = skills.Extract(job.Title, "")
-		}
+		describe(&job, entry.Description)
 		if shortcode != "" {
 			indexByShortcode[shortcode] = len(parsed)
 		}

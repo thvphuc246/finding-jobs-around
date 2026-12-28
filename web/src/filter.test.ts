@@ -1,10 +1,11 @@
 import { describe, expect, test } from 'bun:test'
-import { filterLocations, narrowToSkills, skillCounts } from './filter'
+import { filterLocations, narrowJobs, skillCounts } from './filter'
 import { STATUS_ORDER } from './geo'
-import type { HiringStatus, Job, Location } from './types'
+import type { Grade, HiringStatus, Job, Location } from './types'
 
 const ALL_STATUSES = new Set<HiringStatus>(STATUS_ORDER)
 const NO_SKILLS: ReadonlySet<string> = new Set()
+const NO_GRADES: ReadonlySet<Grade> = new Set()
 
 function job(overrides: Partial<Job>): Job {
   return {
@@ -16,6 +17,7 @@ function job(overrides: Partial<Job>): Job {
     remote: '',
     skills: [],
     otherPlaces: [],
+    requirements: null,
     ...overrides,
   }
 }
@@ -220,11 +222,81 @@ describe('filterLocations', () => {
   })
 })
 
-describe('narrowToSkills', () => {
+describe('narrowJobs', () => {
   test('returns the same location when no skills are picked', () => {
     const entry = location({ id: 1, jobs: [job({ id: 1, skills: ['Java'] })] })
 
-    expect(narrowToSkills(entry, NO_SKILLS)).toBe(entry)
+    expect(narrowJobs(entry, NO_SKILLS)).toBe(entry)
+  })
+
+  test('returns the same location when no grades are ticked', () => {
+    const entry = location({ id: 1, jobs: [job({ id: 1, grade: 'A' })] })
+
+    expect(narrowJobs(entry, NO_SKILLS, NO_GRADES)).toBe(entry)
+    expect(filterLocations([entry], ALL_STATUSES, '', NO_SKILLS, NO_GRADES)[0]).toBe(entry)
+  })
+
+  test('keeps only jobs with a ticked grade', () => {
+    const entry = location({
+      id: 1,
+      jobs: [job({ id: 1, grade: 'A' }), job({ id: 2, grade: 'B' }), job({ id: 3, grade: null })],
+    })
+
+    const narrowed = narrowJobs(entry, NO_SKILLS, new Set<Grade>(['A']))
+
+    expect(narrowed.jobs.map((item) => item.id)).toEqual([1])
+  })
+
+  test('hides not-graded jobs while a grade is ticked', () => {
+    const entry = location({
+      id: 1,
+      jobs: [job({ id: 1, grade: null }), job({ id: 2, grade: undefined })],
+    })
+
+    expect(narrowJobs(entry, NO_SKILLS, new Set<Grade>(['A'])).jobs).toEqual([])
+    expect(filterLocations([entry], ALL_STATUSES, '', NO_SKILLS, new Set<Grade>(['A']))).toEqual([])
+  })
+
+  test('hides a location when skill and grade match different jobs', () => {
+    const entry = location({
+      id: 1,
+      jobs: [
+        job({ id: 1, skills: ['Java'], grade: 'B' }),
+        job({ id: 2, skills: ['React'], grade: 'A' }),
+      ],
+    })
+
+    const filtered = filterLocations(
+      [entry],
+      ALL_STATUSES,
+      '',
+      new Set(['Java']),
+      new Set<Grade>(['A']),
+    )
+
+    expect(filtered).toEqual([])
+  })
+
+  test('keeps jobs that satisfy both filters', () => {
+    const entry = location({
+      id: 1,
+      jobs: [
+        job({ id: 1, skills: ['Java'], grade: 'A' }),
+        job({ id: 2, skills: ['Java'], grade: 'B' }),
+        job({ id: 3, skills: ['React'], grade: 'A' }),
+      ],
+    })
+
+    const filtered = filterLocations(
+      [entry],
+      ALL_STATUSES,
+      '',
+      new Set(['Java']),
+      new Set<Grade>(['A']),
+    )
+
+    expect(filtered).toHaveLength(1)
+    expect(filtered[0].jobs.map((item) => item.id)).toEqual([1])
   })
 })
 

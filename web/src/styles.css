@@ -386,7 +386,8 @@ body {
   background: var(--accent);
 }
 
-.controls label {
+.controls label,
+.controls-skills-list label {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -394,7 +395,8 @@ body {
   cursor: pointer;
 }
 
-.controls input[type="checkbox"] {
+.controls input[type="checkbox"],
+.controls-skills-list input[type="checkbox"] {
   accent-color: var(--primary);
 }
 
@@ -533,7 +535,7 @@ body {
     scale var(--motion-base) var(--ease-out),
     display var(--motion-base) allow-discrete,
     overlay var(--motion-base) allow-discrete;
-  overflow: hidden;
+  overflow: hidden auto;
 }
 
 .guide[open] {
@@ -950,6 +952,27 @@ body {
 .tag-open {
   background: var(--warning-soft);
   color: var(--warning-foreground);
+}
+
+.tag-grade-a {
+  background: color-mix(in oklab, var(--tone-1) 15%, transparent);
+  color: var(--tone-1);
+}
+
+.tag-grade-b {
+  background: color-mix(in oklab, var(--tone-2) 15%, transparent);
+  color: var(--tone-2);
+}
+
+.tag-grade-c {
+  background: color-mix(in oklab, var(--tone-3) 15%, transparent);
+  color: var(--tone-3);
+}
+
+.tag-grade-d,
+.tag-grade-none {
+  background: var(--secondary);
+  color: var(--secondary-foreground);
 }
 
 .places {
@@ -1481,6 +1504,26 @@ a.popup-careers:hover {
 
 .auth-actions > * {
   flex: 1;
+}
+
+.auth-actions .button-primary {
+  margin-top: 0;
+}
+
+.profile-search {
+  margin-top: 16px;
+}
+
+.profile-skills {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.profile-skills-heading {
+  margin: 16px 0 6px;
+  font-size: 13px;
+  font-weight: 500;
 }
 
 .button-destructive {

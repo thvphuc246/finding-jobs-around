@@ -55,6 +55,7 @@ type Job struct {
 	OpenApplication bool
 	Places          []Place
 	Skills          []string
+	Description     string
 }
 
 type Place struct {

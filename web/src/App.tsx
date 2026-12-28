@@ -16,16 +16,19 @@ import {
   fetchLocations,
   fetchMe,
   fetchNotifications,
+  fetchProfile,
   markJobsSeen,
   removeFavourite,
 } from './api'
 import BrandMark from './BrandMark'
 import ErrorBoundary from './ErrorBoundary'
 import FavouritesPage from './FavouritesPage'
+import { withGrades } from './grade'
 import JobsMap from './JobsMap'
 import { replaceCompany } from './locations'
 import NotificationsMenu from './NotificationsMenu'
 import { markSeen, unseenJobIdsAt } from './notifications'
+import ProfileDialog, { type ProfileState } from './ProfileDialog'
 import { parseRoute, type Route, routePath } from './route'
 import StorageConsent from './StorageConsent'
 import { parseSource } from './source'
@@ -39,7 +42,15 @@ import {
 } from './storage'
 import ThemeToggle from './ThemeToggle'
 import { parseTheme, subscribeToSystemTheme, systemTheme, type Theme } from './theme'
-import type { Auth, FavouriteCompany, JobNotification, Location, Source, User } from './types'
+import type {
+  Auth,
+  FavouriteCompany,
+  JobNotification,
+  Location,
+  Profile,
+  Source,
+  User,
+} from './types'
 import WelcomeGuide from './WelcomeGuide'
 
 type State =
@@ -56,6 +67,8 @@ export default function App() {
   const [consent, setConsent] = useState(readConsent)
   const [auth, setAuth] = useState<Auth>({ kind: 'loading' })
   const [authDialogOpen, setAuthDialogOpen] = useState(false)
+  const [profileState, setProfileState] = useState<ProfileState>({ kind: 'loading' })
+  const [profileDialogOpen, setProfileDialogOpen] = useState(false)
   const [route, setRoute] = useState<Route>(() => parseRoute(location.pathname))
   const [favourites, setFavourites] = useState<FavouriteCompany[] | null>(null)
   const [notifications, setNotifications] = useState<JobNotification[] | null>(null)
@@ -63,6 +76,7 @@ export default function App() {
   const controllerRef = useRef<AbortController | null>(null)
   const favouritesControllerRef = useRef<AbortController | null>(null)
   const notificationsControllerRef = useRef<AbortController | null>(null)
+  const profileControllerRef = useRef<AbortController | null>(null)
   const pendingFavouriteRef = useRef<number | null>(null)
 
   const load = useCallback(() => {
@@ -117,6 +131,31 @@ export default function App() {
         }
         console.error(error)
         setNotifications(null)
+      })
+  }, [])
+
+  const loadProfile = useCallback(() => {
+    profileControllerRef.current?.abort()
+    const controller = new AbortController()
+    profileControllerRef.current = controller
+    setProfileState({ kind: 'loading' })
+    fetchProfile(controller.signal)
+      .then((data) => {
+        if (controller.signal.aborted) {
+          return
+        }
+        if (data === null) {
+          setProfileState({ kind: 'error' })
+          return
+        }
+        setProfileState({ kind: 'ready', data })
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) {
+          return
+        }
+        console.error(error)
+        setProfileState({ kind: 'error' })
       })
   }, [])
 
@@ -244,6 +283,17 @@ export default function App() {
     return () => notificationsControllerRef.current?.abort()
   }, [auth.kind, loadNotifications])
 
+  useEffect(() => {
+    if (auth.kind !== 'user') {
+      profileControllerRef.current?.abort()
+      profileControllerRef.current = null
+      setProfileState({ kind: 'loading' })
+      return
+    }
+    loadProfile()
+    return () => profileControllerRef.current?.abort()
+  }, [auth.kind, loadProfile])
+
   const openAuth = useCallback(() => setAuthDialogOpen(true), [])
   const closeAuth = useCallback(() => {
     pendingFavouriteRef.current = null
@@ -264,7 +314,41 @@ export default function App() {
     [loadFavourites],
   )
 
-  const handleLoggedOut = useCallback(() => setAuth({ kind: 'anonymous' }), [])
+  const handleLoggedOut = useCallback(() => {
+    setProfileDialogOpen(false)
+    setAuth({ kind: 'anonymous' })
+  }, [])
+
+  const closeProfile = useCallback(() => setProfileDialogOpen(false), [])
+  const showProfile = useCallback(() => setProfileDialogOpen(true), [])
+
+  const handleProfileSaved = useCallback((profile: Profile) => {
+    setProfileState((current) =>
+      current.kind === 'ready' ? { kind: 'ready', data: { ...current.data, profile } } : current,
+    )
+    setProfileDialogOpen(false)
+  }, [])
+
+  const handleProfileRemoved = useCallback(() => {
+    setProfileState((current) =>
+      current.kind === 'ready'
+        ? { kind: 'ready', data: { ...current.data, profile: null } }
+        : current,
+    )
+    setProfileDialogOpen(false)
+  }, [])
+
+  const profile =
+    auth.kind === 'user' && profileState.kind === 'ready' ? profileState.data.profile : null
+
+  const gradedLocations = useMemo(
+    () => (state.kind === 'ready' ? withGrades(state.locations, profile) : []),
+    [state, profile],
+  )
+  const gradedFavourites = useMemo(
+    () => (favourites ? withGrades(favourites, profile) : null),
+    [favourites, profile],
+  )
 
   const favouriteIds = useMemo(
     () => new Set((favourites ?? []).map((company) => company.companyId)),
@@ -315,7 +399,7 @@ export default function App() {
     content = (
       <FavouritesPage
         auth={auth}
-        favourites={favourites}
+        favourites={gradedFavourites}
         onLogin={openAuth}
         onRemove={toggleFavourite}
         onShowMap={showMap}
@@ -344,7 +428,8 @@ export default function App() {
           theme={theme}
           source={source}
           onSourceChange={changeSource}
-          locations={state.locations}
+          locations={gradedLocations}
+          hasProfile={profile !== null}
           onCompanyRechecked={handleCompanyRechecked}
           favouriteIds={favouriteIds}
           onToggleFavourite={toggleFavourite}
@@ -390,6 +475,7 @@ export default function App() {
             onOpenAuth={openAuth}
             onLoggedOut={handleLoggedOut}
             onShowFavourites={showFavourites}
+            onShowProfile={showProfile}
           />
         </div>
       </header>
@@ -401,6 +487,14 @@ export default function App() {
           open={authDialogOpen}
           onClose={closeAuth}
           onAuthenticated={handleAuthenticated}
+        />
+        <ProfileDialog
+          open={profileDialogOpen}
+          profileState={profileState}
+          onClose={closeProfile}
+          onRetry={loadProfile}
+          onSaved={handleProfileSaved}
+          onRemoved={handleProfileRemoved}
         />
       </main>
     </>

@@ -39,6 +39,33 @@ func TestParseLever(t *testing.T) {
 	}
 }
 
+func TestParseLeverListsAndDescriptions(t *testing.T) {
+	body := `[{"id":"1","text":"Backend Developer","hostedUrl":"https://jobs.lever.co/acme/1","descriptionPlain":"We build services.","lists":[{"text":"Requirements","content":"<ul><li>Kubernetes</li></ul>"}],"additionalPlain":"Benefits here."},{"id":"2","text":"Open application","hostedUrl":"https://jobs.lever.co/acme/2","descriptionPlain":"Say hello."}]`
+	parsed, err := parseLever(strings.NewReader(body))
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if len(parsed) != 2 {
+		t.Fatalf("got %d jobs, want 2", len(parsed))
+	}
+	wantDescription := "We build services. Requirements Kubernetes Benefits here."
+	if parsed[0].Description != wantDescription || strings.Contains(parsed[0].Description, "<") {
+		t.Errorf("normal description = %q, want %q", parsed[0].Description, wantDescription)
+	}
+	found := false
+	for _, skill := range parsed[0].Skills {
+		if skill == "Kubernetes" {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("Skills = %v, want Kubernetes from lists", parsed[0].Skills)
+	}
+	if parsed[1].Description != "Say hello." || len(parsed[1].Skills) != 0 {
+		t.Errorf("open application = %+v", parsed[1])
+	}
+}
+
 func TestParseLeverFinnishCountryOrCity(t *testing.T) {
 	body := `[{"id":"1","text":"Engineer","hostedUrl":"https://jobs.lever.co/acme/1","country":"FI","workplaceType":"onsite","categories":{"allLocations":["Remote"]},"descriptionPlain":"Go developer"},{"id":"2","text":"Engineer","hostedUrl":"https://jobs.lever.co/acme/2","country":"SE","createdAt":1791984543128,"categories":{"allLocations":["Helsinki, Finland"]}}]`
 	parsed, err := parseLever(strings.NewReader(body))

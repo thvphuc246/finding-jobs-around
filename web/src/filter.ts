@@ -1,4 +1,4 @@
-import type { HiringStatus, Location } from './types'
+import type { Grade, HiringStatus, Location } from './types'
 
 export type SkillCount = {
   skill: string
@@ -18,13 +18,25 @@ function searchableText(location: Location): string {
     .toLowerCase()
 }
 
-export function narrowToSkills(location: Location, skills: ReadonlySet<string>): Location {
-  if (skills.size === 0) {
+export function narrowJobs(
+  location: Location,
+  skills: ReadonlySet<string>,
+  grades: ReadonlySet<Grade> = new Set(),
+): Location {
+  if (skills.size === 0 && grades.size === 0) {
     return location
   }
   return {
     ...location,
-    jobs: location.jobs.filter((job) => job.skills.some((skill) => skills.has(skill))),
+    jobs: location.jobs.filter((job) => {
+      if (skills.size > 0 && !job.skills.some((skill) => skills.has(skill))) {
+        return false
+      }
+      if (grades.size > 0 && (job.grade == null || !grades.has(job.grade))) {
+        return false
+      }
+      return true
+    }),
   }
 }
 
@@ -33,16 +45,17 @@ export function filterLocations(
   statuses: ReadonlySet<HiringStatus>,
   query: string,
   skills: ReadonlySet<string>,
+  grades: ReadonlySet<Grade> = new Set(),
 ): Location[] {
   const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
 
   return locations
-    .map((location) => narrowToSkills(location, skills))
+    .map((location) => narrowJobs(location, skills, grades))
     .filter((location) => {
       if (!statuses.has(location.status)) {
         return false
       }
-      if (skills.size > 0 && location.jobs.length === 0) {
+      if ((skills.size > 0 || grades.size > 0) && location.jobs.length === 0) {
         return false
       }
       const text = searchableText(location)

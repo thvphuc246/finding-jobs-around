@@ -630,8 +630,8 @@ func (s *Store) SaveJobs(ctx context.Context, companyID int64, entries []jobs.Jo
 		var jobID int64
 		var opened bool
 		if err := tx.QueryRow(ctx, `
-INSERT INTO jobs (company_id, guid, title, url, remote, open_application, published_at, first_seen_at, last_seen_at, skills)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8, COALESCE($9::text[], '{}'))
+INSERT INTO jobs (company_id, guid, title, url, remote, open_application, published_at, first_seen_at, last_seen_at, skills, description)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8, COALESCE($9::text[], '{}'), $10)
 ON CONFLICT (company_id, guid) DO UPDATE
 SET title = EXCLUDED.title,
     url = EXCLUDED.url,
@@ -640,9 +640,10 @@ SET title = EXCLUDED.title,
     published_at = EXCLUDED.published_at,
     last_seen_at = EXCLUDED.last_seen_at,
     closed_at = NULL,
-    skills = EXCLUDED.skills
+    skills = EXCLUDED.skills,
+    description = CASE WHEN EXCLUDED.description = '' THEN jobs.description ELSE EXCLUDED.description END
 RETURNING id, (first_seen_at = last_seen_at)`,
-			companyID, job.GUID, job.Title, job.URL, job.Remote, job.OpenApplication, publishedAt, now, job.Skills).Scan(&jobID, &opened); err != nil {
+			companyID, job.GUID, job.Title, job.URL, job.Remote, job.OpenApplication, publishedAt, now, job.Skills, job.Description).Scan(&jobID, &opened); err != nil {
 			return stats, fmt.Errorf("save job %s: %w", job.GUID, err)
 		}
 		if opened {

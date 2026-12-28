@@ -86,31 +86,46 @@ export default function FavouritesPage({
                   <p className="popup-empty">No open jobs right now.</p>
                 ) : (
                   <ul className="jobs">
-                    {company.jobs.map((job) => (
-                      <li key={job.id} className={job.openApplication ? 'job job-open' : 'job'}>
-                        <a
-                          className="job-link"
-                          href={job.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          <span className="job-copy">
-                            <span className="job-title">{job.title}</span>
-                            {job.isNew || job.openApplication ? (
-                              <span className="tags">
-                                {job.isNew ? <span className="tag tag-new">New</span> : null}
-                                {job.openApplication ? (
-                                  <span className="tag tag-open">Open application</span>
-                                ) : null}
-                              </span>
-                            ) : null}
-                          </span>
-                          <span className="job-arrow" aria-hidden="true">
-                            ↗
-                          </span>
-                        </a>
-                      </li>
-                    ))}
+                    {company.jobs.map((job) => {
+                      const showGrade =
+                        job.grade !== undefined && !(job.openApplication && job.grade === null)
+                      return (
+                        <li key={job.id} className={job.openApplication ? 'job job-open' : 'job'}>
+                          <a
+                            className="job-link"
+                            href={job.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            <span className="job-copy">
+                              <span className="job-title">{job.title}</span>
+                              {job.isNew || job.openApplication || showGrade ? (
+                                <span className="tags">
+                                  {job.isNew ? <span className="tag tag-new">New</span> : null}
+                                  {job.openApplication ? (
+                                    <span className="tag tag-open">Open application</span>
+                                  ) : null}
+                                  {showGrade ? (
+                                    <span
+                                      className={
+                                        job.grade === null
+                                          ? 'tag tag-grade-none'
+                                          : `tag tag-grade-${job.grade?.toLowerCase()}`
+                                      }
+                                    >
+                                      {job.grade === null ? 'Not graded' : `Grade ${job.grade}`}
+                                    </span>
+                                  ) : null}
+                                </span>
+                              ) : null}
+                            </span>
+                            <span className="job-arrow" aria-hidden="true">
+                              ↗
+                            </span>
+                          </a>
+                        </li>
+                      )
+                    })}
                   </ul>
                 )}
               </section>

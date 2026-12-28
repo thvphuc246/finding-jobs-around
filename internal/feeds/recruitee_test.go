@@ -27,6 +27,7 @@ func TestParseRecruitee(t *testing.T) {
 			Remote:      "hybrid",
 			Places:      []jobs.Place{{City: "Espoo", Country: "Finland"}, {City: "Helsinki", Country: "Finland"}, {City: "Tampere", Country: "Finland"}},
 			Skills:      []string{},
+			Description: "",
 		},
 		{
 			GUID:        "2440987",
@@ -36,6 +37,7 @@ func TestParseRecruitee(t *testing.T) {
 			Remote:      "hybrid",
 			Places:      []jobs.Place{{City: "Ho Chi Minh", Country: "VN"}},
 			Skills:      []string{".NET", "Azure", "C#"},
+			Description: "Build cloud services with C# and Azure. Azure .NET",
 		},
 		{
 			GUID:            "2302073",
@@ -45,6 +47,7 @@ func TestParseRecruitee(t *testing.T) {
 			Remote:          "hybrid",
 			OpenApplication: true,
 			Places:          []jobs.Place{{City: "Helsinki", Country: "Finland"}, {City: "Espoo", Country: "Finland"}, {City: "Tampere", Country: "Finland"}},
+			Description:     "Java Spring",
 		},
 		{
 			GUID:        "2790634",
@@ -54,10 +57,31 @@ func TestParseRecruitee(t *testing.T) {
 			Remote:      "remote",
 			Places:      []jobs.Place{{City: "Hamburg", Country: "DE"}, {City: "Cologne", Country: "DE"}},
 			Skills:      []string{},
+			Description: "",
 		},
 	}
 	if !reflect.DeepEqual(parsed, want) {
 		t.Fatalf("parsed = %+v,\nwant %+v", parsed, want)
+	}
+}
+
+func TestParseRecruiteeDescriptions(t *testing.T) {
+	body := `{"offers":[{"id":1,"title":"Developer","careers_url":"https://acme.recruitee.com/o/dev","description":"<p>We use Go.</p>","requirements":"<p>Docker</p>"},{"id":2,"title":"Open application","careers_url":"https://acme.recruitee.com/o/open","description":"<p>Tell us about yourself.</p>"}]}`
+	parsed, err := parseRecruitee(strings.NewReader(body))
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if len(parsed) != 2 {
+		t.Fatalf("parsed %d jobs, want 2", len(parsed))
+	}
+	if parsed[0].Description != "We use Go. Docker" || strings.Contains(parsed[0].Description, "<") {
+		t.Errorf("normal description = %q", parsed[0].Description)
+	}
+	if len(parsed[0].Skills) == 0 {
+		t.Error("normal job has no skills")
+	}
+	if parsed[1].Description != "Tell us about yourself." || len(parsed[1].Skills) != 0 {
+		t.Errorf("open application = %+v", parsed[1])
 	}
 }
 

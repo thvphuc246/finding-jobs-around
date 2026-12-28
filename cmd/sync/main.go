@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"net/http"
 	"os"
 	"time"
 
@@ -11,6 +12,7 @@ import (
 	"github.com/thvphuc246/finding-jobs-around/internal/feeds"
 	"github.com/thvphuc246/finding-jobs-around/internal/geocode"
 	"github.com/thvphuc246/finding-jobs-around/internal/members"
+	"github.com/thvphuc246/finding-jobs-around/internal/requirements"
 	"github.com/thvphuc246/finding-jobs-around/internal/store"
 	syncpkg "github.com/thvphuc246/finding-jobs-around/internal/sync"
 	"github.com/thvphuc246/finding-jobs-around/internal/thehub"
@@ -67,6 +69,21 @@ func run(log *slog.Logger) error {
 		Delay: requestDelay,
 	}
 
+	var requirementsReader *requirements.Reader
+	if key := os.Getenv("OPENROUTER_API_KEY"); key != "" {
+		model := os.Getenv("OPENROUTER_MODEL")
+		if model == "" {
+			model = requirements.DefaultModel
+		}
+		requirementsReader = &requirements.Reader{
+			HTTP:       &http.Client{Timeout: 90 * time.Second},
+			BaseURL:    "https://openrouter.ai/api/v1",
+			Key:        key,
+			Model:      model,
+			RetryDelay: 5 * time.Second,
+		}
+	}
+
 	report, err := syncpkg.Run(ctx, syncpkg.Deps{
 		Store: db,
 		Fetch: func(ctx context.Context) ([]members.Row, error) {
@@ -79,6 +96,7 @@ func run(log *slog.Logger) error {
 		Careers:      careersClient,
 		CareersPath:  careersPath,
 		Feeds:        feedClient,
+		Requirements: requirementsReader,
 		RecheckFeeds: os.Getenv("RECHECK_FEEDS") == "true",
 		Now:          time.Now(),
 		Log:          log,
@@ -105,6 +123,9 @@ func run(log *slog.Logger) error {
 		"jobs_open", report.JobsOpen,
 		"opened_today", report.OpenedToday,
 		"closed_today", report.ClosedToday,
+		"descriptions_failed", report.DescriptionsFailed,
+		"requirements_read", report.RequirementsRead,
+		"requirements_failed", report.RequirementsFailed,
 		"hub_companies", report.HubCompanies,
 		"hub_skipped", report.HubSkipped,
 		"hub_failed", report.HubFailed,

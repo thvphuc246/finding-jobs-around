@@ -154,51 +154,71 @@ export default function LocationPopup({
           ) : null}
           {location.jobs.length > 0 ? (
             <ul className="jobs">
-              {location.jobs.map((job) => (
-                <li key={job.id} className={job.openApplication ? 'job job-open' : 'job'}>
-                  <a className="job-link" href={job.url} target="_blank" rel="noopener noreferrer">
-                    <span className="job-copy">
-                      <span className="job-title">{job.title}</span>
-                      {job.isNew || job.openApplication ? (
-                        <span className="tags">
-                          {job.isNew ? <span className="tag tag-new">New</span> : null}
-                          {job.openApplication ? (
-                            <span className="tag tag-open">Open application</span>
-                          ) : null}
-                        </span>
-                      ) : null}
-                    </span>
-                    <span className="job-arrow" aria-hidden="true">
-                      ↗
-                    </span>
-                  </a>
-                  {job.otherPlaces.length > 0 ? (
-                    <p className="places">
-                      Also in:{' '}
-                      {job.otherPlaces.map((place, index) => {
-                        const locationId = place.locationId
-                        return (
-                          <span key={place.city}>
-                            {index > 0 ? ', ' : ''}
-                            {locationId !== null && isOnMap(locationId) ? (
-                              <button type="button" onClick={() => onFlyTo(locationId)}>
-                                {place.city}
-                              </button>
-                            ) : (
-                              place.city
-                            )}
+              {location.jobs.map((job) => {
+                const showGrade =
+                  job.grade !== undefined && !(job.openApplication && job.grade === null)
+                return (
+                  <li key={job.id} className={job.openApplication ? 'job job-open' : 'job'}>
+                    <a
+                      className="job-link"
+                      href={job.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <span className="job-copy">
+                        <span className="job-title">{job.title}</span>
+                        {job.isNew || job.openApplication || showGrade ? (
+                          <span className="tags">
+                            {job.isNew ? <span className="tag tag-new">New</span> : null}
+                            {job.openApplication ? (
+                              <span className="tag tag-open">Open application</span>
+                            ) : null}
+                            {showGrade ? (
+                              <span
+                                className={
+                                  job.grade === null
+                                    ? 'tag tag-grade-none'
+                                    : `tag tag-grade-${job.grade?.toLowerCase()}`
+                                }
+                              >
+                                {job.grade === null ? 'Not graded' : `Grade ${job.grade}`}
+                              </span>
+                            ) : null}
                           </span>
-                        )
-                      })}
-                    </p>
-                  ) : null}
-                </li>
-              ))}
+                        ) : null}
+                      </span>
+                      <span className="job-arrow" aria-hidden="true">
+                        ↗
+                      </span>
+                    </a>
+                    {job.otherPlaces.length > 0 ? (
+                      <p className="places">
+                        Also in:{' '}
+                        {job.otherPlaces.map((place, index) => {
+                          const locationId = place.locationId
+                          return (
+                            <span key={place.city}>
+                              {index > 0 ? ', ' : ''}
+                              {locationId !== null && isOnMap(locationId) ? (
+                                <button type="button" onClick={() => onFlyTo(locationId)}>
+                                  {place.city}
+                                </button>
+                              ) : (
+                                place.city
+                              )}
+                            </span>
+                          )
+                        })}
+                      </p>
+                    ) : null}
+                  </li>
+                )
+              })}
             </ul>
           ) : null}
           {hiddenJobs > 0 ? (
             <p className="popup-hidden">
-              {hiddenJobs} other Job{hiddenJobs === 1 ? '' : 's'} hidden by the Skills filter
+              {hiddenJobs} other Job{hiddenJobs === 1 ? '' : 's'} hidden by your filters
             </p>
           ) : null}
         </section>

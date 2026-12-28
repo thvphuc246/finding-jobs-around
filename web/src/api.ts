@@ -3,6 +3,8 @@ import type {
   JobNotification,
   Location,
   LocationsResponse,
+  Profile,
+  ProfileData,
   Source,
   User,
 } from './types'
@@ -99,6 +101,49 @@ export async function deleteAccount(password: string): Promise<'ok' | 'wrong-pas
     return 'failed'
   } catch {
     return 'failed'
+  }
+}
+
+export async function fetchProfile(signal: AbortSignal): Promise<ProfileData | null> {
+  const response = await fetch('/api/profile', { signal })
+  if (response.status === 401) {
+    return null
+  }
+  if (!response.ok) {
+    throw new Error(`Failed to load profile (HTTP ${response.status})`)
+  }
+  return (await response.json()) as ProfileData
+}
+
+export async function saveProfile(profile: Profile): Promise<string | null> {
+  try {
+    const response = await fetch('/api/profile', {
+      method: 'PUT',
+      headers: jsonHeaders,
+      body: JSON.stringify(profile),
+    })
+    if (response.ok) {
+      return null
+    }
+    if (response.status === 400) {
+      return (await errorMessage(response)) ?? genericError
+    }
+    return genericError
+  } catch {
+    return genericError
+  }
+}
+
+export async function deleteProfile(): Promise<boolean> {
+  try {
+    const response = await fetch('/api/profile', {
+      method: 'DELETE',
+      headers: jsonHeaders,
+      body: JSON.stringify({}),
+    })
+    return response.ok
+  } catch {
+    return false
   }
 }
 

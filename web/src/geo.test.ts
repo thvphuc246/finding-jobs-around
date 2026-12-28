@@ -20,6 +20,7 @@ function job(overrides: Partial<Job>): Job {
     remote: '',
     skills: [],
     otherPlaces: [],
+    requirements: null,
     ...overrides,
   }
 }

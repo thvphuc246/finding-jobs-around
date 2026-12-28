@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/thvphuc246/finding-jobs-around/internal/feeds"
+	"github.com/thvphuc246/finding-jobs-around/internal/requirements"
 	"github.com/thvphuc246/finding-jobs-around/internal/store"
 )
 
@@ -25,15 +26,22 @@ type Place struct {
 	LocationID *int64 `json:"locationId"`
 }
 
+type JobRequirements struct {
+	Field    string     `json:"field"`
+	Level    string     `json:"level"`
+	MustHave [][]string `json:"mustHave"`
+}
+
 type Job struct {
-	ID              int64    `json:"id"`
-	Title           string   `json:"title"`
-	URL             string   `json:"url"`
-	IsNew           bool     `json:"isNew"`
-	OpenApplication bool     `json:"openApplication"`
-	Remote          string   `json:"remote"`
-	Skills          []string `json:"skills"`
-	OtherPlaces     []Place  `json:"otherPlaces"`
+	ID              int64            `json:"id"`
+	Title           string           `json:"title"`
+	URL             string           `json:"url"`
+	IsNew           bool             `json:"isNew"`
+	OpenApplication bool             `json:"openApplication"`
+	Remote          string           `json:"remote"`
+	Skills          []string         `json:"skills"`
+	OtherPlaces     []Place          `json:"otherPlaces"`
+	Requirements    *JobRequirements `json:"requirements"`
 }
 
 type Location struct {
@@ -104,6 +112,9 @@ func Handler(db *store.Store, feedClient *feeds.Client, now func() time.Time) ht
 	mux.HandleFunc("DELETE /api/favourites/{companyId}", removeFavourite(db, now))
 	mux.HandleFunc("GET /api/notifications", listNotifications(db, now))
 	mux.HandleFunc("POST /api/notifications/seen", markNotificationsSeen(db, now))
+	mux.HandleFunc("GET /api/profile", getProfile(db, now))
+	mux.HandleFunc("PUT /api/profile", putProfile(db, now))
+	mux.HandleFunc("DELETE /api/profile", deleteProfile(db, now))
 	return mux
 }
 
@@ -167,6 +178,7 @@ func build(data store.MapData, now time.Time) []Location {
 			Remote:          job.Remote,
 			Skills:          jobSkills,
 			OtherPlaces:     other,
+			Requirements:    apiRequirements(job.Requirements),
 		})
 	}
 
@@ -196,6 +208,17 @@ func build(data store.MapData, now time.Time) []Location {
 		})
 	}
 	return locations
+}
+
+func apiRequirements(found *requirements.Requirements) *JobRequirements {
+	if found == nil {
+		return nil
+	}
+	mustHave := found.MustHave
+	if mustHave == nil {
+		mustHave = [][]string{}
+	}
+	return &JobRequirements{Field: found.Field, Level: found.Level, MustHave: mustHave}
 }
 
 func locationInCity(assignments []store.JobLocation, city string) *int64 {

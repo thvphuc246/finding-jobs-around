@@ -47,6 +47,26 @@ func TestParseGreenhouseExtractsSkillsAfterDoubleUnescape(t *testing.T) {
 	}
 }
 
+func TestParseGreenhouseDescriptions(t *testing.T) {
+	body := `{"jobs":[{"id":1,"title":"Developer","absolute_url":"https://boards.greenhouse.io/acme/jobs/1","location":{"name":"Helsinki"},"content":"&lt;p&gt;Go and Docker&lt;/p&gt;"},{"id":2,"title":"Open application","absolute_url":"https://boards.greenhouse.io/acme/jobs/2","location":{"name":"Helsinki"},"content":"&lt;p&gt;Say hello.&lt;/p&gt;"}]}`
+	parsed, err := parseGreenhouse(strings.NewReader(body))
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if len(parsed) != 2 {
+		t.Fatalf("parsed %d jobs, want 2", len(parsed))
+	}
+	if parsed[0].Description != "Go and Docker" || strings.Contains(parsed[0].Description, "<") {
+		t.Errorf("normal description = %q", parsed[0].Description)
+	}
+	if len(parsed[0].Skills) == 0 {
+		t.Error("normal job has no skills")
+	}
+	if parsed[1].Description != "Say hello." || len(parsed[1].Skills) != 0 {
+		t.Errorf("open application = %+v", parsed[1])
+	}
+}
+
 func TestParseGreenhouseRemoteFromText(t *testing.T) {
 	body := `{"jobs":[{"id":1,"title":"Engineer","absolute_url":"https://boards.greenhouse.io/acme/jobs/1","location":{"name":"Remote - Finland"},"content":"&lt;p&gt;Hybrid work&lt;/p&gt;"},{"id":2,"title":"Hybrid Engineer","absolute_url":"https://boards.greenhouse.io/acme/jobs/2","location":{"name":"Helsinki"},"content":"&lt;p&gt;Hybrid work&lt;/p&gt;"}]}`
 	parsed, err := parseGreenhouse(strings.NewReader(body))

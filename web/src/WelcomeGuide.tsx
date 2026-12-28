@@ -110,7 +110,8 @@ export default function WelcomeGuide({
             between Teknologiateollisuus members and TheHub startups. Select a pin to see the
             company, its open jobs and its careers page. Numbered circles group nearby offices:
             select one to zoom in. Drag the map to look around and use the controls to zoom. Use
-            Skills to show only jobs that ask for at least one of the technologies you pick.
+            Skills to show only jobs that ask for at least one of the technologies you pick. Log in
+            and fill in your job profile to see how well each job suits you.
           </p>
           <div className="guide-tip">
             <PointerIcon />

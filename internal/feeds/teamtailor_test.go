@@ -53,6 +53,26 @@ func TestParseTeamtailor(t *testing.T) {
 	}
 }
 
+func TestParseTeamtailorDescriptions(t *testing.T) {
+	body := `<?xml version="1.0"?><rss version="2.0" xmlns:tt="https://teamtailor.com/locations"><channel><item><title>Developer</title><link>https://acme.teamtailor.com/jobs/1</link><guid>1</guid><description>&lt;p&gt;We use Go.&lt;/p&gt;</description></item><item><title>Open application</title><link>https://acme.teamtailor.com/jobs/2</link><guid>2</guid><description>&lt;p&gt;Say hello.&lt;/p&gt;</description></item></channel></rss>`
+	parsed, err := parseTeamtailor(strings.NewReader(body))
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if len(parsed) != 2 {
+		t.Fatalf("parsed %d jobs, want 2", len(parsed))
+	}
+	if parsed[0].Description != "We use Go." {
+		t.Errorf("normal description = %q", parsed[0].Description)
+	}
+	if strings.Contains(parsed[0].Description, "<") || len(parsed[0].Skills) == 0 {
+		t.Errorf("normal job = %+v", parsed[0])
+	}
+	if parsed[1].Description != "Say hello." || len(parsed[1].Skills) != 0 {
+		t.Errorf("open application = %+v", parsed[1])
+	}
+}
+
 func TestParseTeamtailorSkipsNonWebLinksAndRejectsNonFeeds(t *testing.T) {
 	body := `<?xml version="1.0"?><rss version="2.0" xmlns:tt="https://teamtailor.com/locations"><channel><item><title>Bad</title><link>javascript:alert(1)</link><guid>bad</guid></item><item><title>Good</title><link>https://acme.teamtailor.com/jobs/1</link><guid>good</guid></item></channel></rss>`
 	parsed, err := parseTeamtailor(strings.NewReader(body))

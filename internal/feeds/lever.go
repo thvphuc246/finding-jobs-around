@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/thvphuc246/finding-jobs-around/internal/jobs"
-	"github.com/thvphuc246/finding-jobs-around/internal/skills"
 	"github.com/thvphuc246/finding-jobs-around/internal/useragent"
 )
 
@@ -20,7 +19,14 @@ type leverPosting struct {
 	WorkplaceType    string          `json:"workplaceType"`
 	CreatedAt        int64           `json:"createdAt"`
 	DescriptionPlain string          `json:"descriptionPlain"`
+	AdditionalPlain  string          `json:"additionalPlain"`
+	Lists            []leverList     `json:"lists"`
 	Categories       leverCategories `json:"categories"`
+}
+
+type leverList struct {
+	Text    string `json:"text"`
+	Content string `json:"content"`
 }
 
 type leverCategories struct {
@@ -45,9 +51,7 @@ func parseLever(reader io.Reader) ([]jobs.Job, error) {
 		if !useragent.IsWebURL(job.URL) {
 			continue
 		}
-		if !job.OpenApplication {
-			job.Skills = skills.Extract(job.Title, entry.DescriptionPlain)
-		}
+		describe(&job, leverDescription(entry))
 		if entry.CreatedAt > 0 {
 			published := time.UnixMilli(entry.CreatedAt).UTC()
 			job.PublishedAt = &published
@@ -56,6 +60,15 @@ func parseLever(reader io.Reader) ([]jobs.Job, error) {
 		parsed = append(parsed, job)
 	}
 	return parsed, nil
+}
+
+func leverDescription(entry leverPosting) string {
+	parts := []string{entry.DescriptionPlain}
+	for _, list := range entry.Lists {
+		parts = append(parts, list.Text, list.Content)
+	}
+	parts = append(parts, entry.AdditionalPlain)
+	return strings.Join(parts, "\n")
 }
 
 func leverRemote(workplaceType string) string {

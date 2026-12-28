@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"github.com/thvphuc246/finding-jobs-around/internal/jobs"
-	"github.com/thvphuc246/finding-jobs-around/internal/skills"
 	"github.com/thvphuc246/finding-jobs-around/internal/useragent"
 )
 
@@ -66,9 +65,7 @@ func parseTeamtailor(reader io.Reader) ([]jobs.Job, error) {
 		if !useragent.IsWebURL(job.URL) {
 			continue
 		}
-		if !job.OpenApplication {
-			job.Skills = skills.Extract(job.Title, entry.Description)
-		}
+		describe(&job, entry.Description)
 		job.PublishedAt = parseHTTPDate(entry.PubDate)
 		for _, place := range entry.Locations.Location {
 			city := strings.TrimSpace(place.City)

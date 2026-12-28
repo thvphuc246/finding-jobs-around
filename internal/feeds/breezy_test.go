@@ -33,6 +33,26 @@ func TestParseBreezy(t *testing.T) {
 	}
 }
 
+func TestParseBreezyDescriptions(t *testing.T) {
+	body := `[{"id":"1","name":"Developer","url":"https://acme.breezy.hr/p/1","description":"<p>We use Python.</p>","location":{"country":{"id":"FI"}}},{"id":"2","name":"Open application","url":"https://acme.breezy.hr/p/2","description":"<p>Say hello.</p>","location":{"country":{"id":"FI"}}}]`
+	parsed, err := parseBreezy(strings.NewReader(body))
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if len(parsed) != 2 {
+		t.Fatalf("parsed %d jobs, want 2", len(parsed))
+	}
+	if parsed[0].Description != "We use Python." || strings.Contains(parsed[0].Description, "<") {
+		t.Errorf("normal description = %q", parsed[0].Description)
+	}
+	if len(parsed[0].Skills) == 0 {
+		t.Error("normal job has no skills")
+	}
+	if parsed[1].Description != "Say hello." || len(parsed[1].Skills) != 0 {
+		t.Errorf("open application = %+v", parsed[1])
+	}
+}
+
 func TestParseBreezyWorldwideIsAbroad(t *testing.T) {
 	body := `[{"id":"1","name":"Engineer","url":"https://acme.breezy.hr/p/1","published_date":"2026-12-14T13:37:49.411Z","location":{"city":"Berlin","is_remote":false,"country":{"id":"worldwide"}},"locations":[{"city":"Berlin","country":{"id":"worldwide"}}]}]`
 	parsed, err := parseBreezy(strings.NewReader(body))

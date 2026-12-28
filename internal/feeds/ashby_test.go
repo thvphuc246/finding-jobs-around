@@ -36,6 +36,26 @@ func TestParseAshby(t *testing.T) {
 	}
 }
 
+func TestParseAshbyDescriptions(t *testing.T) {
+	body := `{"jobs":[{"id":"1","title":"Developer","jobUrl":"https://jobs.ashbyhq.com/acme/1","descriptionPlain":"We use Rust and Docker."},{"id":"2","title":"Open application","jobUrl":"https://jobs.ashbyhq.com/acme/2","descriptionPlain":"Say hello."}]}`
+	parsed, err := parseAshby(strings.NewReader(body))
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if len(parsed) != 2 {
+		t.Fatalf("parsed %d jobs, want 2", len(parsed))
+	}
+	if parsed[0].Description != "We use Rust and Docker." || strings.Contains(parsed[0].Description, "<") {
+		t.Errorf("normal description = %q", parsed[0].Description)
+	}
+	if len(parsed[0].Skills) == 0 {
+		t.Error("normal job has no skills")
+	}
+	if parsed[1].Description != "Say hello." || len(parsed[1].Skills) != 0 {
+		t.Errorf("open application = %+v", parsed[1])
+	}
+}
+
 func TestParseAshbySkipsUnlistedAndReadsRemote(t *testing.T) {
 	body := `{"jobs":[{"id":"1","title":"Hidden","jobUrl":"https://jobs.ashbyhq.com/acme/1","isListed":false},{"id":"2","title":"Remote Role","jobUrl":"https://jobs.ashbyhq.com/acme/2","isListed":true,"workplaceType":"Remote","isRemote":true},{"id":"3","title":"Hybrid Role","jobUrl":"https://jobs.ashbyhq.com/acme/3","isListed":true,"workplaceType":"Hybrid","isRemote":false}]}`
 	parsed, err := parseAshby(strings.NewReader(body))

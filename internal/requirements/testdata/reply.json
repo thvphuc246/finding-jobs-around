@@ -1,0 +1,21 @@
+{
+  "id": "gen-1767225600-fixture",
+  "object": "chat.completion",
+  "created": 1767225600,
+  "model": "anthropic/claude-haiku-5.5",
+  "choices": [
+    {
+      "index": 0,
+      "finish_reason": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "{\"field\":\"software\",\"level\":\"mid\",\"must_have\":[[\"Java\",\"Kotlin\"],[\"Docker\"]],\"nice_to_have\":[\"Kubernetes\"]}"
+      }
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 1200,
+    "completion_tokens": 80,
+    "total_tokens": 1280
+  }
+}

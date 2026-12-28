@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"time"
+
+	"github.com/thvphuc246/finding-jobs-around/internal/requirements"
 )
 
 type MapLocation struct {
@@ -33,6 +35,7 @@ type MapJob struct {
 	OpenApplication bool
 	FirstSeenAt     time.Time
 	Skills          []string
+	Requirements    *requirements.Requirements
 }
 
 type JobLocation struct {
@@ -137,11 +140,13 @@ ORDER BY l.id`, source)
 
 func (s *Store) mapJobs(ctx context.Context, source string) ([]MapJob, []JobLocation, error) {
 	rows, err := s.pool.Query(ctx, `
-SELECT jl.job_id, jl.location_id, j.id, j.title, j.url, j.remote, j.open_application, j.first_seen_at, j.skills, l.city
+SELECT jl.job_id, jl.location_id, j.id, j.title, j.url, j.remote, j.open_application, j.first_seen_at, j.skills, l.city,
+       r.field, r.level, COALESCE(r.must_have::text, '[]'), COALESCE(r.nice_to_have, '{}')
 FROM job_locations jl
 JOIN jobs j ON j.id = jl.job_id
 JOIN companies c ON c.id = j.company_id
 JOIN locations l ON l.id = jl.location_id
+LEFT JOIN job_requirements r ON r.content_hash = j.content_hash AND r.field <> 'unclear' AND NOT j.open_application
 WHERE j.closed_at IS NULL
   AND c.inactive_at IS NULL
   AND c.source = $1
@@ -156,6 +161,9 @@ ORDER BY j.open_application, j.first_seen_at DESC, j.id, jl.location_id`, source
 	for rows.Next() {
 		var job MapJob
 		var assignment JobLocation
+		var reqField, reqLevel *string
+		var reqMustHave string
+		var reqNiceToHave []string
 		if err := rows.Scan(
 			&assignment.JobID,
 			&assignment.LocationID,
@@ -167,9 +175,18 @@ ORDER BY j.open_application, j.first_seen_at DESC, j.id, jl.location_id`, source
 			&job.FirstSeenAt,
 			&job.Skills,
 			&assignment.City,
+			&reqField,
+			&reqLevel,
+			&reqMustHave,
+			&reqNiceToHave,
 		); err != nil {
 			return nil, nil, fmt.Errorf("read map job: %w", err)
 		}
+		found, err := scanJobRequirements(reqField, reqLevel, reqMustHave, reqNiceToHave)
+		if err != nil {
+			return nil, nil, err
+		}
+		job.Requirements = found
 		job.LocationID = assignment.LocationID
 		jobs = append(jobs, job)
 		assignments = append(assignments, assignment)
