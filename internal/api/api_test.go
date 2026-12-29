@@ -292,7 +292,7 @@ func testDatabase(t *testing.T) (*store.Store, *pgx.Conn) {
 		t.Fatalf("init schema: %v", err)
 	}
 
-	if _, err := conn.Exec(ctx, "TRUNCATE companies, locations, users, login_failures RESTART IDENTITY CASCADE"); err != nil {
+	if _, err := conn.Exec(ctx, "TRUNCATE companies, locations, users, login_failures, job_requirements RESTART IDENTITY CASCADE"); err != nil {
 		t.Fatalf("truncate tables: %v", err)
 	}
 

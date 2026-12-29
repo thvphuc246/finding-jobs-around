@@ -64,6 +64,9 @@ CREATE TABLE IF NOT EXISTS jobs (
 );
 
 ALTER TABLE jobs ADD COLUMN IF NOT EXISTS skills text[] NOT NULL DEFAULT '{}';
+ALTER TABLE jobs ADD COLUMN IF NOT EXISTS description text NOT NULL DEFAULT '';
+ALTER TABLE jobs ADD COLUMN IF NOT EXISTS content_hash text
+    GENERATED ALWAYS AS (md5(title || E'\n' || description)) STORED;
 
 CREATE TABLE IF NOT EXISTS job_places (
     job_id bigint NOT NULL REFERENCES jobs (id),
@@ -76,6 +79,15 @@ CREATE TABLE IF NOT EXISTS job_locations (
     job_id bigint NOT NULL REFERENCES jobs (id),
     location_id bigint NOT NULL REFERENCES locations (id),
     PRIMARY KEY (job_id, location_id)
+);
+
+CREATE TABLE IF NOT EXISTS job_requirements (
+    content_hash text PRIMARY KEY,
+    field text NOT NULL,
+    level text NOT NULL,
+    must_have jsonb NOT NULL,
+    nice_to_have text[] NOT NULL,
+    read_at timestamptz NOT NULL
 );
 
 ALTER TABLE companies
@@ -133,3 +145,11 @@ CREATE TABLE IF NOT EXISTS login_failures (
     failed_at timestamptz NOT NULL
 );
 CREATE INDEX IF NOT EXISTS login_failures_login ON login_failures (login, failed_at);
+
+CREATE TABLE IF NOT EXISTS profiles (
+    user_id bigint PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+    field text NOT NULL,
+    level text NOT NULL,
+    skills text[] NOT NULL,
+    updated_at timestamptz NOT NULL
+);

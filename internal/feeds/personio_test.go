@@ -63,6 +63,44 @@ func TestParsePersonioSearch(t *testing.T) {
 	}
 }
 
+func TestParsePersonioDescriptions(t *testing.T) {
+	xmlBody := `<workzag-jobs>
+<position><id>1</id><name>Engineer</name><applyUrl>https://acme.jobs.personio.com/job/1</applyUrl><jobDescriptions><jobDescription><name>Tasks</name><value>Build with Python.</value></jobDescription></jobDescriptions></position>
+<position><id>2</id><name>Open application</name><applyUrl>https://acme.jobs.personio.com/job/2</applyUrl><jobDescriptions><jobDescription><name>Intro</name><value>Say hello.</value></jobDescription></jobDescriptions></position>
+</workzag-jobs>`
+	parsed, err := parsePersonio(strings.NewReader(xmlBody))
+	if err != nil {
+		t.Fatalf("parse xml: %v", err)
+	}
+	if len(parsed) != 2 {
+		t.Fatalf("parsed %d jobs, want 2", len(parsed))
+	}
+	if parsed[0].Description != "Tasks Build with Python." || strings.Contains(parsed[0].Description, "<") {
+		t.Errorf("normal description = %q", parsed[0].Description)
+	}
+	if len(parsed[0].Skills) == 0 {
+		t.Error("normal job has no skills")
+	}
+	if parsed[1].Description != "Intro Say hello." || len(parsed[1].Skills) != 0 {
+		t.Errorf("open application = %+v", parsed[1])
+	}
+
+	searchBody := `[{"id":1,"name":"Engineer","office":"Helsinki","description":"<p>Use Java.</p>"},{"id":2,"name":"Open application","office":"Helsinki","description":"<p>Hello.</p>"}]`
+	searchParsed, err := parsePersonio(strings.NewReader(searchBody))
+	if err != nil {
+		t.Fatalf("parse search: %v", err)
+	}
+	if len(searchParsed) != 2 {
+		t.Fatalf("search parsed %d jobs, want 2", len(searchParsed))
+	}
+	if searchParsed[0].Description != "Use Java." || len(searchParsed[0].Skills) == 0 {
+		t.Errorf("search normal job = %+v", searchParsed[0])
+	}
+	if searchParsed[1].Description != "Hello." || len(searchParsed[1].Skills) != 0 {
+		t.Errorf("search open application = %+v", searchParsed[1])
+	}
+}
+
 func TestFetchPersonioFallsBackToSearch(t *testing.T) {
 	searchJSON, err := io.ReadAll(openFixture(t, "personio-search.json"))
 	if err != nil {

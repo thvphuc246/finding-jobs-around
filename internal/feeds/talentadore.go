@@ -9,7 +9,6 @@ import (
 	"strings"
 
 	"github.com/thvphuc246/finding-jobs-around/internal/jobs"
-	"github.com/thvphuc246/finding-jobs-around/internal/skills"
 	"github.com/thvphuc246/finding-jobs-around/internal/useragent"
 )
 
@@ -82,9 +81,7 @@ func parseTalentadoreJSON(reader io.Reader) ([]jobs.Job, error) {
 		if !useragent.IsWebURL(job.URL) {
 			continue
 		}
-		if !job.OpenApplication {
-			job.Skills = skills.Extract(job.Title, entry.DescriptionText)
-		}
+		describe(&job, entry.DescriptionText)
 		job.PublishedAt = parseTimeLayouts(entry.StartDate, "2006-01-02T15:04:05")
 		job.Places = talentadorePlaces(entry.City, entry.Country, entry.Location)
 		parsed = append(parsed, job)
@@ -114,9 +111,7 @@ func parseTalentadoreRSS(reader io.Reader) ([]jobs.Job, error) {
 		if !useragent.IsWebURL(job.URL) {
 			continue
 		}
-		if !job.OpenApplication {
-			job.Skills = skills.Extract(job.Title, entry.Description)
-		}
+		describe(&job, entry.Description)
 		job.PublishedAt = parseHTTPDate(entry.PubDate)
 		job.Places = talentadorePlaces(entry.City, entry.Country, entry.Location)
 		parsed = append(parsed, job)

@@ -97,10 +97,12 @@ ORDER BY f.created_at DESC`, userID)
 
 func (s *Store) favouriteJobs(ctx context.Context, userID int64) ([]MapJob, error) {
 	rows, err := s.pool.Query(ctx, `
-SELECT j.company_id, j.id, j.title, j.url, j.remote, j.open_application, j.first_seen_at
+SELECT j.company_id, j.id, j.title, j.url, j.remote, j.open_application, j.first_seen_at,
+       r.field, r.level, COALESCE(r.must_have::text, '[]'), COALESCE(r.nice_to_have, '{}')
 FROM jobs j
 JOIN favourites f ON f.company_id = j.company_id AND f.user_id = $1
 JOIN companies c ON c.id = j.company_id
+LEFT JOIN job_requirements r ON r.content_hash = j.content_hash AND r.field <> 'unclear' AND NOT j.open_application
 WHERE j.closed_at IS NULL
   AND c.inactive_at IS NULL
   AND EXISTS (
@@ -121,6 +123,9 @@ ORDER BY j.open_application, j.first_seen_at DESC, j.id`, userID)
 	var jobs []MapJob
 	for rows.Next() {
 		var job MapJob
+		var reqField, reqLevel *string
+		var reqMustHave string
+		var reqNiceToHave []string
 		if err := rows.Scan(
 			&job.CompanyID,
 			&job.ID,
@@ -129,9 +134,18 @@ ORDER BY j.open_application, j.first_seen_at DESC, j.id`, userID)
 			&job.Remote,
 			&job.OpenApplication,
 			&job.FirstSeenAt,
+			&reqField,
+			&reqLevel,
+			&reqMustHave,
+			&reqNiceToHave,
 		); err != nil {
 			return nil, fmt.Errorf("read favourite job: %w", err)
 		}
+		found, err := scanJobRequirements(reqField, reqLevel, reqMustHave, reqNiceToHave)
+		if err != nil {
+			return nil, err
+		}
+		job.Requirements = found
 		jobs = append(jobs, job)
 	}
 	if err := rows.Err(); err != nil {

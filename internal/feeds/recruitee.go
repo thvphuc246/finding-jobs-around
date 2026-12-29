@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"github.com/thvphuc246/finding-jobs-around/internal/jobs"
-	"github.com/thvphuc246/finding-jobs-around/internal/skills"
 	"github.com/thvphuc246/finding-jobs-around/internal/useragent"
 )
 
@@ -52,9 +51,7 @@ func parseRecruitee(reader io.Reader) ([]jobs.Job, error) {
 		if !useragent.IsWebURL(job.URL) {
 			continue
 		}
-		if !job.OpenApplication {
-			job.Skills = skills.Extract(job.Title, entry.Description+"\n"+entry.Requirements)
-		}
+		describe(&job, entry.Description+"\n"+entry.Requirements)
 		job.PublishedAt = parseTimeLayouts(entry.PublishedAt, "2006-01-02 15:04:05 MST")
 		for _, place := range entry.Locations {
 			job.Places = append(job.Places, jobs.Place{

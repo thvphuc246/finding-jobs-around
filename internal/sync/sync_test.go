@@ -27,6 +27,7 @@ import (
 	"github.com/thvphuc246/finding-jobs-around/internal/feeds"
 	"github.com/thvphuc246/finding-jobs-around/internal/geocode"
 	"github.com/thvphuc246/finding-jobs-around/internal/members"
+	"github.com/thvphuc246/finding-jobs-around/internal/requirements"
 	"github.com/thvphuc246/finding-jobs-around/internal/store"
 	"github.com/thvphuc246/finding-jobs-around/internal/thehub"
 	"github.com/thvphuc246/finding-jobs-around/internal/useragent"
@@ -1066,6 +1067,377 @@ func TestRunSavesJobSkills(t *testing.T) {
 	}
 }
 
+func TestRunKeepsDescriptionWhenFeedHasNone(t *testing.T) {
+	db, conn := testDatabase(t)
+	geocoder := &fakeGeocoder{}
+	site := newFeedSite(t, jobsFeed(jobItem{
+		guid:        "job-a",
+		title:       "Engineer",
+		city:        "TURKU",
+		country:     "Finland",
+		description: "<p>Build services with Go.</p>",
+	}))
+	rows := companyRows(site.server.URL)
+	csv := careersURLRow(t, site)
+
+	firstRun := time.Date(2026, 11, 26, 3, 0, 0, 0, time.UTC)
+	deps := testDepsWithFeeds(t, db, geocoder, rows, csv, localFeeds())
+	deps.Now = firstRun
+	if _, err := Run(context.Background(), deps); err != nil {
+		t.Fatalf("first run: %v", err)
+	}
+	if got := jobDescription(t, conn, "job-a"); got != "Build services with Go." {
+		t.Fatalf("description after first run = %q", got)
+	}
+
+	site.setFeed(jobsFeed(jobItem{guid: "job-a", title: "Engineer", city: "TURKU", country: "Finland"}))
+	deps.Now = firstRun.Add(24 * time.Hour)
+	if _, err := Run(context.Background(), deps); err != nil {
+		t.Fatalf("second run: %v", err)
+	}
+	if got := jobDescription(t, conn, "job-a"); got != "Build services with Go." {
+		t.Errorf("description after empty feed = %q, want kept", got)
+	}
+}
+
+func TestRunReadsSmartRecruitersPageOnce(t *testing.T) {
+	db, conn := testDatabase(t)
+	pageFixture, err := os.ReadFile(filepath.Join("..", "feeds", "testdata", "smartrecruiters-job.html"))
+	if err != nil {
+		t.Fatalf("read page fixture: %v", err)
+	}
+	feed := `{"totalFound":2,"content":[{"id":"744000168167359","name":"Talent Acquisition Specialist","company":{"identifier":"IFS1"},"releasedDate":"2026-12-21T06:38:21.679Z","location":{"city":"Helsinki","country":"fi","remote":false,"hybrid":false,"fullLocation":"Helsinki, Finland"}},{"id":"2","name":"Open application","company":{"identifier":"IFS1"},"releasedDate":"2026-12-21T06:38:21.679Z","location":{"city":"Helsinki","country":"fi","remote":false,"hybrid":false,"fullLocation":"Helsinki, Finland"}}]}`
+	var pageRequests atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/robots.txt":
+			_, _ = io.WriteString(w, "User-agent: *\nAllow: /\n")
+		case "/v1/companies/IFS1/postings":
+			_, _ = io.WriteString(w, feed)
+		case "/IFS1/744000168167359":
+			pageRequests.Add(1)
+			_, _ = w.Write(pageFixture)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(server.Close)
+
+	target, err := url.Parse(server.URL)
+	if err != nil {
+		t.Fatalf("parse test server URL: %v", err)
+	}
+	client := &http.Client{Transport: rewriteTransport{target: target}}
+	careersPath := writeCareers(t, careersRow{id: "1", name: "Acme Oy", url: "https://careers.smartrecruiters.com/IFS1"})
+	deps := testDepsWithFeeds(t, db, &fakeGeocoder{}, companyRows("https://acme.example"), careersPath, &feeds.Client{HTTP: client})
+	deps.Now = time.Date(2026, 12, 3, 3, 0, 0, 0, time.UTC)
+
+	report, err := Run(context.Background(), deps)
+	if err != nil {
+		t.Fatalf("first run: %v", err)
+	}
+	if report.JobsOpen != 2 || report.DescriptionsFailed != 0 {
+		t.Fatalf("report = %+v, want 2 jobs and no description failures", report)
+	}
+	if got := pageRequests.Load(); got != 1 {
+		t.Fatalf("page requests = %d, want 1", got)
+	}
+	description := jobDescription(t, conn, "744000168167359")
+	if !strings.Contains(description, "IFS is a billion-dollar revenue company") || strings.Contains(description, "<") {
+		t.Fatalf("description = %q, want plain text from the job page", description)
+	}
+	if got := jobDescription(t, conn, "2"); got != "" {
+		t.Errorf("open application description = %q, want empty", got)
+	}
+
+	deps.Now = deps.Now.Add(24 * time.Hour)
+	report, err = Run(context.Background(), deps)
+	if err != nil {
+		t.Fatalf("second run: %v", err)
+	}
+	if got := pageRequests.Load(); got != 1 {
+		t.Errorf("page requests after second run = %d, want still 1", got)
+	}
+	if got := jobDescription(t, conn, "744000168167359"); got != description {
+		t.Errorf("description after second run changed to %q", got)
+	}
+}
+
+func TestRunReadsEachAdOnce(t *testing.T) {
+	db, conn := testDatabase(t)
+	aiServer, requests := newAIReplyServer(t, `{"field":"software","level":"mid","must_have":[["Java"]],"nice_to_have":[]}`)
+	site := newFeedSite(t, jobsFeed(
+		jobItem{guid: "job-a", title: "Backend Developer", city: "TURKU", country: "Finland", description: "<p>Build services with Java.</p>"},
+		jobItem{guid: "job-b", title: "Backend Developer", city: "TURKU", country: "Finland", description: "<p>Build services with Java.</p>"},
+	))
+	deps := testDepsWithFeeds(t, db, &fakeGeocoder{}, companyRows(site.server.URL), careersURLRow(t, site), localFeeds())
+	deps.Requirements = testRequirementsReader(aiServer)
+	deps.Now = time.Date(2026, 12, 3, 3, 0, 0, 0, time.UTC)
+
+	report, err := Run(context.Background(), deps)
+	if err != nil {
+		t.Fatalf("first run: %v", err)
+	}
+	if report.RequirementsRead != 1 || report.RequirementsFailed != 0 {
+		t.Fatalf("report = %+v, want 1 ad read and 0 failed", report)
+	}
+	if got := requests.Load(); got != 1 {
+		t.Fatalf("AI requests = %d, want 1 for both jobs", got)
+	}
+	if got := count(t, conn, "SELECT count(*) FROM job_requirements"); got != 1 {
+		t.Fatalf("job_requirements rows = %d, want 1", got)
+	}
+	var field, level string
+	var mustHave []byte
+	if err := conn.QueryRow(context.Background(), "SELECT field, level, must_have FROM job_requirements").Scan(&field, &level, &mustHave); err != nil {
+		t.Fatalf("read requirements: %v", err)
+	}
+	if field != "software" || level != "mid" || !strings.Contains(string(mustHave), `"Java"`) {
+		t.Errorf("stored requirements = %s/%s/%s", field, level, mustHave)
+	}
+
+	deps.Now = deps.Now.Add(24 * time.Hour)
+	report, err = Run(context.Background(), deps)
+	if err != nil {
+		t.Fatalf("second run: %v", err)
+	}
+	if got := requests.Load(); got != 1 {
+		t.Errorf("AI requests after second run = %d, want still 1", got)
+	}
+	if report.RequirementsRead != 0 || report.RequirementsFailed != 0 {
+		t.Errorf("second report = %+v, want no reads", report)
+	}
+}
+
+func TestRunRereadsChangedAd(t *testing.T) {
+	db, conn := testDatabase(t)
+	aiServer, requests := newAIReplyServer(t, `{"field":"software","level":"mid","must_have":[["Java"]],"nice_to_have":[]}`)
+	site := newFeedSite(t, jobsFeed(jobItem{guid: "job-a", title: "Backend Developer", city: "TURKU", country: "Finland", description: "<p>Build services with Java.</p>"}))
+	deps := testDepsWithFeeds(t, db, &fakeGeocoder{}, companyRows(site.server.URL), careersURLRow(t, site), localFeeds())
+	deps.Requirements = testRequirementsReader(aiServer)
+	deps.Now = time.Date(2026, 12, 3, 3, 0, 0, 0, time.UTC)
+
+	if _, err := Run(context.Background(), deps); err != nil {
+		t.Fatalf("first run: %v", err)
+	}
+	if got := requests.Load(); got != 1 {
+		t.Fatalf("AI requests = %d, want 1", got)
+	}
+
+	site.setFeed(jobsFeed(jobItem{guid: "job-a", title: "Backend Developer", city: "TURKU", country: "Finland", description: "<p>Build services with Kotlin.</p>"}))
+	deps.Now = deps.Now.Add(24 * time.Hour)
+	report, err := Run(context.Background(), deps)
+	if err != nil {
+		t.Fatalf("second run: %v", err)
+	}
+	if got := requests.Load(); got != 2 {
+		t.Errorf("AI requests after change = %d, want 2", got)
+	}
+	if report.RequirementsRead != 1 || report.RequirementsFailed != 0 {
+		t.Errorf("second report = %+v, want 1 ad read", report)
+	}
+	if got := count(t, conn, "SELECT count(*) FROM job_requirements"); got != 2 {
+		t.Errorf("job_requirements rows = %d, want 2", got)
+	}
+}
+
+func TestRunSkipsOpenApplications(t *testing.T) {
+	db, conn := testDatabase(t)
+	aiServer, requests := newAIReplyServer(t, `{"field":"software","level":"mid","must_have":[],"nice_to_have":[]}`)
+	site := newFeedSite(t, jobsFeed(jobItem{guid: "job-open", title: "Open application", city: "TURKU", country: "Finland", description: "<p>Tell us about yourself.</p>"}))
+	deps := testDepsWithFeeds(t, db, &fakeGeocoder{}, companyRows(site.server.URL), careersURLRow(t, site), localFeeds())
+	deps.Requirements = testRequirementsReader(aiServer)
+	deps.Now = time.Date(2026, 12, 3, 3, 0, 0, 0, time.UTC)
+
+	report, err := Run(context.Background(), deps)
+	if err != nil {
+		t.Fatalf("run: %v", err)
+	}
+	if got := requests.Load(); got != 0 {
+		t.Errorf("AI requests = %d, want 0 for an open application", got)
+	}
+	if report.RequirementsRead != 0 || report.RequirementsFailed != 0 {
+		t.Errorf("report = %+v, want no reads", report)
+	}
+	if got := count(t, conn, "SELECT count(*) FROM job_requirements"); got != 0 {
+		t.Errorf("job_requirements rows = %d, want 0", got)
+	}
+}
+
+func TestRunSurvivesAIFailure(t *testing.T) {
+	db, conn := testDatabase(t)
+	var requests atomic.Int32
+	aiServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests.Add(1)
+		w.WriteHeader(http.StatusInternalServerError)
+		_, _ = io.WriteString(w, `{"error":{"message":"upstream failed"}}`)
+	}))
+	t.Cleanup(aiServer.Close)
+	site := newFeedSite(t, jobsFeed(jobItem{guid: "job-a", title: "Backend Developer", city: "TURKU", country: "Finland", description: "<p>Build services with Java.</p>"}))
+	deps := testDepsWithFeeds(t, db, &fakeGeocoder{}, companyRows(site.server.URL), careersURLRow(t, site), localFeeds())
+	deps.Requirements = testRequirementsReader(aiServer)
+	deps.Now = time.Date(2026, 12, 3, 3, 0, 0, 0, time.UTC)
+
+	report, err := Run(context.Background(), deps)
+	if err != nil {
+		t.Fatalf("run: %v", err)
+	}
+	if report.JobsOpen != 1 {
+		t.Errorf("JobsOpen = %d, want 1", report.JobsOpen)
+	}
+	if report.RequirementsFailed != 1 || report.RequirementsRead != 0 {
+		t.Errorf("report = %+v, want 1 failed read", report)
+	}
+	if got := requests.Load(); got != 1 {
+		t.Errorf("AI requests = %d, want 1", got)
+	}
+	if got := count(t, conn, "SELECT count(*) FROM jobs"); got != 1 {
+		t.Errorf("jobs in database = %d, want 1", got)
+	}
+	if got := count(t, conn, "SELECT count(*) FROM job_requirements"); got != 0 {
+		t.Errorf("job_requirements rows = %d, want 0", got)
+	}
+}
+
+func TestRunStopsOnAccountError(t *testing.T) {
+	db, conn := testDatabase(t)
+	var requests atomic.Int32
+	secondArrived := make(chan struct{})
+	aiServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch requests.Add(1) {
+		case 1:
+			select {
+			case <-secondArrived:
+			case <-time.After(5 * time.Second):
+			}
+			w.WriteHeader(http.StatusUnauthorized)
+			_, _ = io.WriteString(w, `{"error":{"message":"bad key"}}`)
+		case 2:
+			close(secondArrived)
+			_, _ = io.Copy(io.Discard, r.Body)
+			<-r.Context().Done()
+		default:
+			_, _ = io.Copy(io.Discard, r.Body)
+			<-r.Context().Done()
+		}
+	}))
+	t.Cleanup(aiServer.Close)
+	site := newFeedSite(t, jobsFeed(
+		jobItem{guid: "job-a", title: "Backend Developer", city: "TURKU", country: "Finland", description: "<p>Build services with Java.</p>"},
+		jobItem{guid: "job-b", title: "Data Engineer", city: "TURKU", country: "Finland", description: "<p>Build pipelines with Python.</p>"},
+	))
+	var logOutput strings.Builder
+	deps := testDepsWithFeeds(t, db, &fakeGeocoder{}, companyRows(site.server.URL), careersURLRow(t, site), localFeeds())
+	deps.Requirements = testRequirementsReader(aiServer)
+	deps.Now = time.Date(2026, 12, 3, 3, 0, 0, 0, time.UTC)
+	deps.Log = slog.New(slog.NewTextHandler(&logOutput, nil))
+
+	report, err := Run(context.Background(), deps)
+	if err != nil {
+		t.Fatalf("run: %v", err)
+	}
+	if report.JobsOpen != 2 {
+		t.Errorf("JobsOpen = %d, want 2", report.JobsOpen)
+	}
+	if got := count(t, conn, "SELECT count(*) FROM jobs"); got != 2 {
+		t.Errorf("jobs in database = %d, want 2", got)
+	}
+	if report.RequirementsRead != 0 {
+		t.Errorf("RequirementsRead = %d, want 0", report.RequirementsRead)
+	}
+	if got := strings.Count(logOutput.String(), "openrouter refused the account; stopping new ad reads"); got != 1 {
+		t.Errorf("account warnings = %d, want 1; log: %s", got, logOutput.String())
+	}
+}
+
+func TestRunWithoutReader(t *testing.T) {
+	db, conn := testDatabase(t)
+	site := newFeedSite(t, jobsFeed(jobItem{guid: "job-a", title: "Backend Developer", city: "TURKU", country: "Finland", description: "<p>Build services with Java.</p>"}))
+	var logOutput strings.Builder
+	deps := testDepsWithFeeds(t, db, &fakeGeocoder{}, companyRows(site.server.URL), careersURLRow(t, site), localFeeds())
+	deps.Now = time.Date(2026, 12, 3, 3, 0, 0, 0, time.UTC)
+	deps.Log = slog.New(slog.NewTextHandler(&logOutput, nil))
+
+	report, err := Run(context.Background(), deps)
+	if err != nil {
+		t.Fatalf("run: %v", err)
+	}
+	if report.JobsOpen != 1 {
+		t.Errorf("JobsOpen = %d, want 1", report.JobsOpen)
+	}
+	if report.RequirementsRead != 0 || report.RequirementsFailed != 0 {
+		t.Errorf("report = %+v, want no reads", report)
+	}
+	if got := strings.Count(logOutput.String(), "requirements reader is not configured"); got != 1 {
+		t.Errorf("configuration warnings = %d, want 1; log: %s", got, logOutput.String())
+	}
+	if got := count(t, conn, "SELECT count(*) FROM job_requirements"); got != 0 {
+		t.Errorf("job_requirements rows = %d, want 0", got)
+	}
+}
+
+func TestSaveRequirementsWithoutSkills(t *testing.T) {
+	db, conn := testDatabase(t)
+	at := time.Date(2026, 12, 3, 3, 0, 0, 0, time.UTC)
+	if err := db.SaveRequirements(context.Background(), "hash-1", requirements.Requirements{Field: "software", Level: "mid"}, at); err != nil {
+		t.Fatalf("save requirements: %v", err)
+	}
+	var mustHave string
+	var niceToHave []string
+	var readAt time.Time
+	if err := conn.QueryRow(context.Background(), "SELECT must_have::text, nice_to_have, read_at FROM job_requirements WHERE content_hash = 'hash-1'").Scan(&mustHave, &niceToHave, &readAt); err != nil {
+		t.Fatalf("read requirements: %v", err)
+	}
+	if mustHave != "[]" {
+		t.Errorf("must_have = %s, want []", mustHave)
+	}
+	if len(niceToHave) != 0 {
+		t.Errorf("nice_to_have = %v, want empty", niceToHave)
+	}
+	if !readAt.Equal(at) {
+		t.Errorf("read_at = %v, want %v", readAt, at)
+	}
+}
+
+func aiCompletion(content string) string {
+	body, err := json.Marshal(map[string]any{
+		"choices": []map[string]any{{
+			"finish_reason": "stop",
+			"message":       map[string]string{"role": "assistant", "content": content},
+		}},
+	})
+	if err != nil {
+		panic(err)
+	}
+	return string(body)
+}
+
+func newAIReplyServer(t *testing.T, content string) (*httptest.Server, *atomic.Int32) {
+	t.Helper()
+	var requests atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/chat/completions" {
+			http.NotFound(w, r)
+			return
+		}
+		requests.Add(1)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, aiCompletion(content))
+	}))
+	t.Cleanup(server.Close)
+	return server, &requests
+}
+
+func testRequirementsReader(server *httptest.Server) *requirements.Reader {
+	return &requirements.Reader{
+		HTTP:       server.Client(),
+		BaseURL:    server.URL,
+		Key:        "test-key",
+		Model:      "test-model",
+		RetryDelay: time.Millisecond,
+	}
+}
+
 func TestRunKeepsFirstSeenAt(t *testing.T) {
 	db, conn := testDatabase(t)
 	geocoder := &fakeGeocoder{}
@@ -1719,6 +2091,15 @@ ORDER BY jl.location_id`, guid)
 	}
 }
 
+func jobDescription(t *testing.T, conn *pgx.Conn, guid string) string {
+	t.Helper()
+	var description string
+	if err := conn.QueryRow(context.Background(), "SELECT description FROM jobs WHERE guid = $1", guid).Scan(&description); err != nil {
+		t.Fatalf("read description for job %s: %v", guid, err)
+	}
+	return description
+}
+
 func jobSkills(t *testing.T, conn *pgx.Conn, guid string) []string {
 	t.Helper()
 	var skills []string
@@ -1938,7 +2319,7 @@ func testDatabase(t *testing.T) (*store.Store, *pgx.Conn) {
 		t.Fatalf("init schema: %v", err)
 	}
 
-	if _, err := conn.Exec(ctx, "TRUNCATE companies, locations, users RESTART IDENTITY CASCADE"); err != nil {
+	if _, err := conn.Exec(ctx, "TRUNCATE companies, locations, users, job_requirements RESTART IDENTITY CASCADE"); err != nil {
 		t.Fatalf("truncate tables: %v", err)
 	}
 

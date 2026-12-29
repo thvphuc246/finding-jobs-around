@@ -7,11 +7,13 @@ export default function AccountMenu({
   onOpenAuth,
   onLoggedOut,
   onShowFavourites,
+  onShowProfile,
 }: {
   auth: Auth
   onOpenAuth: () => void
   onLoggedOut: () => void
   onShowFavourites: () => void
+  onShowProfile: () => void
 }) {
   const [open, setOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -93,6 +95,16 @@ export default function AccountMenu({
           {auth.user.username}
         </button>
         <div className="account-menu" role="menu" hidden={!open}>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false)
+              onShowProfile()
+            }}
+          >
+            Job profile
+          </button>
           <button
             type="button"
             role="menuitem"

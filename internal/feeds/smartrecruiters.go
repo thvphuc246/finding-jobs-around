@@ -11,7 +11,6 @@ import (
 	"strings"
 
 	"github.com/thvphuc246/finding-jobs-around/internal/jobs"
-	"github.com/thvphuc246/finding-jobs-around/internal/skills"
 	"github.com/thvphuc246/finding-jobs-around/internal/useragent"
 )
 
@@ -62,9 +61,7 @@ func smartRecruitersJobs(entries []smartRecruitersJob) []jobs.Job {
 		if company != "" && job.GUID != "" {
 			job.URL = "https://jobs.smartrecruiters.com/" + company + "/" + url.PathEscape(job.GUID)
 		}
-		if !job.OpenApplication {
-			job.Skills = skills.Extract(job.Title, "")
-		}
+		describe(&job, "")
 		job.PublishedAt = parseRFC3339(entry.ReleasedDate)
 		job.Places = smartRecruitersPlaces(entry.Location)
 		parsed = append(parsed, job)

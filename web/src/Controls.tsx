@@ -2,7 +2,14 @@ import { useState } from 'react'
 import type { SkillCount } from './filter'
 import { STATUS, STATUS_ORDER } from './geo'
 import { parseSource, SOURCE_LABEL, SOURCE_ORDER } from './source'
-import type { HiringStatus, Source } from './types'
+import type { Grade, HiringStatus, Source } from './types'
+
+const GRADES: { grade: Grade; label: string }[] = [
+  { grade: 'A', label: 'Strong match' },
+  { grade: 'B', label: 'Good fit' },
+  { grade: 'C', label: 'Long shot' },
+  { grade: 'D', label: 'No connection' },
+]
 
 function ChevronIcon() {
   return (
@@ -29,6 +36,9 @@ type Props = {
   onQueryChange: (value: string) => void
   statuses: ReadonlySet<HiringStatus>
   onToggleStatus: (status: HiringStatus) => void
+  hasProfile: boolean
+  grades: ReadonlySet<Grade>
+  onToggleGrade: (grade: Grade) => void
   availableSkills: SkillCount[]
   skills: ReadonlySet<string>
   onToggleSkill: (skill: string) => void
@@ -44,6 +54,9 @@ export default function Controls({
   onQueryChange,
   statuses,
   onToggleStatus,
+  hasProfile,
+  grades,
+  onToggleGrade,
   availableSkills,
   skills,
   onToggleSkill,
@@ -148,6 +161,20 @@ export default function Controls({
               </label>
             ))}
           </fieldset>
+          {hasProfile ? (
+            <fieldset className="statuses" aria-label="Grade">
+              {GRADES.map(({ grade, label }) => (
+                <label key={grade}>
+                  <input
+                    type="checkbox"
+                    checked={grades.has(grade)}
+                    onChange={() => onToggleGrade(grade)}
+                  />
+                  {grade} {label}
+                </label>
+              ))}
+            </fieldset>
+          ) : null}
           <p className="controls-count" aria-live="polite">
             {shown} of {total} Locations
           </p>

@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/thvphuc246/finding-jobs-around/internal/jobs"
-	"github.com/thvphuc246/finding-jobs-around/internal/skills"
 	"github.com/thvphuc246/finding-jobs-around/internal/useragent"
 )
 
@@ -59,9 +58,7 @@ func parseAshby(reader io.Reader) ([]jobs.Job, error) {
 		if !useragent.IsWebURL(job.URL) {
 			continue
 		}
-		if !job.OpenApplication {
-			job.Skills = skills.Extract(job.Title, entry.DescriptionPlain)
-		}
+		describe(&job, entry.DescriptionPlain)
 		job.PublishedAt = parseRFC3339(entry.PublishedAt)
 		job.Places = ashbyPlaces(entry)
 		parsed = append(parsed, job)

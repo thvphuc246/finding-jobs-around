@@ -2,8 +2,38 @@ package skills
 
 import (
 	"reflect"
+	"strings"
 	"testing"
 )
+
+func TestPlainText(t *testing.T) {
+	fragment := "<p>Java\x00 " + string([]byte{0xff}) + " and\n\tPython</p>"
+	if got, want := PlainText(fragment), "Java and Python"; got != want {
+		t.Errorf("PlainText(%q) = %q, want %q", fragment, got, want)
+	}
+}
+
+func TestNames(t *testing.T) {
+	names := Names()
+	seen := make(map[string]bool, len(names))
+	for _, name := range names {
+		key := strings.ToLower(name)
+		if seen[key] {
+			t.Errorf("duplicate name %q", name)
+		}
+		seen[key] = true
+	}
+	for i := 1; i < len(names); i++ {
+		if strings.ToLower(names[i-1]) > strings.ToLower(names[i]) {
+			t.Errorf("names not sorted: %q before %q", names[i-1], names[i])
+		}
+	}
+	for _, want := range []string{"Java", "PostgreSQL", "Finnish", "Figma", "Contract Law"} {
+		if !seen[strings.ToLower(want)] {
+			t.Errorf("Names() missing %q", want)
+		}
+	}
+}
 
 func TestExtract(t *testing.T) {
 	tests := []struct {
@@ -45,6 +75,7 @@ func TestExtract(t *testing.T) {
 			description: "&nbsp;Docker&amp;Kubernetes",
 			want:        []string{"Docker", "Kubernetes"},
 		},
+		{name: "Finnish is profile only", title: "Developer", description: "<p>Finnish and Swedish</p>", want: []string{}},
 		{name: "Sales Manager", title: "Sales Manager", description: "<p>AWS</p>", want: []string{}},
 		{name: "Myyntipäällikkö", title: "Myyntipäällikkö", description: "<p>AWS</p>", want: []string{}},
 		{name: "Product Owner", title: "Product Owner", description: "<p>AWS</p>", want: []string{}},

@@ -2,17 +2,20 @@ import { afterEach, describe, expect, test } from 'bun:test'
 import {
   addFavourite,
   deleteAccount,
+  deleteProfile,
   fetchFavourites,
   fetchLocations,
   fetchMe,
   fetchNotifications,
+  fetchProfile,
   login,
   markJobsSeen,
   recheckCompany,
   removeFavourite,
+  saveProfile,
   signup,
 } from './api'
-import type { Location } from './types'
+import type { Location, Profile } from './types'
 
 const originalFetch = globalThis.fetch
 
@@ -152,6 +155,88 @@ describe('deleteAccount', () => {
     stubFetch(() => new Response(JSON.stringify({ error: 'password is wrong' }), { status: 401 }))
 
     expect(await deleteAccount('wrong')).toBe('wrong-password')
+  })
+})
+
+describe('fetchProfile', () => {
+  test('returns the profile data on 200', async () => {
+    const data = {
+      profile: { field: 'software', level: 'mid', skills: ['Go'] },
+      skills: ['Go', 'React'],
+    }
+    stubFetch(() => new Response(JSON.stringify(data), { status: 200 }))
+
+    expect(await fetchProfile(new AbortController().signal)).toEqual(data)
+  })
+
+  test('returns null on 401', async () => {
+    stubFetch(() => new Response(JSON.stringify({ error: 'not logged in' }), { status: 401 }))
+
+    expect(await fetchProfile(new AbortController().signal)).toBeNull()
+  })
+
+  test('throws on 500', async () => {
+    stubFetch(() => new Response(JSON.stringify({ error: 'boom' }), { status: 500 }))
+
+    expect(fetchProfile(new AbortController().signal)).rejects.toThrow()
+  })
+})
+
+const profile: Profile = { field: 'software', level: 'mid', skills: ['Go'] }
+
+describe('saveProfile', () => {
+  test('sends PUT with the JSON body and returns null on 204', async () => {
+    let requested = ''
+    let init: RequestInit | undefined
+    globalThis.fetch = ((input: string | URL | Request, options?: RequestInit) => {
+      requested = String(input)
+      init = options
+      return Promise.resolve(new Response(null, { status: 204 }))
+    }) as unknown as typeof fetch
+
+    expect(await saveProfile(profile)).toBeNull()
+    expect(requested).toBe('/api/profile')
+    expect(init?.method).toBe('PUT')
+    expect(init?.headers).toEqual({ 'Content-Type': 'application/json' })
+    expect(JSON.parse(String(init?.body))).toEqual(profile)
+  })
+
+  test('returns the server message on 400', async () => {
+    stubFetch(
+      () => new Response(JSON.stringify({ error: 'Pick at least one skill.' }), { status: 400 }),
+    )
+
+    expect(await saveProfile(profile)).toBe('Pick at least one skill.')
+  })
+
+  test('returns a generic error on a network failure', async () => {
+    globalThis.fetch = (() => Promise.reject(new Error('offline'))) as unknown as typeof fetch
+
+    expect(await saveProfile(profile)).toBe('Something went wrong. Try again.')
+  })
+})
+
+describe('deleteProfile', () => {
+  test('sends DELETE with an empty JSON body', async () => {
+    let requested = ''
+    let init: RequestInit | undefined
+    globalThis.fetch = ((input: string | URL | Request, options?: RequestInit) => {
+      requested = String(input)
+      init = options
+      return Promise.resolve(new Response(null, { status: 204 }))
+    }) as unknown as typeof fetch
+
+    expect(await deleteProfile()).toBe(true)
+    expect(requested).toBe('/api/profile')
+    expect(init?.method).toBe('DELETE')
+    expect(init?.headers).toEqual({ 'Content-Type': 'application/json' })
+    expect(JSON.parse(String(init?.body))).toEqual({})
+  })
+
+  test('returns false on failure', async () => {
+    stubFetch(() => new Response(JSON.stringify({ error: 'boom' }), { status: 500 }))
+
+    expect(await deleteProfile()).toBe(false)
   })
 })
 

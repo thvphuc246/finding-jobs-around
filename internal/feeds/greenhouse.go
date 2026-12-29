@@ -10,7 +10,6 @@ import (
 	"strings"
 
 	"github.com/thvphuc246/finding-jobs-around/internal/jobs"
-	"github.com/thvphuc246/finding-jobs-around/internal/skills"
 	"github.com/thvphuc246/finding-jobs-around/internal/useragent"
 )
 
@@ -55,9 +54,7 @@ func parseGreenhouse(reader io.Reader) ([]jobs.Job, error) {
 		if !useragent.IsWebURL(job.URL) {
 			continue
 		}
-		if !job.OpenApplication {
-			job.Skills = skills.Extract(job.Title, content)
-		}
+		describe(&job, content)
 		job.PublishedAt = parseRFC3339(entry.FirstPublished)
 		job.Places = jobs.PlacesFromText(entry.Location.Name)
 		parsed = append(parsed, job)

@@ -5,7 +5,15 @@ import (
 	"time"
 
 	"github.com/thvphuc246/finding-jobs-around/internal/jobs"
+	"github.com/thvphuc246/finding-jobs-around/internal/skills"
 )
+
+func describe(job *jobs.Job, content string) {
+	job.Description = skills.PlainText(content)
+	if !job.OpenApplication {
+		job.Skills = skills.Extract(job.Title, content)
+	}
+}
 
 func parseTimeLayouts(raw string, layouts ...string) *time.Time {
 	raw = strings.TrimSpace(raw)

@@ -12,7 +12,6 @@ import (
 	"strings"
 
 	"github.com/thvphuc246/finding-jobs-around/internal/jobs"
-	"github.com/thvphuc246/finding-jobs-around/internal/skills"
 	"github.com/thvphuc246/finding-jobs-around/internal/useragent"
 )
 
@@ -81,9 +80,7 @@ func parsePersonioXML(reader io.Reader) ([]jobs.Job, error) {
 		if !useragent.IsWebURL(job.URL) {
 			job.URL = ""
 		}
-		if !job.OpenApplication {
-			job.Skills = skills.Extract(job.Title, personioDescriptions(entry.JobDescriptions))
-		}
+		describe(&job, personioDescriptions(entry.JobDescriptions))
 		job.PublishedAt = parseRFC3339(entry.CreatedAt)
 		texts := append([]string{entry.Office}, entry.AdditionalOffices.Office...)
 		job.Places = jobs.PlacesFromText(texts...)
@@ -106,9 +103,7 @@ func parsePersonioSearch(reader io.Reader) ([]jobs.Job, error) {
 			Remote:          jobs.RemoteStatus(false, false),
 			OpenApplication: jobs.IsOpenApplication(title),
 		}
-		if !job.OpenApplication {
-			job.Skills = skills.Extract(job.Title, entry.Description)
-		}
+		describe(&job, entry.Description)
 		texts := append([]string{entry.Office}, entry.Offices...)
 		job.Places = jobs.PlacesFromText(texts...)
 		parsed = append(parsed, job)

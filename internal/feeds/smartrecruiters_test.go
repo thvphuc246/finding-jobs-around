@@ -30,6 +30,9 @@ func TestParseSmartRecruiters(t *testing.T) {
 	if first.Remote != "none" || first.OpenApplication {
 		t.Errorf("first remote/open = %q/%v", first.Remote, first.OpenApplication)
 	}
+	if first.Description != "" {
+		t.Errorf("first Description = %q, want empty", first.Description)
+	}
 	if first.PublishedAt == nil || !first.PublishedAt.Equal(published) {
 		t.Errorf("PublishedAt = %v, want %v", first.PublishedAt, published)
 	}

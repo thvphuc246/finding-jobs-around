@@ -142,6 +142,7 @@ func buildFavourites(companies []store.FavouriteCompany, jobs []store.MapJob, no
 				OpenApplication: job.OpenApplication,
 				Remote:          job.Remote,
 				OtherPlaces:     []Place{},
+				Requirements:    apiRequirements(job.Requirements),
 			})
 		}
 		careersReadable := company.CareersURL != nil && !company.CareersUnreachable && !company.CareersIsWebsite

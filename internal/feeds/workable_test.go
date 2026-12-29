@@ -38,6 +38,26 @@ func TestParseWorkableDedupesAndMergesPlaces(t *testing.T) {
 	}
 }
 
+func TestParseWorkableDescriptions(t *testing.T) {
+	body := `{"jobs":[{"title":"Backend Developer","shortcode":"a","url":"https://apply.workable.com/j/a","description":"<p>We use Java.</p>"},{"title":"Open application","shortcode":"b","url":"https://apply.workable.com/j/b","description":"<p>Say hello.</p>"}]}`
+	parsed, err := parseWorkable(strings.NewReader(body))
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if len(parsed) != 2 {
+		t.Fatalf("parsed %d jobs, want 2", len(parsed))
+	}
+	if parsed[0].Description != "We use Java." || strings.Contains(parsed[0].Description, "<") {
+		t.Errorf("normal description = %q", parsed[0].Description)
+	}
+	if len(parsed[0].Skills) == 0 {
+		t.Error("normal job has no skills")
+	}
+	if parsed[1].Description != "Say hello." || len(parsed[1].Skills) != 0 {
+		t.Errorf("open application = %+v", parsed[1])
+	}
+}
+
 func TestParseWorkableEmptyBrokenAndDelay(t *testing.T) {
 	parsed, err := parseWorkable(strings.NewReader(`{"jobs":[]}`))
 	if err != nil || len(parsed) != 0 {

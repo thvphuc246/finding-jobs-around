@@ -161,6 +161,39 @@ var vocabulary = []entry{
 	{canonical: "SharePoint"},
 }
 
+var profileOnly = []string{
+	"Finnish",
+	"Swedish",
+	"Figma",
+	"UX Research",
+	"UI Design",
+	"Project Management",
+	"Product Management",
+	"Scrum",
+	"Requirements Analysis",
+	"ITIL",
+	"Networking",
+	"Cyber Security",
+	"Test Automation",
+	"Embedded Systems",
+	"Electronics",
+	"B2B Sales",
+	"Account Management",
+	"Customer Success",
+	"Customer Support",
+	"Digital Marketing",
+	"Content Marketing",
+	"SEO",
+	"Communications",
+	"Recruiting",
+	"HR Management",
+	"Payroll",
+	"Accounting",
+	"Financial Reporting",
+	"Procurement",
+	"Contract Law",
+}
+
 var denyTerms = []denyTerm{
 	{text: "sales"},
 	{text: "myynti*"},
@@ -281,4 +314,28 @@ func plainText(fragment string) string {
 		}
 	}
 	return builder.String()
+}
+
+func PlainText(fragment string) string {
+	cleaned := strings.ReplaceAll(strings.ToValidUTF8(fragment, ""), "\x00", "")
+	text := plainText(cleaned)
+	text = strings.ReplaceAll(text, "\x00", "")
+	text = strings.ToValidUTF8(text, "")
+	return strings.Join(strings.Fields(text), " ")
+}
+
+func Names() []string {
+	names := make([]string, 0, len(vocabulary)+len(profileOnly))
+	for _, item := range vocabulary {
+		names = append(names, item.canonical)
+	}
+	names = append(names, profileOnly...)
+	sort.Slice(names, func(i, j int) bool {
+		left, right := strings.ToLower(names[i]), strings.ToLower(names[j])
+		if left == right {
+			return names[i] < names[j]
+		}
+		return left < right
+	})
+	return names
 }

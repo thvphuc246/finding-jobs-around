@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"time"
 
 	"github.com/thvphuc246/finding-jobs-around/internal/jobs"
@@ -109,7 +110,22 @@ func (c *Client) fetchAndParse(ctx context.Context, kind Kind, feedURL string, p
 }
 
 func (c *Client) get(ctx context.Context, kind Kind, feedURL string) ([]byte, error) {
-	status, _, body, err := c.fetcher(kind).Get(ctx, feedURL, maxFeedBytes)
+	requestURL := feedURL
+	switch kind {
+	case Workable:
+		withDetails, err := withQueryParam(feedURL, "details", "true")
+		if err != nil {
+			return nil, fmt.Errorf("build workable feed URL: %w", err)
+		}
+		requestURL = withDetails
+	case Breezy:
+		withDetails, err := withQueryParam(feedURL, "verbose", "true")
+		if err != nil {
+			return nil, fmt.Errorf("build breezy feed URL: %w", err)
+		}
+		requestURL = withDetails
+	}
+	status, _, body, err := c.fetcher(kind).Get(ctx, requestURL, maxFeedBytes)
 	if err != nil {
 		return nil, fmt.Errorf("fetch feed: %w", err)
 	}
@@ -117,6 +133,17 @@ func (c *Client) get(ctx context.Context, kind Kind, feedURL string) ([]byte, er
 		return nil, &statusError{status: status}
 	}
 	return body, nil
+}
+
+func withQueryParam(rawURL, key, value string) (string, error) {
+	parsed, err := url.Parse(rawURL)
+	if err != nil {
+		return "", err
+	}
+	query := parsed.Query()
+	query.Set(key, value)
+	parsed.RawQuery = query.Encode()
+	return parsed.String(), nil
 }
 
 func (c *Client) validate(ctx context.Context, kind Kind, feedURL string) (string, bool, error) {

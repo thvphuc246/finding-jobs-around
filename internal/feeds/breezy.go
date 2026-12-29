@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/thvphuc246/finding-jobs-around/internal/jobs"
-	"github.com/thvphuc246/finding-jobs-around/internal/skills"
 	"github.com/thvphuc246/finding-jobs-around/internal/useragent"
 )
 
@@ -24,6 +23,7 @@ type breezyJob struct {
 	ID            string           `json:"id"`
 	Name          string           `json:"name"`
 	URL           string           `json:"url"`
+	Description   string           `json:"description"`
 	PublishedDate string           `json:"published_date"`
 	Location      breezyLocation   `json:"location"`
 	Locations     []breezyLocation `json:"locations"`
@@ -47,9 +47,7 @@ func parseBreezy(reader io.Reader) ([]jobs.Job, error) {
 		if !useragent.IsWebURL(job.URL) {
 			continue
 		}
-		if !job.OpenApplication {
-			job.Skills = skills.Extract(job.Title, "")
-		}
+		describe(&job, entry.Description)
 		job.PublishedAt = parseRFC3339(entry.PublishedDate)
 		job.Places = breezyPlaces(entry)
 		parsed = append(parsed, job)

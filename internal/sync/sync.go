@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	stdsync "sync"
 	"time"
 
 	"github.com/thvphuc246/finding-jobs-around/internal/careers"
@@ -12,34 +13,42 @@ import (
 	"github.com/thvphuc246/finding-jobs-around/internal/feeds"
 	"github.com/thvphuc246/finding-jobs-around/internal/geocode"
 	"github.com/thvphuc246/finding-jobs-around/internal/members"
+	"github.com/thvphuc246/finding-jobs-around/internal/requirements"
 	"github.com/thvphuc246/finding-jobs-around/internal/store"
 	"github.com/thvphuc246/finding-jobs-around/internal/thehub"
 )
 
-const careersRecheckAfter = 7 * 24 * time.Hour
+const (
+	careersRecheckAfter = 7 * 24 * time.Hour
+	requirementsWorkers = 4
+	requirementsTimeout = 20 * time.Minute
+)
 
 type Report struct {
-	Companies       int
-	Locations       int
-	NewlyInactive   int
-	Closed          int
-	Precise         int
-	Approximate     int
-	NotFound        int
-	CSVOverrides    int
-	DetectedFound   int
-	DetectedNone    int
-	DetectedBlocked int
-	Unreachable     int
-	FeedsFound      int
-	FeedsFailed     int
-	JobsOpen        int
-	OpenedToday     int
-	ClosedToday     int
-	HubCompanies    int
-	HubSkipped      int
-	HubFailed       bool
-	ExpiredSessions int
+	Companies          int
+	Locations          int
+	NewlyInactive      int
+	Closed             int
+	Precise            int
+	Approximate        int
+	NotFound           int
+	CSVOverrides       int
+	DetectedFound      int
+	DetectedNone       int
+	DetectedBlocked    int
+	Unreachable        int
+	FeedsFound         int
+	FeedsFailed        int
+	JobsOpen           int
+	OpenedToday        int
+	ClosedToday        int
+	DescriptionsFailed int
+	RequirementsRead   int
+	RequirementsFailed int
+	HubCompanies       int
+	HubSkipped         int
+	HubFailed          bool
+	ExpiredSessions    int
 }
 
 type Geocoder interface {
@@ -55,6 +64,7 @@ type Deps struct {
 	CareersPath  string
 	ClosuresPath string
 	Feeds        *feeds.Client
+	Requirements *requirements.Reader
 	RecheckFeeds bool
 	Now          time.Time
 	Log          *slog.Logger
@@ -266,5 +276,114 @@ func Run(ctx context.Context, deps Deps) (Report, error) {
 		report.ClosedToday += stats.Closed
 	}
 
+	undescribed, err := deps.Store.UndescribedJobs(ctx, string(feeds.SmartRecruiters))
+	if err != nil {
+		return report, err
+	}
+	for _, job := range undescribed {
+		description, err := deps.Feeds.PageDescription(ctx, job.URL)
+		if err != nil {
+			report.DescriptionsFailed++
+			deps.Log.Warn("read smartrecruiters page failed", "job_id", job.ID, "url", job.URL, "error", err)
+			continue
+		}
+		if err := deps.Store.SaveDescription(ctx, job.ID, description); err != nil {
+			return report, err
+		}
+	}
+
+	if deps.Requirements == nil {
+		deps.Log.Warn("requirements reader is not configured; skipping new ads")
+		return report, nil
+	}
+	if err := readRequirements(ctx, deps, &report); err != nil {
+		return report, err
+	}
+
 	return report, nil
+}
+
+func readRequirements(ctx context.Context, deps Deps, report *Report) error {
+	ads, err := deps.Store.UnreadAds(ctx)
+	if err != nil {
+		return err
+	}
+	if len(ads) == 0 {
+		return nil
+	}
+
+	readCtx, cancel := context.WithTimeout(ctx, requirementsTimeout)
+	defer cancel()
+
+	var (
+		mu          stdsync.Mutex
+		dbErr       error
+		accountOnce stdsync.Once
+	)
+	failDB := func(err error) {
+		mu.Lock()
+		if dbErr == nil {
+			dbErr = err
+		}
+		mu.Unlock()
+		cancel()
+	}
+
+	queue := make(chan store.UnreadAd)
+	go func() {
+		defer close(queue)
+		for _, ad := range ads {
+			select {
+			case <-readCtx.Done():
+				return
+			case queue <- ad:
+			}
+		}
+	}()
+
+	var workers stdsync.WaitGroup
+	for range requirementsWorkers {
+		workers.Add(1)
+		go func() {
+			defer workers.Done()
+			for ad := range queue {
+				if readCtx.Err() != nil {
+					continue
+				}
+				found, err := deps.Requirements.Read(readCtx, ad.Title, ad.Description)
+				if err != nil {
+					if errors.Is(err, requirements.ErrAccount) {
+						accountOnce.Do(func() {
+							deps.Log.Warn("openrouter refused the account; stopping new ad reads", "error", err)
+							mu.Lock()
+							report.RequirementsFailed++
+							mu.Unlock()
+							cancel()
+						})
+						continue
+					}
+					if readCtx.Err() != nil {
+						continue
+					}
+					mu.Lock()
+					report.RequirementsFailed++
+					mu.Unlock()
+					deps.Log.Warn("read job ad requirements failed", "title", ad.Title, "error", err)
+					continue
+				}
+				if err := deps.Store.SaveRequirements(ctx, ad.ContentHash, found, deps.Now); err != nil {
+					failDB(err)
+					continue
+				}
+				mu.Lock()
+				report.RequirementsRead++
+				mu.Unlock()
+			}
+		}()
+	}
+	workers.Wait()
+
+	mu.Lock()
+	defer mu.Unlock()
+	return dbErr
 }

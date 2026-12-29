@@ -7,6 +7,25 @@ export type OtherPlace = {
   locationId: number | null
 }
 
+export type Grade = 'A' | 'B' | 'C' | 'D'
+
+export type JobRequirements = {
+  field: string
+  level: string
+  mustHave: string[][]
+}
+
+export type Profile = {
+  field: string
+  level: string
+  skills: string[]
+}
+
+export type ProfileData = {
+  profile: Profile | null
+  skills: string[]
+}
+
 export type Job = {
   id: number
   title: string
@@ -16,6 +35,8 @@ export type Job = {
   remote: string
   skills: string[]
   otherPlaces: OtherPlace[]
+  requirements: JobRequirements | null
+  grade?: Grade | null
 }
 
 export type Location = {
