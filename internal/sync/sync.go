@@ -350,7 +350,7 @@ func readRequirements(ctx context.Context, deps Deps, report *Report) error {
 				if readCtx.Err() != nil {
 					continue
 				}
-				found, err := deps.Requirements.Read(readCtx, ad.Title, ad.Description)
+				found, err := deps.Requirements.Read(readCtx, ad.Company, ad.Title, ad.Description)
 				if err != nil {
 					if errors.Is(err, requirements.ErrAccount) {
 						accountOnce.Do(func() {

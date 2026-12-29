@@ -1165,7 +1165,7 @@ func TestRunReadsSmartRecruitersPageOnce(t *testing.T) {
 
 func TestRunReadsEachAdOnce(t *testing.T) {
 	db, conn := testDatabase(t)
-	aiServer, requests := newAIReplyServer(t, `{"field":"software","level":"mid","must_have":[["Java"]],"nice_to_have":[]}`)
+	aiServer, requests := newAIReplyServer(t, `{"field":"software","level":"mid","must_have":[["Java"]],"nice_to_have":[],"employment_type":"contract","outsourced":false}`)
 	site := newFeedSite(t, jobsFeed(
 		jobItem{guid: "job-a", title: "Backend Developer", city: "TURKU", country: "Finland", description: "<p>Build services with Java.</p>"},
 		jobItem{guid: "job-b", title: "Backend Developer", city: "TURKU", country: "Finland", description: "<p>Build services with Java.</p>"},
@@ -1187,13 +1187,14 @@ func TestRunReadsEachAdOnce(t *testing.T) {
 	if got := count(t, conn, "SELECT count(*) FROM job_requirements"); got != 1 {
 		t.Fatalf("job_requirements rows = %d, want 1", got)
 	}
-	var field, level string
+	var field, level, employmentType string
+	var outsourced bool
 	var mustHave []byte
-	if err := conn.QueryRow(context.Background(), "SELECT field, level, must_have FROM job_requirements").Scan(&field, &level, &mustHave); err != nil {
+	if err := conn.QueryRow(context.Background(), "SELECT field, level, must_have, employment_type, outsourced FROM job_requirements").Scan(&field, &level, &mustHave, &employmentType, &outsourced); err != nil {
 		t.Fatalf("read requirements: %v", err)
 	}
-	if field != "software" || level != "mid" || !strings.Contains(string(mustHave), `"Java"`) {
-		t.Errorf("stored requirements = %s/%s/%s", field, level, mustHave)
+	if field != "software" || level != "mid" || !strings.Contains(string(mustHave), `"Java"`) || employmentType != "contract" || outsourced {
+		t.Errorf("stored requirements = %s/%s/%s/%s/%v", field, level, mustHave, employmentType, outsourced)
 	}
 
 	deps.Now = deps.Now.Add(24 * time.Hour)
@@ -1211,7 +1212,7 @@ func TestRunReadsEachAdOnce(t *testing.T) {
 
 func TestRunRereadsChangedAd(t *testing.T) {
 	db, conn := testDatabase(t)
-	aiServer, requests := newAIReplyServer(t, `{"field":"software","level":"mid","must_have":[["Java"]],"nice_to_have":[]}`)
+	aiServer, requests := newAIReplyServer(t, `{"field":"software","level":"mid","must_have":[["Java"]],"nice_to_have":[],"employment_type":"contract","outsourced":false}`)
 	site := newFeedSite(t, jobsFeed(jobItem{guid: "job-a", title: "Backend Developer", city: "TURKU", country: "Finland", description: "<p>Build services with Java.</p>"}))
 	deps := testDepsWithFeeds(t, db, &fakeGeocoder{}, companyRows(site.server.URL), careersURLRow(t, site), localFeeds())
 	deps.Requirements = testRequirementsReader(aiServer)
@@ -1241,9 +1242,89 @@ func TestRunRereadsChangedAd(t *testing.T) {
 	}
 }
 
+func TestRunRereadsAdsWithoutEmploymentType(t *testing.T) {
+	db, conn := testDatabase(t)
+	aiServer, requests := newAIReplyServer(t, `{"field":"software","level":"mid","must_have":[["Java"]],"nice_to_have":[],"employment_type":"freelance","outsourced":true}`)
+	site := newFeedSite(t, jobsFeed(jobItem{guid: "job-a", title: "Backend Developer", city: "TURKU", country: "Finland", description: "<p>Build services with Java.</p>"}))
+	deps := testDepsWithFeeds(t, db, &fakeGeocoder{}, companyRows(site.server.URL), careersURLRow(t, site), localFeeds())
+	deps.Requirements = testRequirementsReader(aiServer)
+	deps.Now = time.Date(2026, 12, 3, 3, 0, 0, 0, time.UTC)
+
+	if _, err := Run(context.Background(), deps); err != nil {
+		t.Fatalf("first run: %v", err)
+	}
+	if got := requests.Load(); got != 1 {
+		t.Fatalf("AI requests = %d, want 1", got)
+	}
+
+	if _, err := conn.Exec(context.Background(), "UPDATE job_requirements SET employment_type = NULL, outsourced = NULL"); err != nil {
+		t.Fatalf("clear employment type: %v", err)
+	}
+
+	deps.Now = deps.Now.Add(24 * time.Hour)
+	if _, err := Run(context.Background(), deps); err != nil {
+		t.Fatalf("second run: %v", err)
+	}
+	if got := requests.Load(); got != 2 {
+		t.Errorf("AI requests after second run = %d, want 2", got)
+	}
+	if got := count(t, conn, "SELECT count(*) FROM job_requirements"); got != 1 {
+		t.Fatalf("job_requirements rows = %d, want 1", got)
+	}
+	var employmentType string
+	var outsourced bool
+	if err := conn.QueryRow(context.Background(), "SELECT employment_type, outsourced FROM job_requirements").Scan(&employmentType, &outsourced); err != nil {
+		t.Fatalf("read requirements: %v", err)
+	}
+	if employmentType != "freelance" || !outsourced {
+		t.Errorf("stored employment type = %s/%v, want freelance/true", employmentType, outsourced)
+	}
+
+	deps.Now = deps.Now.Add(24 * time.Hour)
+	if _, err := Run(context.Background(), deps); err != nil {
+		t.Fatalf("third run: %v", err)
+	}
+	if got := requests.Load(); got != 2 {
+		t.Errorf("AI requests after third run = %d, want still 2", got)
+	}
+}
+
+func TestRunSendsCompanyName(t *testing.T) {
+	db, _ := testDatabase(t)
+	var userMessage string
+	aiServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			Messages []struct {
+				Role    string `json:"role"`
+				Content string `json:"content"`
+			} `json:"messages"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Errorf("decode request: %v", err)
+		}
+		if len(body.Messages) == 2 {
+			userMessage = body.Messages[1].Content
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, aiCompletion(`{"field":"software","level":"mid","must_have":[["Java"]],"nice_to_have":[],"employment_type":"contract","outsourced":false}`))
+	}))
+	t.Cleanup(aiServer.Close)
+	site := newFeedSite(t, jobsFeed(jobItem{guid: "job-a", title: "Backend Developer", city: "TURKU", country: "Finland", description: "<p>Build services with Java.</p>"}))
+	deps := testDepsWithFeeds(t, db, &fakeGeocoder{}, companyRows(site.server.URL), careersURLRow(t, site), localFeeds())
+	deps.Requirements = testRequirementsReader(aiServer)
+	deps.Now = time.Date(2026, 12, 3, 3, 0, 0, 0, time.UTC)
+
+	if _, err := Run(context.Background(), deps); err != nil {
+		t.Fatalf("run: %v", err)
+	}
+	if !strings.HasPrefix(userMessage, "Company: Acme Oy\nTitle: Backend Developer") {
+		t.Errorf("user message = %q, want it to start with Company: Acme Oy and the title", userMessage)
+	}
+}
+
 func TestRunSkipsOpenApplications(t *testing.T) {
 	db, conn := testDatabase(t)
-	aiServer, requests := newAIReplyServer(t, `{"field":"software","level":"mid","must_have":[],"nice_to_have":[]}`)
+	aiServer, requests := newAIReplyServer(t, `{"field":"software","level":"mid","must_have":[],"nice_to_have":[],"employment_type":"contract","outsourced":false}`)
 	site := newFeedSite(t, jobsFeed(jobItem{guid: "job-open", title: "Open application", city: "TURKU", country: "Finland", description: "<p>Tell us about yourself.</p>"}))
 	deps := testDepsWithFeeds(t, db, &fakeGeocoder{}, companyRows(site.server.URL), careersURLRow(t, site), localFeeds())
 	deps.Requirements = testRequirementsReader(aiServer)

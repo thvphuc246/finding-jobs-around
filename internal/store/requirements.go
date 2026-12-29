@@ -11,13 +11,14 @@ import (
 
 type UnreadAd struct {
 	ContentHash string
+	Company     string
 	Title       string
 	Description string
 }
 
 func (s *Store) UnreadAds(ctx context.Context) ([]UnreadAd, error) {
 	rows, err := s.pool.Query(ctx, `
-SELECT DISTINCT ON (j.content_hash) j.content_hash, j.title, j.description
+SELECT DISTINCT ON (j.content_hash) j.content_hash, c.name, j.title, j.description
 FROM jobs j
 JOIN companies c ON c.id = j.company_id
 WHERE j.closed_at IS NULL
@@ -37,6 +38,7 @@ WHERE j.closed_at IS NULL
       SELECT 1
       FROM job_requirements r
       WHERE r.content_hash = j.content_hash
+        AND r.employment_type IS NOT NULL
   )
 ORDER BY j.content_hash, j.id`)
 	if err != nil {
@@ -47,7 +49,7 @@ ORDER BY j.content_hash, j.id`)
 	var ads []UnreadAd
 	for rows.Next() {
 		var ad UnreadAd
-		if err := rows.Scan(&ad.ContentHash, &ad.Title, &ad.Description); err != nil {
+		if err := rows.Scan(&ad.ContentHash, &ad.Company, &ad.Title, &ad.Description); err != nil {
 			return nil, fmt.Errorf("read unread ad: %w", err)
 		}
 		ads = append(ads, ad)
@@ -84,14 +86,16 @@ func scanJobRequirements(field, level *string, mustHaveJSON string, niceToHave [
 
 func (s *Store) SaveRequirements(ctx context.Context, contentHash string, found requirements.Requirements, at time.Time) error {
 	if _, err := s.pool.Exec(ctx, `
-INSERT INTO job_requirements (content_hash, field, level, must_have, nice_to_have, read_at)
-VALUES ($1, $2, $3, COALESCE($4::jsonb, '[]'), COALESCE($5::text[], '{}'), $6)
+INSERT INTO job_requirements (content_hash, field, level, must_have, nice_to_have, employment_type, outsourced, read_at)
+VALUES ($1, $2, $3, COALESCE($4::jsonb, '[]'), COALESCE($5::text[], '{}'), $6, $7, $8)
 ON CONFLICT (content_hash) DO UPDATE
 SET field = EXCLUDED.field,
     level = EXCLUDED.level,
     must_have = EXCLUDED.must_have,
     nice_to_have = EXCLUDED.nice_to_have,
-    read_at = EXCLUDED.read_at`, contentHash, found.Field, found.Level, found.MustHave, found.NiceToHave, at); err != nil {
+    employment_type = EXCLUDED.employment_type,
+    outsourced = EXCLUDED.outsourced,
+    read_at = EXCLUDED.read_at`, contentHash, found.Field, found.Level, found.MustHave, found.NiceToHave, found.EmploymentType, found.Outsourced, at); err != nil {
 		return fmt.Errorf("save requirements for %s: %w", contentHash, err)
 	}
 	return nil

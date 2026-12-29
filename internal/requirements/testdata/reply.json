@@ -9,7 +9,7 @@
       "finish_reason": "stop",
       "message": {
         "role": "assistant",
-        "content": "{\"field\":\"software\",\"level\":\"mid\",\"must_have\":[[\"Java\",\"Kotlin\"],[\"Docker\"]],\"nice_to_have\":[\"Kubernetes\"]}"
+        "content": "{\"field\":\"software\",\"level\":\"mid\",\"must_have\":[[\"Java\",\"Kotlin\"],[\"Docker\"]],\"nice_to_have\":[\"Kubernetes\"],\"employment_type\":\"contract\",\"outsourced\":false}"
       }
     }
   ],
