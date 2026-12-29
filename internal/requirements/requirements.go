@@ -27,10 +27,12 @@ const (
 var ErrAccount = errors.New("openrouter refused the account")
 
 type Requirements struct {
-	Field      string
-	Level      string
-	MustHave   [][]string
-	NiceToHave []string
+	Field          string
+	Level          string
+	MustHave       [][]string
+	NiceToHave     []string
+	EmploymentType string
+	Outsourced     bool
 }
 
 type Reader struct {
@@ -83,10 +85,12 @@ type chatResponse struct {
 }
 
 type replyBody struct {
-	Field      string     `json:"field"`
-	Level      string     `json:"level"`
-	MustHave   [][]string `json:"must_have"`
-	NiceToHave []string   `json:"nice_to_have"`
+	Field          string     `json:"field"`
+	Level          string     `json:"level"`
+	MustHave       [][]string `json:"must_have"`
+	NiceToHave     []string   `json:"nice_to_have"`
+	EmploymentType string     `json:"employment_type"`
+	Outsourced     *bool      `json:"outsourced"`
 }
 
 var profileFields = []string{
@@ -108,6 +112,8 @@ var profileFields = []string{
 
 var profileLevels = []string{"junior", "mid", "senior", "lead"}
 
+var employmentTypes = []string{"contract", "freelance", "internship"}
+
 var canonicalSkills = buildSkillIndex()
 
 func buildSkillIndex() map[string]string {
@@ -126,7 +132,7 @@ func ProfileLevels() []string {
 	return append([]string(nil), profileLevels...)
 }
 
-func (r *Reader) Read(ctx context.Context, title, description string) (Requirements, error) {
+func (r *Reader) Read(ctx context.Context, company, title, description string) (Requirements, error) {
 	baseURL := r.BaseURL
 	if baseURL == "" {
 		baseURL = DefaultBaseURL
@@ -140,7 +146,7 @@ func (r *Reader) Read(ctx context.Context, title, description string) (Requireme
 		client = http.DefaultClient
 	}
 
-	requestBody, err := json.Marshal(buildRequest(model, title, description))
+	requestBody, err := json.Marshal(buildRequest(model, company, title, description))
 	if err != nil {
 		return Requirements{}, fmt.Errorf("encode openrouter request: %w", err)
 	}
@@ -181,7 +187,7 @@ func (r *Reader) Read(ctx context.Context, title, description string) (Requireme
 	}
 }
 
-func buildRequest(model, title, description string) chatRequest {
+func buildRequest(model, company, title, description string) chatRequest {
 	schema := map[string]any{
 		"type": "object",
 		"properties": map[string]any{
@@ -201,8 +207,15 @@ func buildRequest(model, title, description string) chatRequest {
 				"type":  "array",
 				"items": map[string]any{"type": "string"},
 			},
+			"employment_type": map[string]any{
+				"type": "string",
+				"enum": employmentTypes,
+			},
+			"outsourced": map[string]any{
+				"type": "boolean",
+			},
 		},
-		"required":             []string{"field", "level", "must_have", "nice_to_have"},
+		"required":             []string{"field", "level", "must_have", "nice_to_have", "employment_type", "outsourced"},
 		"additionalProperties": false,
 	}
 
@@ -215,7 +228,7 @@ func buildRequest(model, title, description string) chatRequest {
 		Model: model,
 		Messages: []chatMessage{
 			{Role: "system", Content: systemPrompt()},
-			{Role: "user", Content: userPrompt(title, description)},
+			{Role: "user", Content: userPrompt(company, title, description)},
 		},
 		MaxTokens:      4000,
 		Reasoning:      map[string]string{"effort": "low"},
@@ -232,17 +245,19 @@ field: the one field that best describes the daily work. Use "other" when no fie
 level: junior (trainee, intern, up to 2 years), mid (3 to 5 years, or a professional role with no stated seniority but some experience asked for), senior (senior in the title, or more than 5 years), lead (leads people, or is a lead, principal, architect, head or director). Use "unspecified" when the ad gives no clue.
 must_have: what the ad says is required. Each entry is a list of alternatives: "Java or Kotlin" is ["Java","Kotlin"], and "Docker" is ["Docker"].
 nice_to_have: what the ad calls a plus or an advantage.
+employment_type: how the person is engaged. "contract": an employment contract with an employer, permanent or fixed-term, full-time or part-time; use it also when the ad does not say. "freelance": the person invoices for the work through their own company or an invoicing service, for example as a freelancer or subcontractor. "internship": an intern, trainee, thesis worker or student summer job, paid or not. When the ad offers both employment and freelancing, use "contract".
+outsourced: true when the company that published the ad is a middleman for this job: it recruits for another company that will be the employer, or it finds client assignments for the person, as Witted, Talented, Academic Work and Barona do. false when the company hires for its own team, also when it is a consultancy or IT service company whose employees work on customer projects.
 
 Use only these exact skill names, and leave out anything that has no match:
 ` + strings.Join(skills.Names(), ", ")
 }
 
-func userPrompt(title, description string) string {
+func userPrompt(company, title, description string) string {
 	runes := []rune(description)
 	if len(runes) > maxDescriptionRunes {
 		description = string(runes[:maxDescriptionRunes])
 	}
-	return "Title: " + title + "\n\n" + description
+	return "Company: " + company + "\nTitle: " + title + "\n\n" + description
 }
 
 func decodeErrorMessage(body []byte) *openRouterError {
@@ -356,6 +371,13 @@ func parseReply(body []byte) (Requirements, error) {
 	if !ok {
 		return Requirements{}, fmt.Errorf("unknown level %q", reply.Level)
 	}
+	employmentType, ok := canonicalName(reply.EmploymentType, employmentTypes)
+	if !ok {
+		return Requirements{}, fmt.Errorf("unknown employment type %q", reply.EmploymentType)
+	}
+	if reply.Outsourced == nil {
+		return Requirements{}, fmt.Errorf("missing outsourced answer")
+	}
 
 	mustHave := make([][]string, 0, len(reply.MustHave))
 	for _, group := range reply.MustHave {
@@ -386,10 +408,12 @@ func parseReply(body []byte) (Requirements, error) {
 	}
 
 	return Requirements{
-		Field:      field,
-		Level:      level,
-		MustHave:   mustHave,
-		NiceToHave: niceToHave,
+		Field:          field,
+		Level:          level,
+		MustHave:       mustHave,
+		NiceToHave:     niceToHave,
+		EmploymentType: employmentType,
+		Outsourced:     *reply.Outsourced,
 	}, nil
 }
 

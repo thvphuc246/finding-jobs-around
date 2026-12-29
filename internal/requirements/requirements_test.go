@@ -103,15 +103,17 @@ func TestReadRequestAndValidReply(t *testing.T) {
 	t.Cleanup(server.Close)
 
 	reader := testReader(server, time.Millisecond)
-	got, err := reader.Read(context.Background(), "Backend Developer", "We need Java, Kotlin and Docker.")
+	got, err := reader.Read(context.Background(), "Acme Oy", "Backend Developer", "We need Java, Kotlin and Docker.")
 	if err != nil {
 		t.Fatalf("read: %v", err)
 	}
 	want := Requirements{
-		Field:      "software",
-		Level:      "mid",
-		MustHave:   [][]string{{"Java", "Kotlin"}, {"Docker"}},
-		NiceToHave: []string{"Kubernetes"},
+		Field:          "software",
+		Level:          "mid",
+		MustHave:       [][]string{{"Java", "Kotlin"}, {"Docker"}},
+		NiceToHave:     []string{"Kubernetes"},
+		EmploymentType: "contract",
+		Outsourced:     false,
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("requirements = %+v, want %+v", got, want)
@@ -137,11 +139,11 @@ func TestReadRequestAndValidReply(t *testing.T) {
 	if schema.Type != "object" || schema.AdditionalProperties {
 		t.Errorf("schema type/additionalProperties = %q/%v", schema.Type, schema.AdditionalProperties)
 	}
-	if !reflect.DeepEqual(schema.Required, []string{"field", "level", "must_have", "nice_to_have"}) {
+	if !reflect.DeepEqual(schema.Required, []string{"field", "level", "must_have", "nice_to_have", "employment_type", "outsourced"}) {
 		t.Errorf("schema required = %v", schema.Required)
 	}
-	if len(schema.Properties) != 4 {
-		t.Errorf("schema properties = %v, want 4", schema.Properties)
+	if len(schema.Properties) != 6 {
+		t.Errorf("schema properties = %v, want 6", schema.Properties)
 	}
 	var fieldProperty struct {
 		Type string   `json:"type"`
@@ -182,6 +184,16 @@ func TestReadRequestAndValidReply(t *testing.T) {
 	if mustHaveProperty.Type != "array" || mustHaveProperty.Items.Type != "array" || mustHaveProperty.Items.Items.Type != "string" {
 		t.Errorf("must_have property = %s", schema.Properties["must_have"])
 	}
+	var employmentTypeProperty struct {
+		Type string   `json:"type"`
+		Enum []string `json:"enum"`
+	}
+	if err := json.Unmarshal(schema.Properties["employment_type"], &employmentTypeProperty); err != nil {
+		t.Fatalf("decode employment_type property: %v", err)
+	}
+	if !reflect.DeepEqual(employmentTypeProperty.Enum, []string{"contract", "freelance", "internship"}) {
+		t.Errorf("employment_type enum = %v", employmentTypeProperty.Enum)
+	}
 
 	if len(requestBody.Messages) != 2 {
 		t.Fatalf("messages = %d, want 2", len(requestBody.Messages))
@@ -196,6 +208,8 @@ func TestReadRequestAndValidReply(t *testing.T) {
 		"level: junior",
 		"must_have: what the ad says is required.",
 		"nice_to_have: what the ad calls a plus or an advantage.",
+		"employment_type: how the person is engaged.",
+		"outsourced: true when",
 		"Java",
 		"Kotlin",
 		"Finnish",
@@ -205,27 +219,29 @@ func TestReadRequestAndValidReply(t *testing.T) {
 			t.Errorf("system prompt missing %q", wantPart)
 		}
 	}
-	if wantUser := "Title: Backend Developer\n\nWe need Java, Kotlin and Docker."; requestBody.Messages[1].Content != wantUser {
+	if wantUser := "Company: Acme Oy\nTitle: Backend Developer\n\nWe need Java, Kotlin and Docker."; requestBody.Messages[1].Content != wantUser {
 		t.Errorf("user message = %q, want %q", requestBody.Messages[1].Content, wantUser)
 	}
 }
 
 func TestReadNormalizesAndFiltersSkills(t *testing.T) {
-	content := `{"field":"SOFTWARE","level":"Mid","must_have":[["postgresql"],["java","kotlin"],["fortran","docker"],["brainfuck"],[]],"nice_to_have":["python","PYTHON","brainfuck","Finnish"]}`
+	content := `{"field":"SOFTWARE","level":"Mid","must_have":[["postgresql"],["java","kotlin"],["fortran","docker"],["brainfuck"],[]],"nice_to_have":["python","PYTHON","brainfuck","Finnish"],"employment_type":"Freelance","outsourced":true}`
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, completion(content, "stop"))
 	}))
 	t.Cleanup(server.Close)
 
-	got, err := testReader(server, time.Millisecond).Read(context.Background(), "Developer", "Java, Kotlin, PostgreSQL, Docker")
+	got, err := testReader(server, time.Millisecond).Read(context.Background(), "Acme Oy", "Developer", "Java, Kotlin, PostgreSQL, Docker")
 	if err != nil {
 		t.Fatalf("read: %v", err)
 	}
 	want := Requirements{
-		Field:      "software",
-		Level:      "mid",
-		MustHave:   [][]string{{"PostgreSQL"}, {"Java", "Kotlin"}, {"Docker"}},
-		NiceToHave: []string{"Python", "Finnish"},
+		Field:          "software",
+		Level:          "mid",
+		MustHave:       [][]string{{"PostgreSQL"}, {"Java", "Kotlin"}, {"Docker"}},
+		NiceToHave:     []string{"Python", "Finnish"},
+		EmploymentType: "freelance",
+		Outsourced:     true,
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("requirements = %+v, want %+v", got, want)
@@ -243,6 +259,9 @@ func TestReadReplyErrors(t *testing.T) {
 		{name: "invalid JSON content", body: completion(`not json`, "stop")},
 		{name: "unknown field", body: completion(`{"field":"cooking","level":"mid","must_have":[],"nice_to_have":[]}`, "stop")},
 		{name: "unknown level", body: completion(`{"field":"software","level":"principal","must_have":[],"nice_to_have":[]}`, "stop")},
+		{name: "unknown employment type", body: completion(`{"field":"software","level":"mid","must_have":[],"nice_to_have":[],"employment_type":"gig","outsourced":false}`, "stop")},
+		{name: "missing employment type", body: completion(`{"field":"software","level":"mid","must_have":[],"nice_to_have":[],"outsourced":false}`, "stop")},
+		{name: "missing outsourced", body: completion(`{"field":"software","level":"mid","must_have":[],"nice_to_have":[],"employment_type":"contract"}`, "stop")},
 		{name: "no choices", body: `{"choices":[]}`},
 		{name: "invalid outer JSON", body: `{`},
 	}
@@ -253,7 +272,7 @@ func TestReadReplyErrors(t *testing.T) {
 			}))
 			t.Cleanup(server.Close)
 
-			if _, err := testReader(server, time.Millisecond).Read(context.Background(), "Developer", "Text"); err == nil {
+			if _, err := testReader(server, time.Millisecond).Read(context.Background(), "Acme Oy", "Developer", "Text"); err == nil {
 				t.Fatal("read returned no error")
 			}
 		})
@@ -276,7 +295,7 @@ func TestReadRetries429ThenSucceeds(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 
-	got, err := testReader(server, time.Millisecond).Read(context.Background(), "Developer", "Text")
+	got, err := testReader(server, time.Millisecond).Read(context.Background(), "Acme Oy", "Developer", "Text")
 	if err != nil {
 		t.Fatalf("read: %v", err)
 	}
@@ -335,7 +354,7 @@ func TestReadUsesRetryAfterAndRateLimitReset(t *testing.T) {
 			t.Cleanup(server.Close)
 
 			started := time.Now()
-			if _, err := testReader(server, 5*time.Second).Read(context.Background(), "Developer", "Text"); err != nil {
+			if _, err := testReader(server, 5*time.Second).Read(context.Background(), "Acme Oy", "Developer", "Text"); err != nil {
 				t.Fatalf("read: %v", err)
 			}
 			if elapsed := time.Since(started); elapsed > time.Second {
@@ -395,7 +414,7 @@ func TestReadAccountAndForbiddenErrors(t *testing.T) {
 			}))
 			t.Cleanup(server.Close)
 
-			_, err := testReader(server, time.Millisecond).Read(context.Background(), "Developer", "Text")
+			_, err := testReader(server, time.Millisecond).Read(context.Background(), "Acme Oy", "Developer", "Text")
 			if err == nil {
 				t.Fatal("read returned no error")
 			}
@@ -425,7 +444,7 @@ func TestReadRetriesInFlight402ThenSucceeds(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 
-	if _, err := testReader(server, time.Millisecond).Read(context.Background(), "Developer", "Text"); err != nil {
+	if _, err := testReader(server, time.Millisecond).Read(context.Background(), "Acme Oy", "Developer", "Text"); err != nil {
 		t.Fatalf("read: %v", err)
 	}
 	if attempts.Load() != 2 {
@@ -457,13 +476,13 @@ func TestReadCutsLongDescriptionOnRuneBoundary(t *testing.T) {
 	t.Cleanup(server.Close)
 
 	description := strings.Repeat("ä", 20001)
-	if _, err := testReader(server, time.Millisecond).Read(context.Background(), "Developer", description); err != nil {
+	if _, err := testReader(server, time.Millisecond).Read(context.Background(), "Acme Oy", "Developer", description); err != nil {
 		t.Fatalf("read: %v", err)
 	}
 	if !utf8.ValidString(userMessage) {
 		t.Fatal("user message is not valid UTF-8")
 	}
-	want := "Title: Developer\n\n" + strings.Repeat("ä", 20000)
+	want := "Company: Acme Oy\nTitle: Developer\n\n" + strings.Repeat("ä", 20000)
 	if userMessage != want {
 		t.Errorf("user message length = %d runes, want %d", utf8.RuneCountInString(userMessage), utf8.RuneCountInString(want))
 	}

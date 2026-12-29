@@ -90,6 +90,10 @@ CREATE TABLE IF NOT EXISTS job_requirements (
     read_at timestamptz NOT NULL
 );
 
+ALTER TABLE job_requirements
+    ADD COLUMN IF NOT EXISTS employment_type text,
+    ADD COLUMN IF NOT EXISTS outsourced boolean;
+
 ALTER TABLE companies
     ADD COLUMN IF NOT EXISTS source text NOT NULL DEFAULT 'members' CHECK (source IN ('members', 'thehub')),
     ADD COLUMN IF NOT EXISTS source_key text;
