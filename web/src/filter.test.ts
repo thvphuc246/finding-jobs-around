@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { filterLocations, narrowJobs, skillCounts } from './filter'
+import { filterLocations, gradeCounts, narrowJobs, skillCounts } from './filter'
 import { STATUS_ORDER } from './geo'
 import type { Grade, HiringStatus, Job, Location } from './types'
 
@@ -313,5 +313,17 @@ describe('skillCounts', () => {
       { skill: 'React', count: 2 },
       { skill: 'Java', count: 1 },
     ])
+  })
+})
+
+describe('gradeCounts', () => {
+  test('counts a job at two locations once and skips jobs without a grade', () => {
+    const shared = job({ id: 7, grade: 'A' })
+    const locations = [
+      location({ id: 1, jobs: [shared, job({ id: 8, grade: 'C' }), job({ id: 9, grade: null })] }),
+      location({ id: 2, jobs: [shared, job({ id: 10, grade: 'A' }), job({ id: 11 })] }),
+    ]
+
+    expect(gradeCounts(locations)).toEqual({ A: 2, B: 0, C: 1, D: 0 })
   })
 })

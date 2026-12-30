@@ -1,3 +1,4 @@
+import GradeBadge from './GradeBadge'
 import { STATUS } from './geo'
 import { SOURCE_LABEL } from './source'
 import type { Auth, FavouriteCompany } from './types'
@@ -105,17 +106,7 @@ export default function FavouritesPage({
                                   {job.openApplication ? (
                                     <span className="tag tag-open">Open application</span>
                                   ) : null}
-                                  {showGrade ? (
-                                    <span
-                                      className={
-                                        job.grade === null
-                                          ? 'tag tag-grade-none'
-                                          : `tag tag-grade-${job.grade?.toLowerCase()}`
-                                      }
-                                    >
-                                      {job.grade === null ? 'Not graded' : `Grade ${job.grade}`}
-                                    </span>
-                                  ) : null}
+                                  {showGrade ? <GradeBadge grade={job.grade} /> : null}
                                 </span>
                               ) : null}
                             </span>

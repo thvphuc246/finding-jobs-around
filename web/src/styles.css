@@ -19,9 +19,7 @@
   --tone-3: light-dark(#7b4c00, #f2af48);
   --tone-4: light-dark(#7b358b, #d78de8);
   --tone-5: light-dark(#9a2929, #fe8b83);
-  --brand-ink: #171717;
-  --brand-place: #4fd1a5;
-  --brand-job: #f5b942;
+  --neutral-tone: light-dark(#475569, #a3b1c6);
   --motion-fast: 150ms;
   --motion-base: 220ms;
   --ease-out: cubic-bezier(0.2, 0, 0, 1);
@@ -84,9 +82,9 @@ body {
 
 .brand {
   margin: 0;
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: -0.025em;
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -0.045em;
 }
 
 .brand-link {
@@ -97,13 +95,17 @@ body {
   text-decoration: none;
 }
 
-.brand-tile {
+.brand-symbol {
   display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 7px;
-  background: var(--brand-ink);
+  color: var(--primary);
+}
+
+.brand-light {
+  font-weight: 400;
+}
+
+.brand-dot {
+  color: var(--primary);
 }
 
 .app-main {
@@ -249,9 +251,16 @@ body {
   flex-direction: column;
   gap: 10px;
   min-height: 0;
-  overflow: hidden;
+  max-height: calc(100dvh - 204px);
+  overflow: hidden auto;
   margin: 0 -4px;
   padding: 0 4px;
+  transition: overflow-y 0s var(--motion-base) allow-discrete;
+}
+
+.controls-filters[inert] .controls-filters-inner {
+  overflow-y: hidden;
+  transition: none;
 }
 
 .controls-filters-inner > :first-child {
@@ -408,6 +417,201 @@ body {
   margin: 0;
   padding: 0;
   border: 0;
+}
+
+.grade-a {
+  --grade-color: var(--tone-1);
+}
+
+.grade-b {
+  --grade-color: var(--tone-2);
+}
+
+.grade-c {
+  --grade-color: var(--tone-3);
+}
+
+.grade-d {
+  --grade-color: var(--neutral-tone);
+}
+
+.grades {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 0 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+
+.grades-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.grades-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  color: var(--primary);
+}
+
+.grades-heading {
+  flex: 1;
+  min-width: 0;
+}
+
+.grades-title,
+.grades-text {
+  margin: 0;
+}
+
+.grades-title {
+  font-weight: 600;
+}
+
+.grades-text {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--neutral-tone);
+}
+
+.grades-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.controls .grade-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--card)
+    linear-gradient(120deg, color-mix(in oklab, var(--grade-color) 5%, transparent), transparent);
+  transition:
+    border-color var(--motion-fast) var(--ease-out),
+    background-color var(--motion-fast) var(--ease-out);
+}
+
+.controls .grade-card:hover {
+  border-color: var(--grade-color);
+}
+
+.controls .grade-card:has(input:checked) {
+  border-color: color-mix(in oklab, var(--grade-color) 70%, var(--border));
+  background-color: color-mix(in oklab, var(--grade-color) 8%, var(--card));
+}
+
+.grade-card-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.grade-letter {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid color-mix(in oklab, var(--grade-color) 26%, transparent);
+  border-radius: 7px;
+  background: color-mix(in oklab, var(--grade-color) 12%, transparent);
+  color: var(--grade-color);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.controls .grade-card input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--grade-color);
+}
+
+.grade-card-title {
+  margin-top: 10px;
+  font-weight: 600;
+}
+
+.grade-card-text {
+  margin-top: 3px;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--neutral-tone);
+}
+
+.grade-card-footer {
+  margin-top: auto;
+  padding-top: 8px;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--neutral-tone);
+}
+
+.grade-card-footer strong {
+  font-weight: 600;
+  color: var(--grade-color);
+}
+
+.grade-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+}
+
+.grade-bars i {
+  width: 3px;
+  height: 7px;
+  border-radius: 1px;
+  background: var(--grade-color);
+}
+
+.grade-bars i:nth-child(2) {
+  height: 10px;
+}
+
+.grade-bars i:nth-child(3) {
+  height: 13px;
+}
+
+.grade-bars i:nth-child(4) {
+  height: 16px;
+}
+
+.grade-b i:nth-child(n + 4),
+.grade-c i:nth-child(n + 3),
+.grade-d i:nth-child(n + 2) {
+  background: color-mix(in oklab, var(--grade-color) 30%, transparent);
+}
+
+@media (width < 640px) {
+  .grades-icon,
+  .grades-text,
+  .grade-card-text {
+    display: none;
+  }
+
+  .grades-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .grade-card-title {
+    margin-top: 6px;
+  }
+
+  .grade-card-footer {
+    padding-top: 4px;
+  }
 }
 
 .swatch {
@@ -572,7 +776,7 @@ body {
 
 .guide-bar {
   height: 6px;
-  background: linear-gradient(90deg, var(--brand-place), var(--brand-job));
+  background: var(--primary);
 }
 
 .guide-close {
@@ -618,7 +822,8 @@ body {
   height: 48px;
   margin-bottom: 20px;
   border-radius: 12px;
-  background: var(--brand-ink);
+  background: var(--secondary);
+  color: var(--primary);
 }
 
 .eyebrow {
@@ -929,6 +1134,7 @@ body {
 .tags {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 5px;
 }
 
@@ -954,25 +1160,31 @@ body {
   color: var(--warning-foreground);
 }
 
-.tag-grade-a {
-  background: color-mix(in oklab, var(--tone-1) 15%, transparent);
-  color: var(--tone-1);
-}
-
-.tag-grade-b {
-  background: color-mix(in oklab, var(--tone-2) 15%, transparent);
-  color: var(--tone-2);
-}
-
-.tag-grade-c {
-  background: color-mix(in oklab, var(--tone-3) 15%, transparent);
-  color: var(--tone-3);
-}
-
-.tag-grade-d,
 .tag-grade-none {
   background: var(--secondary);
   color: var(--secondary-foreground);
+}
+
+.grade-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 7px 2px 2px;
+  border: 1px solid color-mix(in oklab, var(--grade-color) 30%, transparent);
+  border-radius: 6px;
+  background: color-mix(in oklab, var(--grade-color) 6%, var(--card));
+  color: var(--grade-color);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.grade-badge-letter {
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 4px;
+  background: color-mix(in oklab, var(--grade-color) 14%, transparent);
 }
 
 .places {

@@ -455,10 +455,13 @@ export default function App() {
               navigate('map')
             }}
           >
-            <span className="brand-tile">
-              <BrandMark size={22} />
+            <span className="brand-symbol">
+              <BrandMark size={28} />
             </span>
-            Finding jobs around
+            <span>
+              jobs<span className="brand-light">around</span>
+              <span className="brand-dot">.</span>
+            </span>
           </a>
         </h1>
         <div className="header-actions">
