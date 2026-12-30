@@ -12,7 +12,7 @@ import MapView, {
   type ViewStateChangeEvent,
 } from 'react-map-gl/maplibre'
 import Controls from './Controls'
-import { filterLocations, narrowJobs, skillCounts } from './filter'
+import { filterLocations, gradeCounts, narrowJobs, skillCounts } from './filter'
 import { boundsOf, STATUS, STATUS_ORDER, spreadOverlaps, toFeatureCollection } from './geo'
 import LocationPopup from './LocationPopup'
 import { readItem } from './storage'
@@ -78,6 +78,7 @@ export default function JobsMap({
 
   const placed = useMemo(() => spreadOverlaps(locations), [locations])
   const availableSkills = useMemo(() => skillCounts(locations), [locations])
+  const jobsPerGrade = useMemo(() => gradeCounts(locations), [locations])
   const visible = useMemo(
     () => filterLocations(placed, statuses, query, skills, activeGrades),
     [placed, statuses, query, skills, activeGrades],
@@ -121,6 +122,8 @@ export default function JobsMap({
       return next
     })
   }, [])
+
+  const clearGrades = useCallback(() => setGrades(NO_GRADES), [])
 
   const selectedEntry = useMemo(() => {
     if (selectedId === null) {
@@ -365,8 +368,10 @@ export default function JobsMap({
         statuses={statuses}
         onToggleStatus={toggleStatus}
         hasProfile={hasProfile}
+        gradeCounts={jobsPerGrade}
         grades={grades}
         onToggleGrade={toggleGrade}
+        onClearGrades={clearGrades}
         availableSkills={availableSkills}
         skills={skills}
         onToggleSkill={toggleSkill}

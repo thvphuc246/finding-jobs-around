@@ -1,15 +1,9 @@
 import { useState } from 'react'
 import type { SkillCount } from './filter'
+import GradeFilter from './GradeFilter'
 import { STATUS, STATUS_ORDER } from './geo'
 import { parseSource, SOURCE_LABEL, SOURCE_ORDER } from './source'
 import type { Grade, HiringStatus, Source } from './types'
-
-const GRADES: { grade: Grade; label: string }[] = [
-  { grade: 'A', label: 'Strong match' },
-  { grade: 'B', label: 'Good fit' },
-  { grade: 'C', label: 'Long shot' },
-  { grade: 'D', label: 'No connection' },
-]
 
 function ChevronIcon() {
   return (
@@ -37,8 +31,10 @@ type Props = {
   statuses: ReadonlySet<HiringStatus>
   onToggleStatus: (status: HiringStatus) => void
   hasProfile: boolean
+  gradeCounts: Record<Grade, number>
   grades: ReadonlySet<Grade>
   onToggleGrade: (grade: Grade) => void
+  onClearGrades: () => void
   availableSkills: SkillCount[]
   skills: ReadonlySet<string>
   onToggleSkill: (skill: string) => void
@@ -55,8 +51,10 @@ export default function Controls({
   statuses,
   onToggleStatus,
   hasProfile,
+  gradeCounts,
   grades,
   onToggleGrade,
+  onClearGrades,
   availableSkills,
   skills,
   onToggleSkill,
@@ -162,18 +160,12 @@ export default function Controls({
             ))}
           </fieldset>
           {hasProfile ? (
-            <fieldset className="statuses" aria-label="Grade">
-              {GRADES.map(({ grade, label }) => (
-                <label key={grade}>
-                  <input
-                    type="checkbox"
-                    checked={grades.has(grade)}
-                    onChange={() => onToggleGrade(grade)}
-                  />
-                  {grade} {label}
-                </label>
-              ))}
-            </fieldset>
+            <GradeFilter
+              counts={gradeCounts}
+              selected={grades}
+              onToggle={onToggleGrade}
+              onClear={onClearGrades}
+            />
           ) : null}
           <p className="controls-count" aria-live="polite">
             {shown} of {total} Locations

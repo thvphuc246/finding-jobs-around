@@ -2,6 +2,7 @@ import type { Popup as MaplibrePopup } from 'maplibre-gl'
 import { useEffect, useRef, useState } from 'react'
 import { Popup } from 'react-map-gl/maplibre'
 import { recheckCompany } from './api'
+import GradeBadge from './GradeBadge'
 import { STATUS } from './geo'
 import type { Location } from './types'
 
@@ -173,17 +174,7 @@ export default function LocationPopup({
                             {job.openApplication ? (
                               <span className="tag tag-open">Open application</span>
                             ) : null}
-                            {showGrade ? (
-                              <span
-                                className={
-                                  job.grade === null
-                                    ? 'tag tag-grade-none'
-                                    : `tag tag-grade-${job.grade?.toLowerCase()}`
-                                }
-                              >
-                                {job.grade === null ? 'Not graded' : `Grade ${job.grade}`}
-                              </span>
-                            ) : null}
+                            {showGrade ? <GradeBadge grade={job.grade} /> : null}
                           </span>
                         ) : null}
                       </span>

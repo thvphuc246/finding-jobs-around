@@ -81,3 +81,19 @@ export function skillCounts(locations: Location[]): SkillCount[] {
     .map(([skill, ids]) => ({ skill, count: ids.size }))
     .sort((a, b) => b.count - a.count || a.skill.localeCompare(b.skill))
 }
+
+export function gradeCounts(locations: Location[]): Record<Grade, number> {
+  const gradeByJob = new Map<number, Grade>()
+  for (const location of locations) {
+    for (const job of location.jobs) {
+      if (job.grade != null) {
+        gradeByJob.set(job.id, job.grade)
+      }
+    }
+  }
+  const counts: Record<Grade, number> = { A: 0, B: 0, C: 0, D: 0 }
+  for (const grade of gradeByJob.values()) {
+    counts[grade] += 1
+  }
+  return counts
+}

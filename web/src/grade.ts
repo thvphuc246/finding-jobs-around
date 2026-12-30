@@ -54,6 +54,13 @@ export const LEVELS: { id: string; label: string }[] = [
   { id: 'lead', label: 'Lead' },
 ]
 
+export const GRADES: { grade: Grade; label: string; description: string }[] = [
+  { grade: 'A', label: 'Strong match', description: 'Made for your skill set' },
+  { grade: 'B', label: 'Good fit', description: 'A little room to grow' },
+  { grade: 'C', label: 'Long shot', description: 'Explore something new' },
+  { grade: 'D', label: 'No connection', description: 'Outside your Profile' },
+]
+
 const GRADE_RANK: Record<Grade, number> = { A: 0, B: 1, C: 2, D: 3 }
 
 function levelIndex(id: string): number {
