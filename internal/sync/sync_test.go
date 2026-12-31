@@ -1315,6 +1315,45 @@ func TestRunReadsEachAdOnce(t *testing.T) {
 	}
 }
 
+func TestRunLimitsAdsReadPerCompany(t *testing.T) {
+	db, conn := testDatabase(t)
+	aiServer, requests := newAIReplyServer(t, `{"field":"software","level":"mid","must_have":[["Java"]],"nice_to_have":[],"employment_type":"contract","outsourced":false}`)
+	items := make([]jobItem, 0, 51)
+	for i := 0; i < 51; i++ {
+		items = append(items, jobItem{
+			guid:        fmt.Sprintf("job-%02d", i),
+			title:       fmt.Sprintf("Backend Developer %02d", i),
+			city:        "TURKU",
+			country:     "Finland",
+			description: fmt.Sprintf("<p>Build services %02d with Java.</p>", i),
+		})
+	}
+	site := newFeedSite(t, jobsFeed(items...))
+	deps := testDepsWithFeeds(t, db, &fakeGeocoder{}, companyRows(site.server.URL), careersURLRow(t, site), localFeeds())
+	deps.Requirements = testRequirementsReader(aiServer)
+	deps.Now = time.Date(2026, 12, 3, 3, 0, 0, 0, time.UTC)
+
+	report, err := Run(context.Background(), deps)
+	if err != nil {
+		t.Fatalf("first run: %v", err)
+	}
+	if got := requests.Load(); got != 50 || report.RequirementsRead != 50 {
+		t.Fatalf("first run made %d AI requests and read %d ads, want 50 and 50", got, report.RequirementsRead)
+	}
+
+	deps.Now = deps.Now.Add(24 * time.Hour)
+	report, err = Run(context.Background(), deps)
+	if err != nil {
+		t.Fatalf("second run: %v", err)
+	}
+	if got := requests.Load(); got != 51 || report.RequirementsRead != 1 {
+		t.Fatalf("after second run made %d AI requests and read %d ads, want 51 and 1", got, report.RequirementsRead)
+	}
+	if got := count(t, conn, "SELECT count(*) FROM job_requirements"); got != 51 {
+		t.Errorf("job_requirements rows = %d, want 51", got)
+	}
+}
+
 func TestRunRereadsChangedAd(t *testing.T) {
 	db, conn := testDatabase(t)
 	aiServer, requests := newAIReplyServer(t, `{"field":"software","level":"mid","must_have":[["Java"]],"nice_to_have":[],"employment_type":"contract","outsourced":false}`)

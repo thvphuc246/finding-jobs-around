@@ -19,9 +19,10 @@ import (
 )
 
 const (
-	careersRecheckAfter = 7 * 24 * time.Hour
-	requirementsWorkers = 4
-	requirementsTimeout = 20 * time.Minute
+	careersRecheckAfter    = 7 * 24 * time.Hour
+	requirementsWorkers    = 4
+	requirementsTimeout    = 20 * time.Minute
+	requirementsPerCompany = 50
 )
 
 type Report struct {
@@ -292,6 +293,10 @@ func Run(ctx context.Context, deps Deps) (Report, error) {
 			continue
 		}
 
+		if len(jobs) == feeds.MaxJobs {
+			deps.Log.Warn("job limit reached", "company_id", company.ID)
+		}
+
 		stats, err := deps.Store.SaveJobs(ctx, company.ID, jobs, deps.Now)
 		if err != nil {
 			if !store.IsRejectedData(err) {
@@ -339,7 +344,7 @@ func Run(ctx context.Context, deps Deps) (Report, error) {
 }
 
 func readRequirements(ctx context.Context, deps Deps, report *Report) error {
-	ads, err := deps.Store.UnreadAds(ctx)
+	ads, err := deps.Store.UnreadAds(ctx, requirementsPerCompany)
 	if err != nil {
 		return err
 	}

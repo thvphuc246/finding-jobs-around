@@ -46,7 +46,7 @@ func (c *Client) PageDescription(ctx context.Context, jobURL string) (string, er
 	if err := html.Render(&markup, node); err != nil {
 		return "", fmt.Errorf("render job description: %w", err)
 	}
-	return skills.PlainText(markup.String()), nil
+	return cutText(skills.PlainText(markup.String()), maxDescriptionRunes), nil
 }
 
 func descriptionNode(node *html.Node) *html.Node {

@@ -677,15 +677,15 @@ WHERE company_id = $1 AND closed_at IS NULL AND guid <> ALL($3)`, companyID, now
 		return stats, fmt.Errorf("clear job locations: %w", err)
 	}
 
+	placeJobIDs := make([]int64, 0, len(entries))
+	placeCities := make([]string, 0, len(entries))
+	placeCountries := make([]string, 0, len(entries))
 	for i, job := range entries {
 		jobID := jobIDs[i]
 		for _, place := range job.Places {
-			if _, err := tx.Exec(ctx, `
-INSERT INTO job_places (job_id, city, country)
-VALUES ($1, $2, $3)
-ON CONFLICT DO NOTHING`, jobID, place.City, place.Country); err != nil {
-				return stats, fmt.Errorf("save place for job %s: %w", job.GUID, err)
-			}
+			placeJobIDs = append(placeJobIDs, jobID)
+			placeCities = append(placeCities, place.City)
+			placeCountries = append(placeCountries, place.Country)
 		}
 		for _, locationID := range jobs.Assign(job, locations) {
 			if _, err := tx.Exec(ctx, `
@@ -694,6 +694,14 @@ VALUES ($1, $2)
 ON CONFLICT DO NOTHING`, jobID, locationID); err != nil {
 				return stats, fmt.Errorf("assign job %s to location %d: %w", job.GUID, locationID, err)
 			}
+		}
+	}
+	if len(placeJobIDs) > 0 {
+		if _, err := tx.Exec(ctx, `
+INSERT INTO job_places (job_id, city, country)
+SELECT * FROM unnest($1::bigint[], $2::text[], $3::text[])
+ON CONFLICT DO NOTHING`, placeJobIDs, placeCities, placeCountries); err != nil {
+			return stats, fmt.Errorf("save job places: %w", err)
 		}
 	}
 

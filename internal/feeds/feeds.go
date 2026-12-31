@@ -67,7 +67,10 @@ func (c *Client) workableMinDelay() time.Duration {
 
 func (c *Client) Fetch(ctx context.Context, kind Kind, feedURL string) ([]jobs.Job, error) {
 	_, found, err := c.fetchJobs(ctx, kind, feedURL, true)
-	return found, err
+	if err != nil {
+		return nil, err
+	}
+	return limitJobs(found), nil
 }
 
 func (c *Client) fetchJobs(ctx context.Context, kind Kind, feedURL string, all bool) (string, []jobs.Job, error) {
