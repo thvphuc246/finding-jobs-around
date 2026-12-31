@@ -192,6 +192,15 @@ VALUES ($1, $2)`, key, now); err != nil {
 	return true, nil
 }
 
+func (s *Store) RecordedLoginAttempts(ctx context.Context, limit int) (int, error) {
+	var count int
+	err := s.pool.QueryRow(ctx, `SELECT count(*) FROM (SELECT 1 FROM login_failures LIMIT $1) recorded`, limit).Scan(&count)
+	if err != nil {
+		return 0, fmt.Errorf("count recorded login attempts: %w", err)
+	}
+	return count, nil
+}
+
 func (s *Store) ClearLoginFailures(ctx context.Context, key string) error {
 	if _, err := s.pool.Exec(ctx, `DELETE FROM login_failures WHERE login = $1`, key); err != nil {
 		return fmt.Errorf("clear login failures: %w", err)

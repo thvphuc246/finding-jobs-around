@@ -26,8 +26,10 @@ const (
 	sessionTTL    = 30 * 24 * time.Hour
 	maxBodyBytes  = 4096
 
-	maxLoginFailures   = 10
-	loginFailureWindow = 15 * time.Minute
+	maxLoginFailures    = 10
+	loginFailureWindow  = 15 * time.Minute
+	maxLoginBytes       = 254
+	maxRecordedAttempts = 10000
 
 	loginError    = "Email/username or password is wrong"
 	tooManyLogins = "Too many failed attempts. Try again in 15 minutes."
@@ -116,12 +118,24 @@ func login(db *store.Store, now func() time.Time) http.HandlerFunc {
 		}
 
 		identifier := strings.TrimSpace(body.Login)
+		if len(identifier) > maxLoginBytes {
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": loginError})
+			return
+		}
 		at := now()
 		since := at.Add(-loginFailureWindow)
 		user, hash, err := db.UserByLogin(r.Context(), identifier)
 		if errors.Is(err, store.ErrUserNotFound) {
-			if !reserveLoginAttempt(w, r, db, loginKey(identifier), at, since, "failed to log in") {
+			recorded, err := db.RecordedLoginAttempts(r.Context(), maxRecordedAttempts)
+			if err != nil {
+				slog.Error("count recorded login attempts", "error", err)
+				writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to log in"})
 				return
+			}
+			if recorded < maxRecordedAttempts {
+				if !reserveLoginAttempt(w, r, db, loginKey(identifier), at, since, "failed to log in") {
+					return
+				}
 			}
 			password.MatchNothing(body.Password)
 			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": loginError})
