@@ -151,30 +151,50 @@ func (s *Store) DeleteExpiredSessions(ctx context.Context, now time.Time) (int, 
 	return int(result.RowsAffected()), nil
 }
 
-func (s *Store) LoginFailures(ctx context.Context, login string, since time.Time) (int, error) {
+func (s *Store) ReserveLoginAttempt(ctx context.Context, key string, now, since time.Time, limit int) (bool, error) {
 	var count int
-	err := s.pool.QueryRow(ctx, `
+	if err := s.pool.QueryRow(ctx, `
 SELECT count(*)
 FROM login_failures
-WHERE login = lower($1) AND failed_at > $2`, login, since).Scan(&count)
+WHERE login = $1 AND failed_at > $2`, key, since).Scan(&count); err != nil {
+		return false, fmt.Errorf("count login attempts: %w", err)
+	}
+	if count >= limit {
+		return false, nil
+	}
+
+	tx, err := s.pool.Begin(ctx)
 	if err != nil {
-		return 0, fmt.Errorf("count login failures for %q: %w", login, err)
+		return false, fmt.Errorf("begin login attempt: %w", err)
 	}
-	return count, nil
-}
+	defer func() { _ = tx.Rollback(ctx) }()
 
-func (s *Store) RecordLoginFailure(ctx context.Context, login string, at time.Time) error {
-	if _, err := s.pool.Exec(ctx, `
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, key); err != nil {
+		return false, fmt.Errorf("lock login attempts: %w", err)
+	}
+	if err := tx.QueryRow(ctx, `
+SELECT count(*)
+FROM login_failures
+WHERE login = $1 AND failed_at > $2`, key, since).Scan(&count); err != nil {
+		return false, fmt.Errorf("count login attempts: %w", err)
+	}
+	if count >= limit {
+		return false, nil
+	}
+	if _, err := tx.Exec(ctx, `
 INSERT INTO login_failures (login, failed_at)
-VALUES (lower($1), $2)`, login, at); err != nil {
-		return fmt.Errorf("record login failure for %q: %w", login, err)
+VALUES ($1, $2)`, key, now); err != nil {
+		return false, fmt.Errorf("record login attempt: %w", err)
 	}
-	return nil
+	if err := tx.Commit(ctx); err != nil {
+		return false, fmt.Errorf("commit login attempt: %w", err)
+	}
+	return true, nil
 }
 
-func (s *Store) ClearLoginFailures(ctx context.Context, login string) error {
-	if _, err := s.pool.Exec(ctx, `DELETE FROM login_failures WHERE login = lower($1)`, login); err != nil {
-		return fmt.Errorf("clear login failures for %q: %w", login, err)
+func (s *Store) ClearLoginFailures(ctx context.Context, key string) error {
+	if _, err := s.pool.Exec(ctx, `DELETE FROM login_failures WHERE login = $1`, key); err != nil {
+		return fmt.Errorf("clear login failures: %w", err)
 	}
 	return nil
 }

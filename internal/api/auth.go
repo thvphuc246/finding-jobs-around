@@ -1,10 +1,10 @@
 package api
 
 import (
-	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"log/slog"
@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/mail"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -116,21 +117,12 @@ func login(db *store.Store, now func() time.Time) http.HandlerFunc {
 
 		identifier := strings.TrimSpace(body.Login)
 		at := now()
-		failures, err := db.LoginFailures(r.Context(), identifier, at.Add(-loginFailureWindow))
-		if err != nil {
-			slog.Error("count login failures", "error", err)
-			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to log in"})
-			return
-		}
-		if failures >= maxLoginFailures {
-			w.Header().Set("Retry-After", "900")
-			writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": tooManyLogins})
-			return
-		}
-
+		since := at.Add(-loginFailureWindow)
 		user, hash, err := db.UserByLogin(r.Context(), identifier)
 		if errors.Is(err, store.ErrUserNotFound) {
-			recordLoginFailure(r.Context(), db, identifier, at)
+			if !reserveLoginAttempt(w, r, db, loginKey(identifier), at, since, "failed to log in") {
+				return
+			}
 			password.MatchNothing(body.Password)
 			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": loginError})
 			return
@@ -141,6 +133,11 @@ func login(db *store.Store, now func() time.Time) http.HandlerFunc {
 			return
 		}
 
+		key := userKey(user.ID)
+		if !reserveLoginAttempt(w, r, db, key, at, since, "failed to log in") {
+			return
+		}
+
 		ok, err := password.Verify(hash, body.Password)
 		if err != nil {
 			slog.Error("verify password", "user_id", user.ID, "error", err)
@@ -148,12 +145,11 @@ func login(db *store.Store, now func() time.Time) http.HandlerFunc {
 			return
 		}
 		if !ok {
-			recordLoginFailure(r.Context(), db, identifier, at)
 			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": loginError})
 			return
 		}
 
-		if err := db.ClearLoginFailures(r.Context(), identifier); err != nil {
+		if err := db.ClearLoginFailures(r.Context(), key); err != nil {
 			slog.Error("clear login failures", "error", err)
 		}
 
@@ -167,10 +163,32 @@ func login(db *store.Store, now func() time.Time) http.HandlerFunc {
 	})
 }
 
-func recordLoginFailure(ctx context.Context, db *store.Store, login string, at time.Time) {
-	if err := db.RecordLoginFailure(ctx, login, at); err != nil {
-		slog.Error("record login failure", "error", err)
+func reserveLoginAttempt(w http.ResponseWriter, r *http.Request, db *store.Store, key string, at, since time.Time, errorMessage string) bool {
+	allowed, err := db.ReserveLoginAttempt(r.Context(), key, at, since, maxLoginFailures)
+	if err != nil {
+		slog.Error("reserve login attempt", "error", err)
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": errorMessage})
+		return false
 	}
+	if !allowed {
+		w.Header().Set("Retry-After", "900")
+		writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": tooManyLogins})
+		return false
+	}
+	return true
+}
+
+func userKey(userID int64) string {
+	return hexKey("user:" + strconv.FormatInt(userID, 10))
+}
+
+func loginKey(login string) string {
+	return hexKey("login:" + strings.ToLower(login))
+}
+
+func hexKey(value string) string {
+	sum := sha256.Sum256([]byte(value))
+	return hex.EncodeToString(sum[:])
 }
 
 func logout(db *store.Store) http.HandlerFunc {
