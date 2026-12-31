@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 	"unicode"
+	"unicode/utf8"
 
 	"golang.org/x/net/html"
 
@@ -230,7 +231,11 @@ func resolve(base *url.URL, href string) (string, bool) {
 		return "", false
 	}
 	resolved.Fragment = ""
-	return resolved.String(), true
+	resolvedURL := resolved.String()
+	if !utf8.ValidString(resolvedURL) || len(resolvedURL) > 2000 {
+		return "", false
+	}
+	return resolvedURL, true
 }
 
 func linkText(node *html.Node) string {

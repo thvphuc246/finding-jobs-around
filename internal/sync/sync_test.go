@@ -2,7 +2,9 @@ package sync
 
 import (
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -26,6 +28,7 @@ import (
 	"github.com/thvphuc246/finding-jobs-around/internal/careers"
 	"github.com/thvphuc246/finding-jobs-around/internal/feeds"
 	"github.com/thvphuc246/finding-jobs-around/internal/geocode"
+	"github.com/thvphuc246/finding-jobs-around/internal/jobs"
 	"github.com/thvphuc246/finding-jobs-around/internal/members"
 	"github.com/thvphuc246/finding-jobs-around/internal/requirements"
 	"github.com/thvphuc246/finding-jobs-around/internal/store"
@@ -1009,6 +1012,108 @@ func TestRunSavesJobs(t *testing.T) {
 	assertJobLocations(t, conn, "job-b", []int64{1})
 }
 
+func TestIsRejectedData(t *testing.T) {
+	db, conn := testDatabase(t)
+	ctx := context.Background()
+	if _, err := conn.Exec(ctx, `INSERT INTO companies (id, name, updated_at) VALUES (1, 'Acme Oy', now())`); err != nil {
+		t.Fatalf("insert company: %v", err)
+	}
+	now := time.Date(2026, 12, 3, 3, 0, 0, 0, time.UTC)
+
+	_, err := db.SaveJobs(ctx, 1, []jobs.Job{{
+		GUID:  "job-nul",
+		Title: "Engineer\x00",
+		URL:   "https://acme.example/job-nul",
+	}}, now)
+	if err == nil || !store.IsRejectedData(err) {
+		t.Fatalf("SaveJobs with NUL title error = %v, want rejected data", err)
+	}
+
+	random := make([]byte, 2500)
+	if _, err := rand.Read(random); err != nil {
+		t.Fatalf("random bytes: %v", err)
+	}
+	_, err = db.SaveJobs(ctx, 1, []jobs.Job{{
+		GUID:  hex.EncodeToString(random),
+		Title: "Engineer",
+		URL:   "https://acme.example/job-long",
+	}}, now)
+	if err == nil || !store.IsRejectedData(err) {
+		t.Fatalf("SaveJobs with long GUID error = %v, want rejected data", err)
+	}
+
+	closed, err := store.Connect(ctx, os.Getenv("TEST_DATABASE_URL"))
+	if err != nil {
+		t.Fatalf("connect second store: %v", err)
+	}
+	closed.Close()
+	_, err = closed.SaveJobs(ctx, 1, []jobs.Job{{
+		GUID:  "job-closed",
+		Title: "Engineer",
+		URL:   "https://acme.example/job-closed",
+	}}, now)
+	if err == nil || store.IsRejectedData(err) {
+		t.Fatalf("SaveJobs on closed store error = %v, want non-data error", err)
+	}
+}
+
+func TestRunContinuesPastRejectedCompany(t *testing.T) {
+	db, conn := testDatabase(t)
+	ctx := context.Background()
+	if _, err := conn.Exec(ctx, `
+CREATE FUNCTION reject_company_one_job() RETURNS trigger AS $$
+BEGIN
+    IF NEW.company_id = 1 THEN
+        RAISE EXCEPTION 'rejected company one job' USING ERRCODE = '22021';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql`); err != nil {
+		t.Fatalf("create trigger function: %v", err)
+	}
+	if _, err := conn.Exec(ctx, `
+CREATE TRIGGER reject_company_one_job BEFORE INSERT OR UPDATE ON jobs
+FOR EACH ROW EXECUTE FUNCTION reject_company_one_job()`); err != nil {
+		t.Fatalf("create trigger: %v", err)
+	}
+	t.Cleanup(func() {
+		if _, err := conn.Exec(context.Background(), "DROP TRIGGER IF EXISTS reject_company_one_job ON jobs"); err != nil {
+			t.Errorf("drop trigger: %v", err)
+		}
+		if _, err := conn.Exec(context.Background(), "DROP FUNCTION IF EXISTS reject_company_one_job()"); err != nil {
+			t.Errorf("drop function: %v", err)
+		}
+	})
+
+	oneSite := newFeedSite(t, jobsFeed(jobItem{guid: "job-1", title: "Engineer One", city: "HELSINKI", country: "Finland"}))
+	threeSite := newFeedSite(t, jobsFeed(jobItem{guid: "job-3", title: "Engineer Three", city: "HELSINKI", country: "Finland"}))
+	oneURL := oneSite.server.URL
+	threeURL := threeSite.server.URL
+	rows := []members.Row{
+		{ID: 1, Title: "Acme Oy", Type: "päätoimipaikka", StreetAddress1: "Testikatu 1", PostalCode: "00100", City: "HELSINKI", WebsiteURL: &oneURL},
+		{ID: 3, Title: "Beta Oy", Type: "päätoimipaikka", StreetAddress1: "Testikatu 3", PostalCode: "00100", City: "HELSINKI", WebsiteURL: &threeURL},
+	}
+	csv := writeCareers(t,
+		careersRow{id: "1", name: "Acme Oy", url: oneURL + "/careers"},
+		careersRow{id: "3", name: "Beta Oy", url: threeURL + "/careers"},
+	)
+	deps := testDepsWithFeeds(t, db, &fakeGeocoder{}, rows, csv, localFeeds())
+
+	report, err := Run(ctx, deps)
+	if err != nil {
+		t.Fatalf("Run returned error: %v", err)
+	}
+	if report.FeedsFailed != 1 {
+		t.Errorf("FeedsFailed = %d, want 1", report.FeedsFailed)
+	}
+	if got := count(t, conn, "SELECT count(*) FROM jobs WHERE company_id = 1"); got != 0 {
+		t.Errorf("company 1 jobs = %d, want 0", got)
+	}
+	if got := count(t, conn, "SELECT count(*) FROM jobs WHERE company_id = 3 AND guid = 'job-3'"); got != 1 {
+		t.Errorf("company 3 job = %d, want 1", got)
+	}
+}
+
 func TestRunSavesJobSkills(t *testing.T) {
 	db, conn := testDatabase(t)
 	geocoder := &fakeGeocoder{}
@@ -1207,6 +1312,45 @@ func TestRunReadsEachAdOnce(t *testing.T) {
 	}
 	if report.RequirementsRead != 0 || report.RequirementsFailed != 0 {
 		t.Errorf("second report = %+v, want no reads", report)
+	}
+}
+
+func TestRunLimitsAdsReadPerCompany(t *testing.T) {
+	db, conn := testDatabase(t)
+	aiServer, requests := newAIReplyServer(t, `{"field":"software","level":"mid","must_have":[["Java"]],"nice_to_have":[],"employment_type":"contract","outsourced":false}`)
+	items := make([]jobItem, 0, 51)
+	for i := 0; i < 51; i++ {
+		items = append(items, jobItem{
+			guid:        fmt.Sprintf("job-%02d", i),
+			title:       fmt.Sprintf("Backend Developer %02d", i),
+			city:        "TURKU",
+			country:     "Finland",
+			description: fmt.Sprintf("<p>Build services %02d with Java.</p>", i),
+		})
+	}
+	site := newFeedSite(t, jobsFeed(items...))
+	deps := testDepsWithFeeds(t, db, &fakeGeocoder{}, companyRows(site.server.URL), careersURLRow(t, site), localFeeds())
+	deps.Requirements = testRequirementsReader(aiServer)
+	deps.Now = time.Date(2026, 12, 3, 3, 0, 0, 0, time.UTC)
+
+	report, err := Run(context.Background(), deps)
+	if err != nil {
+		t.Fatalf("first run: %v", err)
+	}
+	if got := requests.Load(); got != 50 || report.RequirementsRead != 50 {
+		t.Fatalf("first run made %d AI requests and read %d ads, want 50 and 50", got, report.RequirementsRead)
+	}
+
+	deps.Now = deps.Now.Add(24 * time.Hour)
+	report, err = Run(context.Background(), deps)
+	if err != nil {
+		t.Fatalf("second run: %v", err)
+	}
+	if got := requests.Load(); got != 51 || report.RequirementsRead != 1 {
+		t.Fatalf("after second run made %d AI requests and read %d ads, want 51 and 1", got, report.RequirementsRead)
+	}
+	if got := count(t, conn, "SELECT count(*) FROM job_requirements"); got != 51 {
+		t.Errorf("job_requirements rows = %d, want 51", got)
 	}
 }
 

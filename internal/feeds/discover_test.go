@@ -2,6 +2,7 @@ package feeds
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -151,6 +152,38 @@ func TestDiscoverChecksTeamtailorBeforeFromPage(t *testing.T) {
 	kind, feedURL, found, err := Discover(context.Background(), client, "https://acme.example/careers")
 	if err != nil || !found || kind != Teamtailor || !strings.HasSuffix(feedURL, "/jobs.rss") {
 		t.Fatalf("discover = %q, %q, %v, %v", kind, feedURL, found, err)
+	}
+}
+
+func TestDiscoverChecksAtMostFiveTeamtailorOrigins(t *testing.T) {
+	var page strings.Builder
+	page.WriteString("<html><body>")
+	for i := 1; i <= 20; i++ {
+		_, _ = fmt.Fprintf(&page, `<a href="https://acme%d.teamtailor.com/">Jobs</a>`, i)
+	}
+	page.WriteString("</body></html>")
+	server, hits := serveRoutes(t, map[string]testResponse{
+		"/robots.txt": {body: robotsAllow},
+		"/careers":    {body: page.String()},
+	})
+	client := clientForServer(t, server)
+
+	if _, _, _, err := Discover(context.Background(), client, "https://acme.example/careers"); err != nil {
+		t.Fatalf("Discover returned error: %v", err)
+	}
+	if got := hits.get("/jobs.rss"); got != 6 {
+		t.Errorf("/jobs.rss requests = %d, want 6", got)
+	}
+}
+
+func TestDiscoverCancelledContextIsError(t *testing.T) {
+	server, _ := serveRoutes(t, map[string]testResponse{})
+	client := clientForServer(t, server)
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	if _, _, found, err := Discover(ctx, client, "https://job-boards.greenhouse.io/smartlyio"); err == nil || found {
+		t.Fatalf("Discover found=%v err=%v, want error", found, err)
 	}
 }
 

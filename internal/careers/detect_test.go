@@ -166,6 +166,29 @@ func TestDetect(t *testing.T) {
 	}
 }
 
+func TestDetectSkipsInvalidURLs(t *testing.T) {
+	page := `<a href="/careers?x=` + "\xff" + `">Careers</a><a href="/careers?long=` + strings.Repeat("a", 2001) + `">Careers</a><a href="/join">Careers</a>`
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/robots.txt":
+			_, _ = io.WriteString(w, "User-agent: *\nAllow: /\n")
+		case "/":
+			_, _ = io.WriteString(w, page)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(server.Close)
+
+	result, err := Detect(context.Background(), &Client{HTTP: useragent.Client(0)}, server.URL)
+	if err != nil {
+		t.Fatalf("Detect returned error: %v", err)
+	}
+	if result.Status != Found || result.URL != server.URL+"/join" {
+		t.Fatalf("result = %+v, want %s/join", result, server.URL)
+	}
+}
+
 func TestDetectSendsUserAgent(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if got := r.Header.Get("User-Agent"); got != useragent.Agent {

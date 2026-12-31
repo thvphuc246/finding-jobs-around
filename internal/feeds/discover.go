@@ -11,7 +11,11 @@ import (
 	"github.com/thvphuc246/finding-jobs-around/internal/useragent"
 )
 
+const maxTeamtailorOrigins = 5
+
 func Discover(ctx context.Context, client *Client, careersURL string) (Kind, string, bool, error) {
+	ctx, cancel := context.WithTimeout(ctx, companyTimeout)
+	defer cancel()
 	if kind, feedURL, ok := Match(careersURL); ok {
 		actual, found, err := client.validate(ctx, kind, feedURL)
 		if err != nil {
@@ -44,7 +48,11 @@ func Discover(ctx context.Context, client *Client, careersURL string) (Kind, str
 		return "", "", false, fmt.Errorf("careers page returned HTTP %d", status)
 	}
 
-	for _, origin := range teamtailor.FeedOrigins(final, body) {
+	origins := teamtailor.FeedOrigins(final, body)
+	if len(origins) > maxTeamtailorOrigins {
+		origins = origins[:maxTeamtailorOrigins]
+	}
+	for _, origin := range origins {
 		candidate := origin + "/jobs.rss"
 		actual, found, err := client.validate(ctx, Teamtailor, candidate)
 		if err != nil {

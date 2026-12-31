@@ -31,7 +31,10 @@ const (
 
 const maxFeedBytes = 8 << 20
 
-const workableMinDelay = 5 * time.Second
+const (
+	workableMinDelay = 5 * time.Second
+	companyTimeout   = 2 * time.Minute
+)
 
 type Client struct {
 	HTTP          *http.Client
@@ -66,8 +69,13 @@ func (c *Client) workableMinDelay() time.Duration {
 }
 
 func (c *Client) Fetch(ctx context.Context, kind Kind, feedURL string) ([]jobs.Job, error) {
+	ctx, cancel := context.WithTimeout(ctx, companyTimeout)
+	defer cancel()
 	_, found, err := c.fetchJobs(ctx, kind, feedURL, true)
-	return found, err
+	if err != nil {
+		return nil, err
+	}
+	return limitJobs(found), nil
 }
 
 func (c *Client) fetchJobs(ctx context.Context, kind Kind, feedURL string, all bool) (string, []jobs.Job, error) {
@@ -149,6 +157,9 @@ func withQueryParam(rawURL, key, value string) (string, error) {
 func (c *Client) validate(ctx context.Context, kind Kind, feedURL string) (string, bool, error) {
 	actual, _, err := c.fetchJobs(ctx, kind, feedURL, false)
 	if err != nil {
+		if ctx.Err() != nil {
+			return "", false, ctx.Err()
+		}
 		if kind == Workable {
 			if status, ok := asStatusError(err); ok && status.status == http.StatusTooManyRequests {
 				return "", false, err

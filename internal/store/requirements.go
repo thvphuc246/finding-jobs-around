@@ -16,31 +16,40 @@ type UnreadAd struct {
 	Description string
 }
 
-func (s *Store) UnreadAds(ctx context.Context) ([]UnreadAd, error) {
+func (s *Store) UnreadAds(ctx context.Context, perCompany int) ([]UnreadAd, error) {
 	rows, err := s.pool.Query(ctx, `
-SELECT DISTINCT ON (j.content_hash) j.content_hash, c.name, j.title, j.description
-FROM jobs j
-JOIN companies c ON c.id = j.company_id
-WHERE j.closed_at IS NULL
-  AND NOT j.open_application
-  AND j.description <> ''
-  AND c.inactive_at IS NULL
-  AND EXISTS (
-      SELECT 1
-      FROM job_locations jl
-      JOIN locations l ON l.id = jl.location_id
-      WHERE jl.job_id = j.id
-        AND l.inactive_at IS NULL
-        AND l.lat IS NOT NULL
-        AND l.lon IS NOT NULL
-  )
-  AND NOT EXISTS (
-      SELECT 1
-      FROM job_requirements r
-      WHERE r.content_hash = j.content_hash
-        AND r.employment_type IS NOT NULL
-  )
-ORDER BY j.content_hash, j.id`)
+SELECT content_hash, company, title, description
+FROM (
+    SELECT unread.*, row_number() OVER (PARTITION BY company_id ORDER BY id) AS position
+    FROM (
+        SELECT DISTINCT ON (j.content_hash)
+               j.content_hash, j.id, j.company_id, c.name AS company, j.title, j.description
+        FROM jobs j
+        JOIN companies c ON c.id = j.company_id
+        WHERE j.closed_at IS NULL
+          AND NOT j.open_application
+          AND j.description <> ''
+          AND c.inactive_at IS NULL
+          AND EXISTS (
+              SELECT 1
+              FROM job_locations jl
+              JOIN locations l ON l.id = jl.location_id
+              WHERE jl.job_id = j.id
+                AND l.inactive_at IS NULL
+                AND l.lat IS NOT NULL
+                AND l.lon IS NOT NULL
+          )
+          AND NOT EXISTS (
+              SELECT 1
+              FROM job_requirements r
+              WHERE r.content_hash = j.content_hash
+                AND r.employment_type IS NOT NULL
+          )
+        ORDER BY j.content_hash, j.id
+    ) unread
+) ranked
+WHERE position <= $1
+ORDER BY content_hash`, perCompany)
 	if err != nil {
 		return nil, fmt.Errorf("list unread ads: %w", err)
 	}
