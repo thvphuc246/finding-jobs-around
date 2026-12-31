@@ -2,6 +2,7 @@ package thehub
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -76,6 +77,34 @@ func TestFetchSkipsRecordWithoutFinnishPoint(t *testing.T) {
 		if company.Key == "siloai" {
 			t.Fatal("record without a Finnish point was kept")
 		}
+	}
+}
+
+func TestFetchSkipsOversizedAndControlRecords(t *testing.T) {
+	var location country
+	location.CountryCode = "FI"
+	location.GeoLocation.Center.Coordinates = []float64{25, 60}
+	body, err := json.Marshal(page{
+		Docs: []record{
+			{Key: strings.Repeat("k", 201), Name: "Acme", Countries: []country{location}},
+			{Key: "acme", Name: "Ac\x00me", Countries: []country{location}},
+		},
+		Pages: 1,
+	})
+	if err != nil {
+		t.Fatalf("marshal page: %v", err)
+	}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write(body)
+	}))
+	t.Cleanup(server.Close)
+
+	companies, skipped, err := Fetch(context.Background(), fetcher(), server.URL+hubPath)
+	if err != nil {
+		t.Fatalf("Fetch returned error: %v", err)
+	}
+	if len(companies) != 0 || skipped != 2 {
+		t.Fatalf("got %d companies and %d skipped, want 0 and 2", len(companies), skipped)
 	}
 }
 

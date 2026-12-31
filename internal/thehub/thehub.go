@@ -97,7 +97,12 @@ func fetchPage(ctx context.Context, fetcher *useragent.Fetcher, baseURL string, 
 }
 
 func (r record) company() (Company, bool) {
-	if r.Key == "" {
+	name := strings.TrimSpace(r.Name)
+	website := strings.TrimSpace(r.Website)
+	if r.Key == "" || len(r.Key) > 200 || len(name) > 300 || len(website) > 2000 {
+		return Company{}, false
+	}
+	if strings.ContainsRune(r.Key, 0) || strings.ContainsRune(name, 0) || strings.ContainsRune(website, 0) {
 		return Company{}, false
 	}
 	for _, entry := range r.Countries {
@@ -106,8 +111,8 @@ func (r record) company() (Company, bool) {
 		}
 		return Company{
 			Key:        r.Key,
-			Name:       strings.TrimSpace(r.Name),
-			WebsiteURL: strings.TrimSpace(r.Website),
+			Name:       name,
+			WebsiteURL: website,
 			Lon:        entry.GeoLocation.Center.Coordinates[0],
 			Lat:        entry.GeoLocation.Center.Coordinates[1],
 		}, true

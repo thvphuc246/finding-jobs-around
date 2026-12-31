@@ -13,6 +13,7 @@ import (
 	"unicode"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/thvphuc246/finding-jobs-around/internal/careers"
@@ -59,6 +60,14 @@ type JobStats struct {
 }
 
 var ErrNotRecheckable = errors.New("company cannot be rechecked")
+
+func IsRejectedData(err error) bool {
+	var pgErr *pgconn.PgError
+	if !errors.As(err, &pgErr) {
+		return false
+	}
+	return strings.HasPrefix(pgErr.Code, "22") || strings.HasPrefix(pgErr.Code, "54")
+}
 
 type CooldownError struct {
 	RetryAt time.Time

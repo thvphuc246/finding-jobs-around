@@ -143,11 +143,16 @@ func Run(ctx context.Context, deps Deps) (Report, error) {
 		} else {
 			hubInactive, err := deps.Store.SaveHub(ctx, hubCompanies, deps.Now)
 			if err != nil {
-				return report, err
+				if !store.IsRejectedData(err) {
+					return report, err
+				}
+				report.HubFailed = true
+				deps.Log.Warn("save thehub failed", "error", err)
+			} else {
+				report.NewlyInactive += hubInactive
+				report.HubCompanies = len(hubCompanies)
+				report.HubSkipped = hubSkipped
 			}
-			report.NewlyInactive += hubInactive
-			report.HubCompanies = len(hubCompanies)
-			report.HubSkipped = hubSkipped
 		}
 	}
 
@@ -214,17 +219,27 @@ func Run(ctx context.Context, deps Deps) (Report, error) {
 		}
 
 		var careersURL *string
+		if result.Status == careers.Found {
+			careersURL = &result.URL
+		}
+		if err := deps.Store.SaveDetectedCareers(ctx, company.ID, careersURL, company.WebsiteURL, deps.Now); err != nil {
+			if !store.IsRejectedData(err) {
+				return report, err
+			}
+			report.Unreachable++
+			deps.Log.Warn("save detected careers failed", "company_id", company.ID, "error", err)
+			if err := deps.Store.SaveCareersFailure(ctx, company.ID, company.WebsiteURL, deps.Now); err != nil {
+				return report, err
+			}
+			continue
+		}
 		switch result.Status {
 		case careers.Found:
-			careersURL = &result.URL
 			report.DetectedFound++
 		case careers.None:
 			report.DetectedNone++
 		case careers.Blocked:
 			report.DetectedBlocked++
-		}
-		if err := deps.Store.SaveDetectedCareers(ctx, company.ID, careersURL, company.WebsiteURL, deps.Now); err != nil {
-			return report, err
 		}
 	}
 
@@ -248,10 +263,20 @@ func Run(ctx context.Context, deps Deps) (Report, error) {
 		if found {
 			feed = &feedURL
 			kindName = string(kind)
-			report.FeedsFound++
 		}
 		if err := deps.Store.SaveFeedDiscovery(ctx, company.ID, kindName, feed, company.CareersURL, deps.Now); err != nil {
-			return report, err
+			if !store.IsRejectedData(err) {
+				return report, err
+			}
+			report.FeedsFailed++
+			deps.Log.Warn("save feed discovery failed", "company_id", company.ID, "error", err)
+			if err := deps.Store.MarkCareersUnreachable(ctx, company.ID, deps.Now); err != nil {
+				return report, err
+			}
+			continue
+		}
+		if found {
+			report.FeedsFound++
 		}
 	}
 
@@ -269,7 +294,12 @@ func Run(ctx context.Context, deps Deps) (Report, error) {
 
 		stats, err := deps.Store.SaveJobs(ctx, company.ID, jobs, deps.Now)
 		if err != nil {
-			return report, err
+			if !store.IsRejectedData(err) {
+				return report, err
+			}
+			report.FeedsFailed++
+			deps.Log.Warn("save jobs failed", "company_id", company.ID, "error", err)
+			continue
 		}
 		report.JobsOpen += stats.Open
 		report.OpenedToday += stats.Opened
@@ -288,7 +318,12 @@ func Run(ctx context.Context, deps Deps) (Report, error) {
 			continue
 		}
 		if err := deps.Store.SaveDescription(ctx, job.ID, description); err != nil {
-			return report, err
+			if !store.IsRejectedData(err) {
+				return report, err
+			}
+			report.DescriptionsFailed++
+			deps.Log.Warn("save description failed", "job_id", job.ID, "error", err)
+			continue
 		}
 	}
 
