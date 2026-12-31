@@ -85,7 +85,9 @@ export async function logout(): Promise<void> {
   }
 }
 
-export async function deleteAccount(password: string): Promise<'ok' | 'wrong-password' | 'failed'> {
+export async function deleteAccount(
+  password: string,
+): Promise<'ok' | 'wrong-password' | 'too-many-attempts' | 'failed'> {
   try {
     const response = await fetch('/api/auth/me', {
       method: 'DELETE',
@@ -97,6 +99,9 @@ export async function deleteAccount(password: string): Promise<'ok' | 'wrong-pas
     }
     if (response.status === 401) {
       return 'wrong-password'
+    }
+    if (response.status === 429) {
+      return 'too-many-attempts'
     }
     return 'failed'
   } catch {

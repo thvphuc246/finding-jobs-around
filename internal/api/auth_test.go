@@ -462,6 +462,69 @@ WHERE lower(email) = 'alice@example.com'`).Scan(&id, &username, &email, &passwor
 	}
 }
 
+func TestDeleteAccountLocksAfterRepeatedFailures(t *testing.T) {
+	db, conn := testDatabase(t)
+	handler := Handler(db, localFeeds(), func() time.Time { return fixedNow })
+
+	signup := authRequest(t, handler, http.MethodPost, "/api/auth/signup", `{"username":"alice","email":"alice@example.com","password":"password123"}`, nil)
+	cookie := sessionCookieFrom(t, signup)
+
+	for i := 0; i < maxLoginFailures; i++ {
+		wrong := authRequest(t, handler, http.MethodDelete, "/api/auth/me", `{"password":"wrong password"}`, cookie)
+		if wrong.Code != http.StatusUnauthorized {
+			t.Fatalf("attempt %d status = %d, want 401; body %s", i+1, wrong.Code, wrong.Body.String())
+		}
+	}
+
+	locked := authRequest(t, handler, http.MethodDelete, "/api/auth/me", `{"password":"password123"}`, cookie)
+	if locked.Code != http.StatusTooManyRequests {
+		t.Fatalf("locked status = %d, want 429; body %s", locked.Code, locked.Body.String())
+	}
+	if got := locked.Header().Get("Retry-After"); got != "900" {
+		t.Errorf("Retry-After = %q, want 900", got)
+	}
+	assertError(t, locked, tooManyLogins)
+
+	var users int
+	if err := conn.QueryRow(t.Context(), `SELECT count(*) FROM users WHERE deleted_at IS NULL AND lower(email) = 'alice@example.com'`).Scan(&users); err != nil {
+		t.Fatalf("count users: %v", err)
+	}
+	if users != 1 {
+		t.Errorf("active users = %d, want 1", users)
+	}
+}
+
+func TestLoginAndAccountDeletionShareLimit(t *testing.T) {
+	db, conn := testDatabase(t)
+	handler := Handler(db, localFeeds(), func() time.Time { return fixedNow })
+
+	signup := authRequest(t, handler, http.MethodPost, "/api/auth/signup", `{"username":"alice","email":"alice@example.com","password":"password123"}`, nil)
+	cookie := sessionCookieFrom(t, signup)
+
+	for i := 0; i < 5; i++ {
+		login := authRequest(t, handler, http.MethodPost, "/api/auth/login", `{"login":"alice","password":"wrong password"}`, nil)
+		if login.Code != http.StatusUnauthorized {
+			t.Fatalf("login attempt %d status = %d, want 401", i+1, login.Code)
+		}
+		del := authRequest(t, handler, http.MethodDelete, "/api/auth/me", `{"password":"wrong password"}`, cookie)
+		if del.Code != http.StatusUnauthorized {
+			t.Fatalf("delete attempt %d status = %d, want 401", i+1, del.Code)
+		}
+	}
+
+	locked := authRequest(t, handler, http.MethodDelete, "/api/auth/me", `{"password":"password123"}`, cookie)
+	if locked.Code != http.StatusTooManyRequests {
+		t.Fatalf("status = %d, want 429; body %s", locked.Code, locked.Body.String())
+	}
+	var users int
+	if err := conn.QueryRow(t.Context(), `SELECT count(*) FROM users WHERE deleted_at IS NULL AND lower(email) = 'alice@example.com'`).Scan(&users); err != nil {
+		t.Fatalf("count users: %v", err)
+	}
+	if users != 1 {
+		t.Errorf("active users = %d, want 1", users)
+	}
+}
+
 func TestAuthRejectsWrongContentType(t *testing.T) {
 	db, _ := testDatabase(t)
 	handler := Handler(db, localFeeds(), func() time.Time { return fixedNow })

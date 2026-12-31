@@ -67,7 +67,11 @@ export default function AccountMenu({
       return
     }
     setError(
-      result === 'wrong-password' ? 'Password is wrong.' : 'Something went wrong. Try again.',
+      result === 'wrong-password'
+        ? 'Password is wrong.'
+        : result === 'too-many-attempts'
+          ? 'Too many failed attempts. Try again in 15 minutes.'
+          : 'Something went wrong. Try again.',
     )
   }
 

@@ -267,6 +267,10 @@ func deleteAccount(db *store.Store, now func() time.Time) http.HandlerFunc {
 			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to delete account"})
 			return
 		}
+		at := now()
+		if !reserveLoginAttempt(w, r, db, userKey(user.ID), at, at.Add(-loginFailureWindow), "failed to delete account") {
+			return
+		}
 		matches, err := password.Verify(r.Context(), hash, body.Password)
 		if err != nil {
 			writePasswordFailure(w, err, "verify password", "failed to delete account", "user_id", user.ID)
