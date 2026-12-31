@@ -1,7 +1,9 @@
 package password
 
 import (
+	"context"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"strings"
 	"testing"
@@ -9,7 +11,7 @@ import (
 )
 
 func TestHashAndVerify(t *testing.T) {
-	encoded, err := Hash("correct horse battery staple")
+	encoded, err := Hash(t.Context(), "correct horse battery staple")
 	if err != nil {
 		t.Fatalf("hash: %v", err)
 	}
@@ -27,7 +29,7 @@ func TestHashAndVerify(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			ok, err := Verify(encoded, test.plain)
+			ok, err := Verify(t.Context(), encoded, test.plain)
 			if err != nil {
 				t.Fatalf("verify: %v", err)
 			}
@@ -39,11 +41,11 @@ func TestHashAndVerify(t *testing.T) {
 }
 
 func TestHashUsesRandomSalt(t *testing.T) {
-	first, err := Hash("same password")
+	first, err := Hash(t.Context(), "same password")
 	if err != nil {
 		t.Fatalf("hash: %v", err)
 	}
-	second, err := Hash("same password")
+	second, err := Hash(t.Context(), "same password")
 	if err != nil {
 		t.Fatalf("hash: %v", err)
 	}
@@ -53,7 +55,7 @@ func TestHashUsesRandomSalt(t *testing.T) {
 }
 
 func TestVerifyRejectsMalformedHash(t *testing.T) {
-	valid, err := Hash("password")
+	valid, err := Hash(t.Context(), "password")
 	if err != nil {
 		t.Fatalf("hash: %v", err)
 	}
@@ -76,7 +78,7 @@ func TestVerifyRejectsMalformedHash(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			if _, err := Verify(test.encoded, "password"); err == nil {
+			if _, err := Verify(t.Context(), test.encoded, "password"); err == nil {
 				t.Error("verify accepted a malformed hash")
 			}
 		})
@@ -84,7 +86,9 @@ func TestVerifyRejectsMalformedHash(t *testing.T) {
 }
 
 func TestMatchNothingDoesNotPanic(t *testing.T) {
-	MatchNothing("password")
+	if err := MatchNothing(t.Context(), "password"); err != nil {
+		t.Fatalf("match nothing: %v", err)
+	}
 }
 
 func TestHashWaitsForAFreeSlot(t *testing.T) {
@@ -100,7 +104,7 @@ func TestHashWaitsForAFreeSlot(t *testing.T) {
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		if _, err := Hash("password"); err != nil {
+		if _, err := Hash(t.Context(), "password"); err != nil {
 			t.Errorf("hash: %v", err)
 		}
 	}()
@@ -119,8 +123,35 @@ func TestHashWaitsForAFreeSlot(t *testing.T) {
 	}
 }
 
+func TestPasswordChecksGiveUpWhenBusy(t *testing.T) {
+	encoded, err := Hash(t.Context(), "password")
+	if err != nil {
+		t.Fatalf("hash: %v", err)
+	}
+	for i := 0; i < cap(hashSlots); i++ {
+		hashSlots <- struct{}{}
+	}
+	t.Cleanup(func() {
+		for len(hashSlots) > 0 {
+			<-hashSlots
+		}
+	})
+	ctx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
+	defer cancel()
+
+	if _, err := Hash(ctx, "password"); !errors.Is(err, ErrBusy) {
+		t.Errorf("Hash error = %v, want ErrBusy", err)
+	}
+	if _, err := Verify(ctx, encoded, "password"); !errors.Is(err, ErrBusy) {
+		t.Errorf("Verify error = %v, want ErrBusy", err)
+	}
+	if err := MatchNothing(ctx, "password"); !errors.Is(err, ErrBusy) {
+		t.Errorf("MatchNothing error = %v, want ErrBusy", err)
+	}
+}
+
 func TestEncodedShape(t *testing.T) {
-	encoded, err := Hash("password")
+	encoded, err := Hash(t.Context(), "password")
 	if err != nil {
 		t.Fatalf("hash: %v", err)
 	}

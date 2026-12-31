@@ -9,6 +9,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/thvphuc246/finding-jobs-around/internal/password"
 )
 
 func TestSignupCreatesSession(t *testing.T) {
@@ -383,6 +385,18 @@ FROM generate_series(1, 10000) AS n`, fixedNow); err != nil {
 	if rows != 10001 {
 		t.Errorf("rows after existing user failure = %d, want 10001", rows)
 	}
+}
+
+func TestWritePasswordFailureMapsErrBusy(t *testing.T) {
+	recorder := httptest.NewRecorder()
+	writePasswordFailure(recorder, password.ErrBusy, "verify password", "failed to log in")
+	if recorder.Code != http.StatusServiceUnavailable {
+		t.Fatalf("status = %d, want 503", recorder.Code)
+	}
+	if got := recorder.Header().Get("Retry-After"); got != "5" {
+		t.Errorf("Retry-After = %q, want 5", got)
+	}
+	assertError(t, recorder, busyError)
 }
 
 func TestDeleteAccount(t *testing.T) {

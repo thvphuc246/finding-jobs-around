@@ -1,12 +1,14 @@
 package password
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/subtle"
 	"encoding/base64"
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"golang.org/x/crypto/argon2"
 )
@@ -17,7 +19,10 @@ const (
 	timeCost   = 2
 	memoryCost = 19 * 1024
 	threads    = 1
+	slotWait   = 2 * time.Second
 )
+
+var ErrBusy = errors.New("password hashing busy")
 
 var dummySalt = []byte("finding-jobs-non")
 
@@ -29,12 +34,15 @@ type parameters struct {
 	threads uint8
 }
 
-func Hash(plain string) (string, error) {
+func Hash(ctx context.Context, plain string) (string, error) {
 	salt := make([]byte, saltLength)
 	if _, err := rand.Read(salt); err != nil {
 		return "", fmt.Errorf("generate salt: %w", err)
 	}
-	key := idKey([]byte(plain), salt, timeCost, memoryCost, threads, keyLength)
+	key, err := idKey(ctx, []byte(plain), salt, timeCost, memoryCost, threads, keyLength)
+	if err != nil {
+		return "", err
+	}
 	return fmt.Sprintf(
 		"$argon2id$v=%d$m=%d,t=%d,p=%d$%s$%s",
 		argon2.Version,
@@ -46,23 +54,35 @@ func Hash(plain string) (string, error) {
 	), nil
 }
 
-func Verify(encoded, plain string) (bool, error) {
+func Verify(ctx context.Context, encoded, plain string) (bool, error) {
 	params, salt, key, err := parse(encoded)
 	if err != nil {
 		return false, err
 	}
-	other := idKey([]byte(plain), salt, params.time, params.memory, params.threads, uint32(len(key)))
+	other, err := idKey(ctx, []byte(plain), salt, params.time, params.memory, params.threads, uint32(len(key)))
+	if err != nil {
+		return false, err
+	}
 	return subtle.ConstantTimeCompare(key, other) == 1, nil
 }
 
-func MatchNothing(plain string) {
-	_ = idKey([]byte(plain), dummySalt, timeCost, memoryCost, threads, keyLength)
+func MatchNothing(ctx context.Context, plain string) error {
+	_, err := idKey(ctx, []byte(plain), dummySalt, timeCost, memoryCost, threads, keyLength)
+	return err
 }
 
-func idKey(plain, salt []byte, time, memory uint32, threads uint8, length uint32) []byte {
-	hashSlots <- struct{}{}
+func idKey(ctx context.Context, plain, salt []byte, iterations, memory uint32, threads uint8, length uint32) ([]byte, error) {
+	timer := time.NewTimer(slotWait)
+	defer timer.Stop()
+	select {
+	case hashSlots <- struct{}{}:
+	case <-ctx.Done():
+		return nil, ErrBusy
+	case <-timer.C:
+		return nil, ErrBusy
+	}
 	defer func() { <-hashSlots }()
-	return argon2.IDKey(plain, salt, time, memory, threads, length)
+	return argon2.IDKey(plain, salt, iterations, memory, threads, length), nil
 }
 
 func parse(encoded string) (parameters, []byte, []byte, error) {
