@@ -6,8 +6,11 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
+
+	"github.com/thvphuc246/finding-jobs-around/internal/password"
 )
 
 func TestSignupCreatesSession(t *testing.T) {
@@ -204,6 +207,90 @@ func TestLoginSuccessClearsFailures(t *testing.T) {
 	}
 }
 
+func TestLoginConcurrentFailuresShareLimit(t *testing.T) {
+	db, _ := testDatabase(t)
+	handler := Handler(db, localFeeds(), func() time.Time { return fixedNow })
+
+	signup := authRequest(t, handler, http.MethodPost, "/api/auth/signup", `{"username":"alice","email":"alice@example.com","password":"password123"}`, nil)
+	if signup.Code != http.StatusCreated {
+		t.Fatalf("signup status = %d, want 201; body %s", signup.Code, signup.Body.String())
+	}
+
+	const attempts = 40
+	statuses := make(chan int, attempts)
+	var wg sync.WaitGroup
+	for i := 0; i < attempts; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			recorder := authRequest(t, handler, http.MethodPost, "/api/auth/login", `{"login":"alice","password":"wrong password"}`, nil)
+			statuses <- recorder.Code
+		}()
+	}
+	wg.Wait()
+	close(statuses)
+
+	counts := map[int]int{}
+	for status := range statuses {
+		counts[status]++
+	}
+	if counts[http.StatusTooManyRequests] != attempts-maxLoginFailures {
+		t.Errorf("429 responses = %d, want %d; all = %v", counts[http.StatusTooManyRequests], attempts-maxLoginFailures, counts)
+	}
+	if got := counts[http.StatusUnauthorized] + counts[http.StatusServiceUnavailable]; got != maxLoginFailures {
+		t.Errorf("401 or 503 responses = %d, want %d; all = %v", got, maxLoginFailures, counts)
+	}
+}
+
+func TestLoginLockSharedAcrossUsernameAndEmail(t *testing.T) {
+	db, _ := testDatabase(t)
+	handler := Handler(db, localFeeds(), func() time.Time { return fixedNow })
+
+	signup := authRequest(t, handler, http.MethodPost, "/api/auth/signup", `{"username":"alice","email":"alice@example.com","password":"password123"}`, nil)
+	if signup.Code != http.StatusCreated {
+		t.Fatalf("signup status = %d, want 201; body %s", signup.Code, signup.Body.String())
+	}
+
+	for i := 0; i < 5; i++ {
+		for _, login := range []string{"alice", "alice@example.com"} {
+			recorder := authRequest(t, handler, http.MethodPost, "/api/auth/login", `{"login":"`+login+`","password":"wrong password"}`, nil)
+			if recorder.Code != http.StatusUnauthorized {
+				t.Fatalf("login %q attempt %d status = %d, want 401; body %s", login, i+1, recorder.Code, recorder.Body.String())
+			}
+		}
+	}
+
+	for _, login := range []string{"alice", "alice@example.com"} {
+		locked := authRequest(t, handler, http.MethodPost, "/api/auth/login", `{"login":"`+login+`","password":"password123"}`, nil)
+		if locked.Code != http.StatusTooManyRequests {
+			t.Fatalf("login %q status = %d, want 429; body %s", login, locked.Code, locked.Body.String())
+		}
+		assertError(t, locked, tooManyLogins)
+	}
+}
+
+func TestLoginFailureStoresHashedKey(t *testing.T) {
+	db, conn := testDatabase(t)
+	handler := Handler(db, localFeeds(), func() time.Time { return fixedNow })
+
+	const login = "nobody@example.com"
+	recorder := authRequest(t, handler, http.MethodPost, "/api/auth/login", `{"login":"`+login+`","password":"password123"}`, nil)
+	if recorder.Code != http.StatusUnauthorized {
+		t.Fatalf("status = %d, want 401; body %s", recorder.Code, recorder.Body.String())
+	}
+
+	var key string
+	if err := conn.QueryRow(t.Context(), `SELECT login FROM login_failures`).Scan(&key); err != nil {
+		t.Fatalf("read login failure: %v", err)
+	}
+	if len(key) != 64 {
+		t.Errorf("stored key length = %d, want 64", len(key))
+	}
+	if strings.Contains(strings.ToLower(key), strings.ToLower(login)) || key == login {
+		t.Errorf("stored key %q contains the login text", key)
+	}
+}
+
 func TestLogoutInvalidatesSession(t *testing.T) {
 	db, _ := testDatabase(t)
 	handler := Handler(db, localFeeds(), func() time.Time { return fixedNow })
@@ -239,6 +326,77 @@ func TestExpiredSessionIsRejected(t *testing.T) {
 	if me.Code != http.StatusUnauthorized {
 		t.Fatalf("me status = %d, want 401", me.Code)
 	}
+}
+
+func TestLoginRejectsLongLoginWithoutDatabaseRow(t *testing.T) {
+	db, conn := testDatabase(t)
+	handler := Handler(db, localFeeds(), func() time.Time { return fixedNow })
+
+	recorder := authRequest(t, handler, http.MethodPost, "/api/auth/login", `{"login":"`+strings.Repeat("a", 255)+`","password":"password123"}`, nil)
+	if recorder.Code != http.StatusUnauthorized {
+		t.Fatalf("status = %d, want 401; body %s", recorder.Code, recorder.Body.String())
+	}
+	assertError(t, recorder, loginError)
+
+	var rows int
+	if err := conn.QueryRow(t.Context(), `SELECT count(*) FROM login_failures`).Scan(&rows); err != nil {
+		t.Fatalf("count login failures: %v", err)
+	}
+	if rows != 0 {
+		t.Errorf("login_failures rows = %d, want 0", rows)
+	}
+}
+
+func TestLoginStopsRecordingUnknownLoginsAtTableLimit(t *testing.T) {
+	db, conn := testDatabase(t)
+	handler := Handler(db, localFeeds(), func() time.Time { return fixedNow })
+
+	signup := authRequest(t, handler, http.MethodPost, "/api/auth/signup", `{"username":"alice","email":"alice@example.com","password":"password123"}`, nil)
+	if signup.Code != http.StatusCreated {
+		t.Fatalf("signup status = %d, want 201; body %s", signup.Code, signup.Body.String())
+	}
+
+	if _, err := conn.Exec(t.Context(), `
+INSERT INTO login_failures (login, failed_at)
+SELECT 'filler-' || n, $1
+FROM generate_series(1, 10000) AS n`, fixedNow); err != nil {
+		t.Fatalf("fill login_failures: %v", err)
+	}
+
+	unknown := authRequest(t, handler, http.MethodPost, "/api/auth/login", `{"login":"nobody","password":"password123"}`, nil)
+	if unknown.Code != http.StatusUnauthorized {
+		t.Fatalf("unknown login status = %d, want 401; body %s", unknown.Code, unknown.Body.String())
+	}
+	var rows int
+	if err := conn.QueryRow(t.Context(), `SELECT count(*) FROM login_failures`).Scan(&rows); err != nil {
+		t.Fatalf("count login failures: %v", err)
+	}
+	if rows != 10000 {
+		t.Errorf("rows after unknown login = %d, want 10000", rows)
+	}
+
+	existing := authRequest(t, handler, http.MethodPost, "/api/auth/login", `{"login":"alice","password":"wrong password"}`, nil)
+	if existing.Code != http.StatusUnauthorized {
+		t.Fatalf("existing user login status = %d, want 401; body %s", existing.Code, existing.Body.String())
+	}
+	if err := conn.QueryRow(t.Context(), `SELECT count(*) FROM login_failures`).Scan(&rows); err != nil {
+		t.Fatalf("count login failures: %v", err)
+	}
+	if rows != 10001 {
+		t.Errorf("rows after existing user failure = %d, want 10001", rows)
+	}
+}
+
+func TestWritePasswordFailureMapsErrBusy(t *testing.T) {
+	recorder := httptest.NewRecorder()
+	writePasswordFailure(recorder, password.ErrBusy, "verify password", "failed to log in")
+	if recorder.Code != http.StatusServiceUnavailable {
+		t.Fatalf("status = %d, want 503", recorder.Code)
+	}
+	if got := recorder.Header().Get("Retry-After"); got != "5" {
+		t.Errorf("Retry-After = %q, want 5", got)
+	}
+	assertError(t, recorder, busyError)
 }
 
 func TestDeleteAccount(t *testing.T) {
@@ -301,6 +459,69 @@ WHERE lower(email) = 'alice@example.com'`).Scan(&id, &username, &email, &passwor
 	}
 	if newID == id {
 		t.Errorf("second signup reused id %d", id)
+	}
+}
+
+func TestDeleteAccountLocksAfterRepeatedFailures(t *testing.T) {
+	db, conn := testDatabase(t)
+	handler := Handler(db, localFeeds(), func() time.Time { return fixedNow })
+
+	signup := authRequest(t, handler, http.MethodPost, "/api/auth/signup", `{"username":"alice","email":"alice@example.com","password":"password123"}`, nil)
+	cookie := sessionCookieFrom(t, signup)
+
+	for i := 0; i < maxLoginFailures; i++ {
+		wrong := authRequest(t, handler, http.MethodDelete, "/api/auth/me", `{"password":"wrong password"}`, cookie)
+		if wrong.Code != http.StatusUnauthorized {
+			t.Fatalf("attempt %d status = %d, want 401; body %s", i+1, wrong.Code, wrong.Body.String())
+		}
+	}
+
+	locked := authRequest(t, handler, http.MethodDelete, "/api/auth/me", `{"password":"password123"}`, cookie)
+	if locked.Code != http.StatusTooManyRequests {
+		t.Fatalf("locked status = %d, want 429; body %s", locked.Code, locked.Body.String())
+	}
+	if got := locked.Header().Get("Retry-After"); got != "900" {
+		t.Errorf("Retry-After = %q, want 900", got)
+	}
+	assertError(t, locked, tooManyLogins)
+
+	var users int
+	if err := conn.QueryRow(t.Context(), `SELECT count(*) FROM users WHERE deleted_at IS NULL AND lower(email) = 'alice@example.com'`).Scan(&users); err != nil {
+		t.Fatalf("count users: %v", err)
+	}
+	if users != 1 {
+		t.Errorf("active users = %d, want 1", users)
+	}
+}
+
+func TestLoginAndAccountDeletionShareLimit(t *testing.T) {
+	db, conn := testDatabase(t)
+	handler := Handler(db, localFeeds(), func() time.Time { return fixedNow })
+
+	signup := authRequest(t, handler, http.MethodPost, "/api/auth/signup", `{"username":"alice","email":"alice@example.com","password":"password123"}`, nil)
+	cookie := sessionCookieFrom(t, signup)
+
+	for i := 0; i < 5; i++ {
+		login := authRequest(t, handler, http.MethodPost, "/api/auth/login", `{"login":"alice","password":"wrong password"}`, nil)
+		if login.Code != http.StatusUnauthorized {
+			t.Fatalf("login attempt %d status = %d, want 401", i+1, login.Code)
+		}
+		del := authRequest(t, handler, http.MethodDelete, "/api/auth/me", `{"password":"wrong password"}`, cookie)
+		if del.Code != http.StatusUnauthorized {
+			t.Fatalf("delete attempt %d status = %d, want 401", i+1, del.Code)
+		}
+	}
+
+	locked := authRequest(t, handler, http.MethodDelete, "/api/auth/me", `{"password":"password123"}`, cookie)
+	if locked.Code != http.StatusTooManyRequests {
+		t.Fatalf("status = %d, want 429; body %s", locked.Code, locked.Body.String())
+	}
+	var users int
+	if err := conn.QueryRow(t.Context(), `SELECT count(*) FROM users WHERE deleted_at IS NULL AND lower(email) = 'alice@example.com'`).Scan(&users); err != nil {
+		t.Fatalf("count users: %v", err)
+	}
+	if users != 1 {
+		t.Errorf("active users = %d, want 1", users)
 	}
 }
 

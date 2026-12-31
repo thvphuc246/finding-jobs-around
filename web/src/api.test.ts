@@ -156,6 +156,14 @@ describe('deleteAccount', () => {
 
     expect(await deleteAccount('wrong')).toBe('wrong-password')
   })
+
+  test('maps 429 to too-many-attempts', async () => {
+    stubFetch(
+      () => new Response(JSON.stringify({ error: 'Too many failed attempts.' }), { status: 429 }),
+    )
+
+    expect(await deleteAccount('password123')).toBe('too-many-attempts')
+  })
 })
 
 describe('fetchProfile', () => {

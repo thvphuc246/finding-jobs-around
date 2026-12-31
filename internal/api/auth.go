@@ -1,10 +1,10 @@
 package api
 
 import (
-	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"log/slog"
@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/mail"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -25,11 +26,14 @@ const (
 	sessionTTL    = 30 * 24 * time.Hour
 	maxBodyBytes  = 4096
 
-	maxLoginFailures   = 10
-	loginFailureWindow = 15 * time.Minute
+	maxLoginFailures    = 10
+	loginFailureWindow  = 15 * time.Minute
+	maxLoginBytes       = 254
+	maxRecordedAttempts = 10000
 
 	loginError    = "Email/username or password is wrong"
 	tooManyLogins = "Too many failed attempts. Try again in 15 minutes."
+	busyError     = "Too many requests right now. Try again in a moment."
 )
 
 var usernamePattern = regexp.MustCompile(`^[A-Za-z0-9_-]{3,30}$`)
@@ -75,10 +79,9 @@ func signup(db *store.Store, now func() time.Time) http.HandlerFunc {
 			return
 		}
 
-		hash, err := password.Hash(body.Password)
+		hash, err := password.Hash(r.Context(), body.Password)
 		if err != nil {
-			slog.Error("hash password", "error", err)
-			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to create account"})
+			writePasswordFailure(w, err, "hash password", "failed to create account")
 			return
 		}
 
@@ -115,23 +118,29 @@ func login(db *store.Store, now func() time.Time) http.HandlerFunc {
 		}
 
 		identifier := strings.TrimSpace(body.Login)
+		if len(identifier) > maxLoginBytes {
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": loginError})
+			return
+		}
 		at := now()
-		failures, err := db.LoginFailures(r.Context(), identifier, at.Add(-loginFailureWindow))
-		if err != nil {
-			slog.Error("count login failures", "error", err)
-			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to log in"})
-			return
-		}
-		if failures >= maxLoginFailures {
-			w.Header().Set("Retry-After", "900")
-			writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": tooManyLogins})
-			return
-		}
-
+		since := at.Add(-loginFailureWindow)
 		user, hash, err := db.UserByLogin(r.Context(), identifier)
 		if errors.Is(err, store.ErrUserNotFound) {
-			recordLoginFailure(r.Context(), db, identifier, at)
-			password.MatchNothing(body.Password)
+			recorded, err := db.RecordedLoginAttempts(r.Context(), maxRecordedAttempts)
+			if err != nil {
+				slog.Error("count recorded login attempts", "error", err)
+				writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to log in"})
+				return
+			}
+			if recorded < maxRecordedAttempts {
+				if !reserveLoginAttempt(w, r, db, loginKey(identifier), at, since, "failed to log in") {
+					return
+				}
+			}
+			if err := password.MatchNothing(r.Context(), body.Password); err != nil {
+				writePasswordFailure(w, err, "verify password", "failed to log in")
+				return
+			}
 			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": loginError})
 			return
 		}
@@ -141,19 +150,22 @@ func login(db *store.Store, now func() time.Time) http.HandlerFunc {
 			return
 		}
 
-		ok, err := password.Verify(hash, body.Password)
+		key := userKey(user.ID)
+		if !reserveLoginAttempt(w, r, db, key, at, since, "failed to log in") {
+			return
+		}
+
+		ok, err := password.Verify(r.Context(), hash, body.Password)
 		if err != nil {
-			slog.Error("verify password", "user_id", user.ID, "error", err)
-			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to log in"})
+			writePasswordFailure(w, err, "verify password", "failed to log in", "user_id", user.ID)
 			return
 		}
 		if !ok {
-			recordLoginFailure(r.Context(), db, identifier, at)
 			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": loginError})
 			return
 		}
 
-		if err := db.ClearLoginFailures(r.Context(), identifier); err != nil {
+		if err := db.ClearLoginFailures(r.Context(), key); err != nil {
 			slog.Error("clear login failures", "error", err)
 		}
 
@@ -167,10 +179,42 @@ func login(db *store.Store, now func() time.Time) http.HandlerFunc {
 	})
 }
 
-func recordLoginFailure(ctx context.Context, db *store.Store, login string, at time.Time) {
-	if err := db.RecordLoginFailure(ctx, login, at); err != nil {
-		slog.Error("record login failure", "error", err)
+func writePasswordFailure(w http.ResponseWriter, err error, logMessage, responseMessage string, attrs ...any) {
+	if errors.Is(err, password.ErrBusy) {
+		w.Header().Set("Retry-After", "5")
+		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": busyError})
+		return
 	}
+	slog.Error(logMessage, append(attrs, "error", err)...)
+	writeJSON(w, http.StatusInternalServerError, map[string]string{"error": responseMessage})
+}
+
+func reserveLoginAttempt(w http.ResponseWriter, r *http.Request, db *store.Store, key string, at, since time.Time, errorMessage string) bool {
+	allowed, err := db.ReserveLoginAttempt(r.Context(), key, at, since, maxLoginFailures)
+	if err != nil {
+		slog.Error("reserve login attempt", "error", err)
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": errorMessage})
+		return false
+	}
+	if !allowed {
+		w.Header().Set("Retry-After", "900")
+		writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": tooManyLogins})
+		return false
+	}
+	return true
+}
+
+func userKey(userID int64) string {
+	return hexKey("user:" + strconv.FormatInt(userID, 10))
+}
+
+func loginKey(login string) string {
+	return hexKey("login:" + strings.ToLower(login))
+}
+
+func hexKey(value string) string {
+	sum := sha256.Sum256([]byte(value))
+	return hex.EncodeToString(sum[:])
 }
 
 func logout(db *store.Store) http.HandlerFunc {
@@ -223,10 +267,13 @@ func deleteAccount(db *store.Store, now func() time.Time) http.HandlerFunc {
 			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to delete account"})
 			return
 		}
-		matches, err := password.Verify(hash, body.Password)
+		at := now()
+		if !reserveLoginAttempt(w, r, db, userKey(user.ID), at, at.Add(-loginFailureWindow), "failed to delete account") {
+			return
+		}
+		matches, err := password.Verify(r.Context(), hash, body.Password)
 		if err != nil {
-			slog.Error("verify password", "user_id", user.ID, "error", err)
-			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to delete account"})
+			writePasswordFailure(w, err, "verify password", "failed to delete account", "user_id", user.ID)
 			return
 		}
 		if !matches {
