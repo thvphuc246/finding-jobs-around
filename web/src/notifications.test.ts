@@ -23,6 +23,7 @@ function notification(overrides: Partial<JobNotification> = {}): JobNotification
     locationId: 10,
     firstSeenAt: at(2026, 11, 10, 9).toISOString(),
     seen: false,
+    url: 'https://alpha.example/jobs/1',
     ...overrides,
   }
 }
@@ -189,22 +190,36 @@ describe('markSeen', () => {
 
 describe('unseenJobIdsAt', () => {
   const place = location([
-    job({ id: 1 }),
-    job({ id: 2, openApplication: true }),
-    job({ id: 3, isNew: false }),
+    job({ id: 1, url: 'https://alpha.example/jobs/1' }),
+    job({ id: 2, url: 'https://alpha.example/jobs/2', openApplication: true }),
+    job({ id: 3, url: 'https://alpha.example/jobs/3', isNew: false }),
   ])
 
   test('keeps only new jobs that are not open applications', () => {
     const list = [
-      notification({ jobId: 1 }),
-      notification({ jobId: 2 }),
-      notification({ jobId: 3 }),
+      notification({ jobId: 1, url: 'https://alpha.example/jobs/1' }),
+      notification({ jobId: 2, url: 'https://alpha.example/jobs/2' }),
+      notification({ jobId: 3, url: 'https://alpha.example/jobs/3' }),
     ]
 
     expect(unseenJobIdsAt(place, list)).toEqual([1])
   })
 
   test('skips jobs already seen', () => {
-    expect(unseenJobIdsAt(place, [notification({ jobId: 1, seen: true })])).toEqual([])
+    expect(
+      unseenJobIdsAt(place, [
+        notification({ jobId: 1, url: 'https://alpha.example/jobs/1', seen: true }),
+      ]),
+    ).toEqual([])
+  })
+
+  test("returns the notification's job id for a job with the same URL", () => {
+    const shared = location([job({ id: 99, url: 'https://alpha.example/jobs/shared' })])
+
+    expect(
+      unseenJobIdsAt(shared, [
+        notification({ jobId: 7, url: 'https://alpha.example/jobs/shared' }),
+      ]),
+    ).toEqual([7])
   })
 })

@@ -71,6 +71,7 @@ export type Auth = { kind: 'loading' } | { kind: 'anonymous' } | { kind: 'user';
 export type JobNotification = {
   jobId: number
   title: string
+  url: string
   companyName: string
   source: Source
   locationId: number

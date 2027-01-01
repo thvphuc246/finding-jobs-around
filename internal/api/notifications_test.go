@@ -10,7 +10,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/thvphuc246/finding-jobs-around/internal/jobs"
+	"github.com/thvphuc246/finding-jobs-around/internal/store"
 	"github.com/thvphuc246/finding-jobs-around/internal/thehub"
 )
 
@@ -41,34 +44,7 @@ func TestNotificationsRequireLogin(t *testing.T) {
 func TestNotifications(t *testing.T) {
 	db, conn := testDatabase(t)
 	seed(t, db, conn, fixedNow)
-	ctx := context.Background()
-	hub := thehub.Company{
-		Key:        "iceye",
-		Name:       "ICEYE",
-		WebsiteURL: "https://www.iceye.com",
-		Lat:        60.18734680000001,
-		Lon:        24.815301599999998,
-	}
-	if _, err := db.SaveHub(ctx, []thehub.Company{hub}, fixedNow); err != nil {
-		t.Fatalf("save thehub company: %v", err)
-	}
-	var hubCompanyID int64
-	if err := conn.QueryRow(ctx, "SELECT id FROM companies WHERE source = 'thehub' AND source_key = $1", hub.Key).Scan(&hubCompanyID); err != nil {
-		t.Fatalf("read thehub company: %v", err)
-	}
-	if _, err := db.SaveJobs(ctx, hubCompanyID, []jobs.Job{
-		{GUID: "hub", Title: "Hub job", URL: "https://hub.example/jobs/1"},
-	}, fixedNow.Add(-time.Hour)); err != nil {
-		t.Fatalf("save hub job: %v", err)
-	}
-	var hubJobID int64
-	if err := conn.QueryRow(ctx, "SELECT id FROM jobs WHERE company_id = $1 AND guid = 'hub'", hubCompanyID).Scan(&hubJobID); err != nil {
-		t.Fatalf("read hub job: %v", err)
-	}
-	var hubLocationID int64
-	if err := conn.QueryRow(ctx, "SELECT location_id FROM job_locations WHERE job_id = $1", hubJobID).Scan(&hubLocationID); err != nil {
-		t.Fatalf("read hub job location: %v", err)
-	}
+	_, _, hubLocationID := saveHubJob(t, db, conn, "https://hub.example/jobs/1", fixedNow.Add(-time.Hour))
 
 	handler := Handler(db, localFeeds(), func() time.Time { return fixedNow })
 	cookie := signupUser(t, handler, "alice", "alice@example.com")
@@ -96,6 +72,9 @@ func TestNotifications(t *testing.T) {
 	}
 	if newJob.Source != "members" || newJob.CompanyName != "Alpha Oy" {
 		t.Errorf("new job = %+v", newJob)
+	}
+	if newJob.URL != "https://alpha.example/jobs/new" {
+		t.Errorf("new job url = %q, want https://alpha.example/jobs/new", newJob.URL)
 	}
 	if newJob.LocationID != 10 {
 		t.Errorf("new job location = %d, want 10", newJob.LocationID)
@@ -222,6 +201,105 @@ func TestDeletingAccountRemovesSeenJobs(t *testing.T) {
 
 	if got := countRows(t, conn, "SELECT count(*) FROM seen_jobs"); got != 0 {
 		t.Errorf("seen_jobs left = %d, want 0", got)
+	}
+}
+
+func saveHubJob(t *testing.T, db *store.Store, conn *pgx.Conn, jobURL string, firstSeenAt time.Time) (int64, int64, int64) {
+	t.Helper()
+	ctx := context.Background()
+	hub := thehub.Company{
+		Key:        "iceye",
+		Name:       "ICEYE",
+		WebsiteURL: "https://www.iceye.com",
+		Lat:        60.18734680000001,
+		Lon:        24.815301599999998,
+	}
+	if _, err := db.SaveHub(ctx, []thehub.Company{hub}, fixedNow); err != nil {
+		t.Fatalf("save thehub company: %v", err)
+	}
+	var companyID int64
+	if err := conn.QueryRow(ctx, "SELECT id FROM companies WHERE source = 'thehub' AND source_key = $1", hub.Key).Scan(&companyID); err != nil {
+		t.Fatalf("read thehub company: %v", err)
+	}
+	if _, err := db.SaveJobs(ctx, companyID, []jobs.Job{
+		{GUID: "hub", Title: "Hub job", URL: jobURL},
+	}, firstSeenAt); err != nil {
+		t.Fatalf("save hub job: %v", err)
+	}
+	var jobID int64
+	if err := conn.QueryRow(ctx, "SELECT id FROM jobs WHERE company_id = $1 AND guid = 'hub'", companyID).Scan(&jobID); err != nil {
+		t.Fatalf("read hub job: %v", err)
+	}
+	var locationID int64
+	if err := conn.QueryRow(ctx, "SELECT location_id FROM job_locations WHERE job_id = $1", jobID).Scan(&locationID); err != nil {
+		t.Fatalf("read hub job location: %v", err)
+	}
+	return companyID, jobID, locationID
+}
+
+func TestNotificationsShowMembersCopy(t *testing.T) {
+	db, conn := testDatabase(t)
+	sharedURL := "https://alpha.example/jobs/new"
+	_, hubJobID, _ := saveHubJob(t, db, conn, sharedURL, fixedNow.Add(-72*time.Hour))
+	seed(t, db, conn, fixedNow)
+	ctx := context.Background()
+	var newJobID int64
+	if err := conn.QueryRow(ctx, "SELECT id FROM jobs WHERE guid = 'new'").Scan(&newJobID); err != nil {
+		t.Fatalf("read new job: %v", err)
+	}
+	if hubJobID >= newJobID {
+		t.Fatalf("hub job id %d is not lower than new job id %d", hubJobID, newJobID)
+	}
+
+	handler := Handler(db, localFeeds(), func() time.Time { return fixedNow })
+	cookie := signupUser(t, handler, "alice", "alice@example.com")
+	notifications := decodeNotifications(t, authRequest(t, handler, http.MethodGet, "/api/notifications", "", cookie))
+	if len(notifications) != 1 {
+		t.Fatalf("notifications = %d, want 1; %+v", len(notifications), notifications)
+	}
+	line := notifications[0]
+	if line.URL != sharedURL || line.Source != "members" || line.CompanyName != "Alpha Oy" || line.LocationID != 10 || line.JobID != newJobID {
+		t.Errorf("line = %+v, want members copy of new job", line)
+	}
+	if !line.FirstSeenAt.Equal(fixedNow.Add(-72 * time.Hour)) {
+		t.Errorf("first seen = %s, want %s", line.FirstSeenAt, fixedNow.Add(-72*time.Hour))
+	}
+}
+
+func TestNotificationsSkipAdWithOldCopy(t *testing.T) {
+	db, conn := testDatabase(t)
+	sharedURL := "https://alpha.example/jobs/new"
+	saveHubJob(t, db, conn, sharedURL, fixedNow.Add(-8*24*time.Hour))
+	seed(t, db, conn, fixedNow)
+
+	handler := Handler(db, localFeeds(), func() time.Time { return fixedNow })
+	cookie := signupUser(t, handler, "alice", "alice@example.com")
+	notifications := decodeNotifications(t, authRequest(t, handler, http.MethodGet, "/api/notifications", "", cookie))
+	for _, line := range notifications {
+		if line.URL == sharedURL {
+			t.Fatalf("notification for old-copy URL = %+v, want none", line)
+		}
+	}
+}
+
+func TestNotificationsSeenThroughOtherCopy(t *testing.T) {
+	db, conn := testDatabase(t)
+	sharedURL := "https://alpha.example/jobs/new"
+	_, hubJobID, _ := saveHubJob(t, db, conn, sharedURL, fixedNow.Add(-72*time.Hour))
+	seed(t, db, conn, fixedNow)
+
+	handler := Handler(db, localFeeds(), func() time.Time { return fixedNow })
+	cookie := signupUser(t, handler, "alice", "alice@example.com")
+	seen := authRequest(t, handler, http.MethodPost, "/api/notifications/seen", `{"jobIds":[`+strconv.FormatInt(hubJobID, 10)+`]}`, cookie)
+	if seen.Code != http.StatusNoContent {
+		t.Fatalf("mark seen status = %d, want 204; body %s", seen.Code, seen.Body.String())
+	}
+	notifications := decodeNotifications(t, authRequest(t, handler, http.MethodGet, "/api/notifications", "", cookie))
+	if len(notifications) != 1 {
+		t.Fatalf("notifications = %d, want 1; %+v", len(notifications), notifications)
+	}
+	if !notifications[0].Seen {
+		t.Error("members line is not seen through the other copy")
 	}
 }
 
