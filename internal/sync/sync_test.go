@@ -1753,6 +1753,72 @@ func TestRunClosesVanishedJob(t *testing.T) {
 	}
 }
 
+func TestRunEmptyCareersRowDropsFeed(t *testing.T) {
+	db, conn := testDatabase(t)
+	geocoder := &fakeGeocoder{}
+	feed := jobsFeed(jobItem{guid: "job-a", title: "Engineer", city: "TURKU", country: "Finland"})
+	site := newFeedSite(t, feed)
+	rows := companyRows(site.server.URL)
+	csv := careersURLRow(t, site)
+
+	firstRun := time.Date(2026, 11, 26, 3, 0, 0, 0, time.UTC)
+	deps := testDepsWithFeeds(t, db, geocoder, rows, csv, localFeeds())
+	deps.Now = firstRun
+
+	if _, err := Run(context.Background(), deps); err != nil {
+		t.Fatalf("first run: %v", err)
+	}
+	if jobClosed(t, conn, "job-a") {
+		t.Fatal("job-a is closed after the first run")
+	}
+	firstSeen := jobTime(t, conn, "job-a", "first_seen_at")
+
+	ctx := context.Background()
+	if _, err := conn.Exec(ctx, "UPDATE companies SET recruitee_feed_url = 'https://acme.example/api/offers/' WHERE id = 1"); err != nil {
+		t.Fatalf("set recruitee feed: %v", err)
+	}
+
+	deps.CareersPath = writeCareers(t, careersRow{id: "1", name: "Acme Oy", url: ""})
+	deps.Now = firstRun.Add(24 * time.Hour)
+	if _, err := Run(context.Background(), deps); err != nil {
+		t.Fatalf("empty URL run: %v", err)
+	}
+	if !jobClosed(t, conn, "job-a") {
+		t.Error("job-a is still open after the empty careers row")
+	}
+	var feedKind, feedURL, teamtailorFeedURL, recruiteeFeedURL, checkedURL *string
+	if err := conn.QueryRow(ctx, `
+SELECT job_feed_kind, job_feed_url, teamtailor_feed_url, recruitee_feed_url, teamtailor_checked_careers_url
+FROM companies WHERE id = 1`).Scan(&feedKind, &feedURL, &teamtailorFeedURL, &recruiteeFeedURL, &checkedURL); err != nil {
+		t.Fatalf("read company feed: %v", err)
+	}
+	if feedKind != nil || feedURL != nil || teamtailorFeedURL != nil || recruiteeFeedURL != nil || checkedURL != nil {
+		t.Errorf("company feed columns = %v %v %v %v %v, want all NULL", feedKind, feedURL, teamtailorFeedURL, recruiteeFeedURL, checkedURL)
+	}
+
+	if err := db.InitSchema(ctx); err != nil {
+		t.Fatalf("init schema: %v", err)
+	}
+	if err := conn.QueryRow(ctx, "SELECT job_feed_url FROM companies WHERE id = 1").Scan(&feedURL); err != nil {
+		t.Fatalf("read job feed after init schema: %v", err)
+	}
+	if feedURL != nil {
+		t.Errorf("job_feed_url after init schema = %q, want NULL", *feedURL)
+	}
+
+	deps.CareersPath = csv
+	deps.Now = firstRun.Add(48 * time.Hour)
+	if _, err := Run(context.Background(), deps); err != nil {
+		t.Fatalf("restored run: %v", err)
+	}
+	if jobClosed(t, conn, "job-a") {
+		t.Error("job-a is still closed after restoring the careers row")
+	}
+	if got := jobTime(t, conn, "job-a", "first_seen_at"); !got.Equal(firstSeen) {
+		t.Errorf("first_seen_at moved from %v to %v", firstSeen, got)
+	}
+}
+
 func TestRunEmptyFeedClosesAll(t *testing.T) {
 	db, conn := testDatabase(t)
 	geocoder := &fakeGeocoder{}

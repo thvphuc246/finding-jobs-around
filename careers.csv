@@ -172,12 +172,12 @@ company_id,company_name,careers_url
 19303,Oracle Finland Oy,https://www.oracle.com/careers/
 19349,Nixu Oy,https://jobs.dnv.com/
 17305,SLP Wallet Oy,
-17307,SPL Company Oy,https://ukkofi.teamtailor.com
+17307,SPL Company Oy,
 17345,Vitec Raisoft Oy,
 17385,Vitec Tietomitta Oy,
 17391,Vitec Futursoft Oy,
 17393,Vitec Avoine Oy,
-17407,Vincit Solutions Oy,https://vincitoyj.teamtailor.com
+17407,Vincit Solutions Oy,
 17425,Tuike Finland Oy,https://www.google.com/about/careers/applications/jobs/results/?location=Hamina%2C%20Finland
 17463,Futural Oy,https://futural.fi/rekry
 17487,MAIT Finland Oy,https://mait.softgarden.io/
@@ -218,7 +218,7 @@ company_id,company_name,careers_url
 22751,CoreHW Oy Helsinki,https://www.corehw.com/opportunities/
 22753,CoreHW Oy Turku,https://www.corehw.com/opportunities/
 22755,CoreHW Oy Oulu,https://www.corehw.com/opportunities/
-23081,"Sulava Oy, Kuopio",https://contextfinlandoy.recruitee.com
+23081,"Sulava Oy, Kuopio",
 32271,Hemmersbach Finland Oy,https://www.hemmersbach.com/en/career/open-jobs
 17333,Planeetta Internet Oy,https://teambluefinland.teamtailor.com
 17367,Linkity Oy,https://www.linkity.net/tietoa-meista/rekrytointi/
@@ -248,7 +248,7 @@ company_id,company_name,careers_url
 19141,Apix Messaging Oy,https://finago.com/life-at-finago/
 19161,ECOonline Oy,https://ecoonline.teamtailor.com
 19171,Siili Auto Oy,
-19175,Siili One Oy,https://siili.teamtailor.com
+19175,Siili One Oy,
 19381,Mediamaestro Oy,https://maestro.fi/tyopaikat/
 19391,Decens Oy,https://decens.fi/ura-decensilla/
 19603,Elinar Oy Ltd,https://elinar.com/why-elinar/careers/
@@ -297,7 +297,7 @@ thehub:superapp,SuperApp,https://superapp.fi/rekry/
 thehub:seidat-1,Seidat,https://www.seidat.com/fi/rekry/
 thehub:ecoreal,EcoReal,https://susteragroup.teamtailor.com
 thehub:fiksari,Fiksari,https://www.fiksari.fi/rekry
-17349,Advania Holding Oy,https://advaniafinlandoy.teamtailor.com
+17349,Advania Holding Oy,
 17361,Enfuce License Services Oy,
 17387,Vitec Shared Services Oy,https://www.vitecsoftware.com/en/
 20765,Vitec Acute Oy,https://jobs.vitecsoftware.fi
@@ -387,3 +387,4 @@ thehub:nuukxio,Nuukxio,
 thehub:wiciot-oy,Wiciot Oy,
 thehub:otm-games,OTM games,
 thehub:crewnew,CrewNew,
+17833,Admicom Oyj,

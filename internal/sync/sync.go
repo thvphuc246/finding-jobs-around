@@ -200,7 +200,7 @@ func Run(ctx context.Context, deps Deps) (Report, error) {
 		applied[id] = override
 	}
 	report.CSVOverrides = len(applied)
-	if err := deps.Store.ApplyCareersOverrides(ctx, applied); err != nil {
+	if err := deps.Store.ApplyCareersOverrides(ctx, applied, deps.Now); err != nil {
 		return report, err
 	}
 
