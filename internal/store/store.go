@@ -392,7 +392,7 @@ WHERE id = $1`, id, lat, lon, approximate, addressKey)
 	return nil
 }
 
-func (s *Store) ApplyCareersOverrides(ctx context.Context, overrides map[int64]careers.Override) error {
+func (s *Store) ApplyCareersOverrides(ctx context.Context, overrides map[int64]careers.Override, now time.Time) error {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("begin careers override: %w", err)
@@ -419,6 +419,25 @@ UPDATE companies
 SET careers_url = NULL, careers_source = NULL, careers_checked_website = NULL
 WHERE careers_source = 'csv' AND id <> ALL($1)`, ids); err != nil {
 		return fmt.Errorf("clear removed careers overrides: %w", err)
+	}
+
+	if _, err := tx.Exec(ctx, `
+UPDATE companies
+SET job_feed_kind = NULL,
+    job_feed_url = NULL,
+    teamtailor_feed_url = NULL,
+    recruitee_feed_url = NULL,
+    teamtailor_checked_careers_url = NULL
+WHERE careers_source = 'csv' AND careers_url IS NULL`); err != nil {
+		return fmt.Errorf("clear feeds for empty careers overrides: %w", err)
+	}
+
+	if _, err := tx.Exec(ctx, `
+UPDATE jobs
+SET closed_at = $1
+WHERE closed_at IS NULL
+  AND company_id IN (SELECT id FROM companies WHERE careers_source = 'csv' AND careers_url IS NULL)`, now); err != nil {
+		return fmt.Errorf("close jobs for empty careers overrides: %w", err)
 	}
 
 	if err := tx.Commit(ctx); err != nil {

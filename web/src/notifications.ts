@@ -88,9 +88,9 @@ export function markSeen(
 
 export function unseenJobIdsAt(location: Location, list: readonly JobNotification[]): number[] {
   const listed = new Set(
-    location.jobs.filter((job) => job.isNew && !job.openApplication).map((job) => job.id),
+    location.jobs.filter((job) => job.isNew && !job.openApplication).map((job) => job.url),
   )
   return list
-    .filter((notification) => !notification.seen && listed.has(notification.jobId))
+    .filter((notification) => !notification.seen && listed.has(notification.url))
     .map((notification) => notification.jobId)
 }

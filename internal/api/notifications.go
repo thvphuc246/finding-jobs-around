@@ -11,6 +11,7 @@ import (
 type Notification struct {
 	JobID       int64     `json:"jobId"`
 	Title       string    `json:"title"`
+	URL         string    `json:"url"`
 	CompanyName string    `json:"companyName"`
 	Source      string    `json:"source"`
 	LocationID  int64     `json:"locationId"`
@@ -42,6 +43,7 @@ func listNotifications(db *store.Store, now func() time.Time) http.HandlerFunc {
 			result = append(result, Notification{
 				JobID:       notification.JobID,
 				Title:       notification.Title,
+				URL:         notification.URL,
 				CompanyName: notification.CompanyName,
 				Source:      notification.Source,
 				LocationID:  notification.LocationID,

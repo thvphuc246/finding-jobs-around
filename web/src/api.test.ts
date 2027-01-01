@@ -306,6 +306,7 @@ const notification = {
   locationId: 10,
   firstSeenAt: '2026-11-10T09:00:00Z',
   seen: false,
+  url: 'https://alpha.example/jobs/1',
 }
 
 describe('fetchNotifications', () => {
