@@ -23,6 +23,7 @@ type smartRecruitersPage struct {
 
 type smartRecruitersJob struct {
 	ID           string                  `json:"id"`
+	RefNumber    string                  `json:"refNumber"`
 	Name         string                  `json:"name"`
 	ReleasedDate string                  `json:"releasedDate"`
 	Location     smartRecruitersLocation `json:"location"`
@@ -44,29 +45,65 @@ func parseSmartRecruiters(reader io.Reader) ([]jobs.Job, error) {
 	if err := json.NewDecoder(reader).Decode(&page); err != nil {
 		return nil, fmt.Errorf("parse smartrecruiters postings: %w", err)
 	}
-	return smartRecruitersJobs(page.Content), nil
+	return smartRecruitersJobs(page.Content, ""), nil
 }
 
-func smartRecruitersJobs(entries []smartRecruitersJob) []jobs.Job {
-	parsed := make([]jobs.Job, 0, len(entries))
-	for _, entry := range entries {
-		title := strings.TrimSpace(entry.Name)
-		job := jobs.Job{
-			GUID:            strings.TrimSpace(entry.ID),
-			Title:           title,
-			Remote:          jobs.RemoteStatus(entry.Location.Remote, entry.Location.Hybrid),
-			OpenApplication: jobs.IsOpenApplication(title),
+func smartRecruitersJobs(postings []smartRecruitersJob, feedCompany string) []jobs.Job {
+	parsed := make([]jobs.Job, 0, len(postings))
+	positions := make(map[string]int, len(postings))
+	for _, posting := range postings {
+		id := strings.TrimSpace(posting.ID)
+		if id == "" {
+			continue
 		}
-		company := strings.TrimSpace(entry.Company.Identifier)
-		if company != "" && job.GUID != "" {
-			job.URL = "https://jobs.smartrecruiters.com/" + company + "/" + url.PathEscape(job.GUID)
+		company := strings.TrimSpace(posting.Company.Identifier)
+		if company == "" {
+			company = strings.TrimSpace(feedCompany)
+		}
+		jobURL := ""
+		if company != "" {
+			jobURL = "https://jobs.smartrecruiters.com/" + company + "/" + url.PathEscape(id)
+		}
+		if !useragent.IsWebURL(jobURL) {
+			continue
+		}
+		guid := strings.TrimSpace(posting.RefNumber)
+		if guid == "" {
+			guid = id
+		}
+		remote := jobs.RemoteStatus(posting.Location.Remote, posting.Location.Hybrid)
+		places := smartRecruitersPlaces(posting.Location)
+		if position, ok := positions[guid]; ok {
+			existing := &parsed[position]
+			existing.Places = appendPlaces(existing.Places, places...)
+			existing.Remote = mergeRemote(existing.Remote, remote)
+			continue
+		}
+		title := strings.TrimSpace(posting.Name)
+		job := jobs.Job{
+			GUID:            guid,
+			Title:           title,
+			URL:             jobURL,
+			Remote:          remote,
+			OpenApplication: jobs.IsOpenApplication(title),
+			Places:          places,
 		}
 		describe(&job, "")
-		job.PublishedAt = parseRFC3339(entry.ReleasedDate)
-		job.Places = smartRecruitersPlaces(entry.Location)
+		job.PublishedAt = parseRFC3339(posting.ReleasedDate)
+		positions[guid] = len(parsed)
 		parsed = append(parsed, job)
 	}
 	return parsed
+}
+
+func mergeRemote(current, next string) string {
+	if current == "remote" || next == "remote" {
+		return "remote"
+	}
+	if current == "hybrid" || next == "hybrid" {
+		return "hybrid"
+	}
+	return "none"
 }
 
 func smartRecruitersPlaces(location smartRecruitersLocation) []jobs.Place {
@@ -94,7 +131,7 @@ func (c *Client) fetchSmartRecruiters(ctx context.Context, feedURL string, all b
 		}
 	}
 
-	collected := make([]jobs.Job, 0)
+	postings := make([]smartRecruitersJob, 0)
 	for {
 		pageURL := feedURL
 		if offset > 0 {
@@ -112,20 +149,11 @@ func (c *Client) fetchSmartRecruiters(ctx context.Context, feedURL string, all b
 		if err := json.NewDecoder(bytes.NewReader(body)).Decode(&page); err != nil {
 			return "", nil, fmt.Errorf("parse smartrecruiters postings: %w", err)
 		}
-		pageJobs := smartRecruitersJobs(page.Content)
-		for i := range pageJobs {
-			if pageJobs[i].URL == "" && company != "" && pageJobs[i].GUID != "" {
-				pageJobs[i].URL = "https://jobs.smartrecruiters.com/" + company + "/" + url.PathEscape(pageJobs[i].GUID)
-			}
-			if !useragent.IsWebURL(pageJobs[i].URL) {
-				continue
-			}
-			collected = append(collected, pageJobs[i])
-		}
+		postings = append(postings, page.Content...)
 		offset += smartRecruitersLimit
 		if !all || len(page.Content) == 0 || len(page.Content) < smartRecruitersLimit || offset >= page.TotalFound {
 			break
 		}
 	}
-	return feedURL, collected, nil
+	return feedURL, smartRecruitersJobs(postings, company), nil
 }
