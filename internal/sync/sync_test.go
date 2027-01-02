@@ -2170,6 +2170,254 @@ func TestRunReadsGreenhouseBoard(t *testing.T) {
 	}
 }
 
+const (
+	hubKey          = "hubco"
+	hubAdID         = "hub-ad-1"
+	hubAdTwoID      = "hub-ad-2"
+	hubListOne      = `{"total":1,"docs":[{"id":"hub-ad-1","company":{"key":"hubco"}}]}`
+	hubListTwo      = `{"total":2,"docs":[{"id":"hub-ad-1","company":{"key":"hubco"}},{"id":"hub-ad-2","company":{"key":"other"}}]}`
+	hubListOther    = `{"total":1,"docs":[{"id":"hub-ad-2","company":{"key":"other"}}]}`
+	hubAdOne        = `{"doc":{"id":"hub-ad-1","title":"Hub Engineer","description":"<p>Build things with Go.</p>","isRemote":false,"scraped":false,"publishedAt":"2026-12-01T18:51:32.058Z","location":{"locality":"Helsinki","country":"Finland"}}}`
+	hubAdTwo        = `{"doc":{"id":"hub-ad-2","title":"Other Engineer","description":"<p>Build things with Go.</p>","isRemote":false,"scraped":false,"publishedAt":"2026-12-01T18:51:32.058Z","location":{"locality":"Helsinki","country":"Finland"}}}`
+	greenhouseBoard = `{"jobs":[{"id":101,"title":"Greenhouse Engineer","absolute_url":"https://job-boards.greenhouse.io/acmeco/jobs/101","location":{"name":"Helsinki, Finland"},"first_published":"2026-12-01T10:00:00Z","content":"<p>Build things with Go.</p>"}]}`
+)
+
+func TestRunReadsHubAd(t *testing.T) {
+	db, conn := testDatabase(t)
+	site := newHubSite(t, hubListOne)
+	site.setAd(hubAdID, hubAdOne)
+	deps := testDepsWithFeeds(t, db, &fakeGeocoder{}, nil, writeCareers(t), site.client)
+	deps.Now = time.Date(2026, 12, 3, 3, 0, 0, 0, time.UTC)
+	deps.FetchHub = func(context.Context) ([]thehub.Company, int, error) {
+		return []thehub.Company{{Key: hubKey, Name: "Hub Co", Lat: 60.17, Lon: 24.94}}, 0, nil
+	}
+
+	report, err := Run(context.Background(), deps)
+	if err != nil {
+		t.Fatalf("run: %v", err)
+	}
+	if report.HubJobsOpen != 1 || report.HubAdsFailed != 0 {
+		t.Fatalf("report = %+v, want 1 hub job open and no failures", report)
+	}
+	if report.JobsOpen != 1 || report.OpenedToday != 1 {
+		t.Errorf("report = %+v, want 1 job open and opened today", report)
+	}
+	if jobClosed(t, conn, hubAdID) {
+		t.Fatal("hub job is closed")
+	}
+	assertJobLocations(t, conn, hubAdID, []int64{hubID(t, conn, hubKey)})
+	var title, jobURL string
+	if err := conn.QueryRow(context.Background(), "SELECT title, url FROM jobs WHERE guid = $1", hubAdID).Scan(&title, &jobURL); err != nil {
+		t.Fatalf("read hub job: %v", err)
+	}
+	if title != "Hub Engineer" || jobURL != "https://thehub.io/jobs/"+hubAdID {
+		t.Errorf("hub job = %q %q", title, jobURL)
+	}
+}
+
+func TestRunHubAdSkippedWhenCompanyHasFeed(t *testing.T) {
+	db, conn := testDatabase(t)
+	site := newHubSite(t, hubListOne)
+	site.setAd(hubAdID, hubAdOne)
+	site.setBoard("acmeco", greenhouseBoard)
+	careersPath := writeCareers(t, careersRow{id: "thehub:" + hubKey, name: "Hub Co", url: "https://job-boards.greenhouse.io/acmeco"})
+	deps := testDepsWithFeeds(t, db, &fakeGeocoder{}, nil, careersPath, site.client)
+	deps.Now = time.Date(2026, 12, 3, 3, 0, 0, 0, time.UTC)
+	deps.FetchHub = func(context.Context) ([]thehub.Company, int, error) {
+		return []thehub.Company{{Key: hubKey, Name: "Hub Co", Lat: 60.17, Lon: 24.94}}, 0, nil
+	}
+
+	report, err := Run(context.Background(), deps)
+	if err != nil {
+		t.Fatalf("run: %v", err)
+	}
+	if report.FeedsFailed != 0 || report.HubAdsFailed != 0 || report.HubJobsOpen != 0 {
+		t.Fatalf("report = %+v, want no failures and no hub jobs", report)
+	}
+	if got := site.adRequestsFor(hubAdID); got != 0 {
+		t.Errorf("hub ad requested %d times, want 0", got)
+	}
+	if got := count(t, conn, "SELECT count(*) FROM jobs"); got != 1 {
+		t.Fatalf("jobs in database: %d, want 1", got)
+	}
+	if got := count(t, conn, "SELECT count(*) FROM jobs WHERE guid = '"+hubAdID+"'"); got != 0 {
+		t.Errorf("hub ad jobs in database: %d, want 0", got)
+	}
+	if jobClosed(t, conn, "101") {
+		t.Error("feed job is closed")
+	}
+}
+
+func TestRunHubAdClosesWhenCareersRowAdded(t *testing.T) {
+	db, conn := testDatabase(t)
+	site := newHubSite(t, hubListOne)
+	site.setAd(hubAdID, hubAdOne)
+	site.setBoard("acmeco", greenhouseBoard)
+	deps := testDepsWithFeeds(t, db, &fakeGeocoder{}, nil, writeCareers(t), site.client)
+	firstRun := time.Date(2026, 12, 3, 3, 0, 0, 0, time.UTC)
+	deps.Now = firstRun
+	deps.FetchHub = func(context.Context) ([]thehub.Company, int, error) {
+		return []thehub.Company{{Key: hubKey, Name: "Hub Co", Lat: 60.17, Lon: 24.94}}, 0, nil
+	}
+	if _, err := Run(context.Background(), deps); err != nil {
+		t.Fatalf("first run: %v", err)
+	}
+	if jobClosed(t, conn, hubAdID) {
+		t.Fatal("hub job is closed after the first run")
+	}
+
+	deps.CareersPath = writeCareers(t, careersRow{id: "thehub:" + hubKey, name: "Hub Co", url: "https://job-boards.greenhouse.io/acmeco"})
+	deps.Now = firstRun.Add(24 * time.Hour)
+	report, err := Run(context.Background(), deps)
+	if err != nil {
+		t.Fatalf("second run: %v", err)
+	}
+	if report.HubJobsOpen != 0 || report.HubAdsFailed != 0 || report.FeedsFailed != 0 {
+		t.Fatalf("report = %+v, want no failures and no hub jobs", report)
+	}
+	if !jobClosed(t, conn, hubAdID) {
+		t.Error("hub job is still open")
+	}
+	if jobClosed(t, conn, "101") {
+		t.Error("feed job is closed")
+	}
+	if got := site.adRequestsFor(hubAdID); got != 1 {
+		t.Errorf("hub ad requested %d times, want 1", got)
+	}
+}
+
+func TestRunHubAdClosesWhenLeavesList(t *testing.T) {
+	db, conn := testDatabase(t)
+	site := newHubSite(t, hubListTwo)
+	site.setAd(hubAdID, hubAdOne)
+	site.setAd(hubAdTwoID, hubAdTwo)
+	deps := testDepsWithFeeds(t, db, &fakeGeocoder{}, nil, writeCareers(t), site.client)
+	firstRun := time.Date(2026, 12, 3, 3, 0, 0, 0, time.UTC)
+	deps.Now = firstRun
+	deps.FetchHub = func(context.Context) ([]thehub.Company, int, error) {
+		return []thehub.Company{
+			{Key: hubKey, Name: "Hub Co", Lat: 60.17, Lon: 24.94},
+			{Key: "other", Name: "Other Oy", Lat: 60.18, Lon: 24.95},
+		}, 0, nil
+	}
+	report, err := Run(context.Background(), deps)
+	if err != nil {
+		t.Fatalf("first run: %v", err)
+	}
+	if report.HubJobsOpen != 2 {
+		t.Fatalf("first report = %+v, want 2 hub jobs", report)
+	}
+
+	site.setList(hubListOther)
+	deps.Now = firstRun.Add(24 * time.Hour)
+	report, err = Run(context.Background(), deps)
+	if err != nil {
+		t.Fatalf("second run: %v", err)
+	}
+	if report.HubJobsOpen != 1 || report.ClosedToday != 1 || report.HubAdsFailed != 0 {
+		t.Fatalf("report = %+v, want 1 hub job open, 1 closed and no failures", report)
+	}
+	if !jobClosed(t, conn, hubAdID) {
+		t.Error("vanished hub job is still open")
+	}
+	if jobClosed(t, conn, hubAdTwoID) {
+		t.Error("remaining hub job is closed")
+	}
+	if got := site.adRequestsFor(hubAdID); got != 1 {
+		t.Errorf("removed hub ad requested %d times, want 1", got)
+	}
+}
+
+func TestRunHubAdsListFailureKeepsJobs(t *testing.T) {
+	db, conn := testDatabase(t)
+	site := newHubSite(t, hubListOne)
+	site.setAd(hubAdID, hubAdOne)
+	deps := testDepsWithFeeds(t, db, &fakeGeocoder{}, nil, writeCareers(t), site.client)
+	firstRun := time.Date(2026, 12, 3, 3, 0, 0, 0, time.UTC)
+	deps.Now = firstRun
+	deps.FetchHub = func(context.Context) ([]thehub.Company, int, error) {
+		return []thehub.Company{{Key: hubKey, Name: "Hub Co", Lat: 60.17, Lon: 24.94}}, 0, nil
+	}
+	if _, err := Run(context.Background(), deps); err != nil {
+		t.Fatalf("first run: %v", err)
+	}
+	lastSeen := jobTime(t, conn, hubAdID, "last_seen_at")
+
+	site.setListStatus(http.StatusInternalServerError)
+	deps.Now = firstRun.Add(24 * time.Hour)
+	report, err := Run(context.Background(), deps)
+	if err != nil {
+		t.Fatalf("failing list run: %v", err)
+	}
+	if report.HubAdsFailed != 1 {
+		t.Fatalf("report = %+v, want 1 hub ads failure", report)
+	}
+	if jobClosed(t, conn, hubAdID) {
+		t.Error("failing hub ads list closed its job")
+	}
+	if got := jobTime(t, conn, hubAdID, "last_seen_at"); !got.Equal(lastSeen) {
+		t.Errorf("last_seen_at moved from %v to %v", lastSeen, got)
+	}
+}
+
+func TestRunHubAdFailureKeepsJobs(t *testing.T) {
+	db, conn := testDatabase(t)
+	site := newHubSite(t, hubListOne)
+	site.setAd(hubAdID, hubAdOne)
+	deps := testDepsWithFeeds(t, db, &fakeGeocoder{}, nil, writeCareers(t), site.client)
+	firstRun := time.Date(2026, 12, 3, 3, 0, 0, 0, time.UTC)
+	deps.Now = firstRun
+	deps.FetchHub = func(context.Context) ([]thehub.Company, int, error) {
+		return []thehub.Company{{Key: hubKey, Name: "Hub Co", Lat: 60.17, Lon: 24.94}}, 0, nil
+	}
+	if _, err := Run(context.Background(), deps); err != nil {
+		t.Fatalf("first run: %v", err)
+	}
+	lastSeen := jobTime(t, conn, hubAdID, "last_seen_at")
+
+	site.setAdStatus(hubAdID, http.StatusInternalServerError)
+	deps.Now = firstRun.Add(24 * time.Hour)
+	report, err := Run(context.Background(), deps)
+	if err != nil {
+		t.Fatalf("failing ad run: %v", err)
+	}
+	if report.HubAdsFailed != 1 {
+		t.Fatalf("report = %+v, want 1 hub ads failure", report)
+	}
+	if jobClosed(t, conn, hubAdID) {
+		t.Error("failing hub ad closed its job")
+	}
+	if got := jobTime(t, conn, hubAdID, "last_seen_at"); !got.Equal(lastSeen) {
+		t.Errorf("last_seen_at moved from %v to %v", lastSeen, got)
+	}
+}
+
+func TestRunEmptyCareersRowHasNoHubJob(t *testing.T) {
+	db, conn := testDatabase(t)
+	site := newHubSite(t, hubListOne)
+	site.setAd(hubAdID, hubAdOne)
+	careersPath := writeCareers(t, careersRow{id: "thehub:" + hubKey, name: "Hub Co", url: ""})
+	deps := testDepsWithFeeds(t, db, &fakeGeocoder{}, nil, careersPath, site.client)
+	deps.Now = time.Date(2026, 12, 3, 3, 0, 0, 0, time.UTC)
+	deps.FetchHub = func(context.Context) ([]thehub.Company, int, error) {
+		return []thehub.Company{{Key: hubKey, Name: "Hub Co", Lat: 60.17, Lon: 24.94}}, 0, nil
+	}
+
+	report, err := Run(context.Background(), deps)
+	if err != nil {
+		t.Fatalf("run: %v", err)
+	}
+	if report.HubAdsFailed != 0 || report.HubJobsOpen != 0 {
+		t.Fatalf("report = %+v, want no failures and no hub jobs", report)
+	}
+	if got := count(t, conn, "SELECT count(*) FROM jobs"); got != 0 {
+		t.Errorf("jobs in database: %d, want 0", got)
+	}
+	if got := site.adRequestsFor(hubAdID); got != 0 {
+		t.Errorf("hub ad requested %d times, want 0", got)
+	}
+}
+
 func TestInitSchemaBackfillsLegacyFeedColumns(t *testing.T) {
 	db, conn := testDatabase(t)
 	ctx := context.Background()
@@ -2210,6 +2458,117 @@ func (t rewriteTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	clone.URL.Scheme = t.target.Scheme
 	clone.URL.Host = t.target.Host
 	return http.DefaultTransport.RoundTrip(clone)
+}
+
+type hubSite struct {
+	server     *httptest.Server
+	client     *feeds.Client
+	mu         sync.Mutex
+	listStatus int
+	listBody   string
+	ads        map[string]hubAdReply
+	adRequests map[string]int
+	boards     map[string]string
+}
+
+type hubAdReply struct {
+	status int
+	body   string
+}
+
+func newHubSite(t *testing.T, list string) *hubSite {
+	t.Helper()
+	site := &hubSite{
+		listBody:   list,
+		ads:        make(map[string]hubAdReply),
+		adRequests: make(map[string]int),
+		boards:     make(map[string]string),
+	}
+	site.server = httptest.NewServer(http.HandlerFunc(site.handle))
+	t.Cleanup(site.server.Close)
+	target, err := url.Parse(site.server.URL)
+	if err != nil {
+		t.Fatalf("parse hub test server URL: %v", err)
+	}
+	site.client = &feeds.Client{HTTP: &http.Client{Transport: rewriteTransport{target: target}}}
+	return site
+}
+
+func (s *hubSite) handle(w http.ResponseWriter, r *http.Request) {
+	switch {
+	case r.URL.Path == "/api/v2/jobs":
+		s.mu.Lock()
+		status, body := s.listStatus, s.listBody
+		s.mu.Unlock()
+		if status != 0 && status != http.StatusOK {
+			w.WriteHeader(status)
+			return
+		}
+		_, _ = io.WriteString(w, body)
+	case strings.HasPrefix(r.URL.Path, "/api/jobs/"):
+		id := strings.TrimPrefix(r.URL.Path, "/api/jobs/")
+		s.mu.Lock()
+		s.adRequests[id]++
+		reply, ok := s.ads[id]
+		s.mu.Unlock()
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		if reply.status != 0 && reply.status != http.StatusOK {
+			w.WriteHeader(reply.status)
+			return
+		}
+		_, _ = io.WriteString(w, reply.body)
+	case strings.HasPrefix(r.URL.Path, "/v1/boards/") && strings.HasSuffix(r.URL.Path, "/jobs"):
+		board := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/v1/boards/"), "/jobs")
+		s.mu.Lock()
+		body, ok := s.boards[board]
+		s.mu.Unlock()
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		_, _ = io.WriteString(w, body)
+	default:
+		http.NotFound(w, r)
+	}
+}
+
+func (s *hubSite) setList(body string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.listBody = body
+}
+
+func (s *hubSite) setListStatus(status int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.listStatus = status
+}
+
+func (s *hubSite) setAd(id, body string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.ads[id] = hubAdReply{body: body}
+}
+
+func (s *hubSite) setAdStatus(id string, status int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.ads[id] = hubAdReply{status: status}
+}
+
+func (s *hubSite) setBoard(board, body string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.boards[board] = body
+}
+
+func (s *hubSite) adRequestsFor(id string) int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.adRequests[id]
 }
 
 func TestRunReassignsJobsAfterCityChange(t *testing.T) {

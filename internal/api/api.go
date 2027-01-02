@@ -67,10 +67,7 @@ type Response struct {
 }
 
 func Status(careersReadable, hasFeed bool, jobs []Job) string {
-	if hasFeed {
-		if len(jobs) == 0 {
-			return StatusNoOpenings
-		}
+	if len(jobs) > 0 {
 		for _, job := range jobs {
 			if !job.OpenApplication {
 				return StatusHiring
@@ -78,7 +75,7 @@ func Status(careersReadable, hasFeed bool, jobs []Job) string {
 		}
 		return StatusOpenApplicationOnly
 	}
-	if careersReadable {
+	if hasFeed || careersReadable {
 		return StatusNoOpenings
 	}
 	return StatusUnknown

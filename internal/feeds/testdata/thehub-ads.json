@@ -1,0 +1,94 @@
+{
+  "total": 5,
+  "limit": 1000,
+  "page": 1,
+  "pages": 1,
+  "docs": [
+    {
+      "id": "6b213d2ec216f7d8b2fcafc6",
+      "key": "no-title-62096",
+      "title": "Customer Success Specialist (US time zone)",
+      "location": null,
+      "isRemote": true,
+      "extraLocations": [],
+      "company": {
+        "id": "58ca5e5124116b2a55d0afa7",
+        "key": "brella-oy",
+        "name": "Brella ",
+        "website": "https://www.brella.io/"
+      }
+    },
+    {
+      "id": "6b0f1732919e9cc91c909738",
+      "key": "software-engineer-full-stack-developer-1",
+      "title": "Software Engineer (Full-Stack Developer)",
+      "location": {
+        "country": "Finland",
+        "locality": "Helsinki",
+        "address": "Helsinki, Finland"
+      },
+      "isRemote": false,
+      "extraLocations": [],
+      "company": {
+        "id": "6ae4f93f1a9e7e507cccca85",
+        "key": "ventura-labs-oy-1",
+        "name": "Ventura Labs",
+        "website": "http://www.venturalabs.fi"
+      }
+    },
+    {
+      "id": "6b21c5798c09c9d95328287b",
+      "key": "no-title-53236",
+      "title": "Forward Deployed Engineer",
+      "location": {
+        "country": "Finland",
+        "locality": "Helsinki",
+        "address": "Helsinki, Finland"
+      },
+      "isRemote": false,
+      "extraLocations": [],
+      "company": {
+        "id": "6b21c478c216f7d8b202c163",
+        "key": "aivalus",
+        "name": "Aivalus",
+        "website": "https://www.aivalus.com"
+      }
+    },
+    {
+      "id": "6b2a54a9609ea38889e63a8a",
+      "key": "no-title-97034",
+      "title": "Account Executive",
+      "location": {
+        "country": "Finland",
+        "locality": "Helsinki",
+        "address": "Helsinki, Finland"
+      },
+      "isRemote": false,
+      "extraLocations": [],
+      "company": {
+        "id": "61a4eebb7868de40a01d533b",
+        "key": "crave-now",
+        "name": "Munchi",
+        "website": "https://www.gomunchi.com/"
+      }
+    },
+    {
+      "id": "6b2a5ba4609ea38889e6a068",
+      "key": "no-title-83651",
+      "title": "Sales Team Lead, Finland",
+      "location": {
+        "country": "Finland",
+        "locality": "Helsinki",
+        "address": "Helsinki, Finland"
+      },
+      "isRemote": false,
+      "extraLocations": [],
+      "company": {
+        "id": "61a4eebb7868de40a01d533b",
+        "key": "crave-now",
+        "name": "Munchi",
+        "website": "https://www.gomunchi.com/"
+      }
+    }
+  ]
+}
