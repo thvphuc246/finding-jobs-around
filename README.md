@@ -1,6 +1,6 @@
 # Finland's IT Employers Seeking Engine
 
-A map of IT employers in Finland. The sync loads the Teknologiateollisuus Member list into Postgres as Companies and Locations and geocodes each Location with Digitransit. It also reads each Company's Teamtailor feed, so every Location shows its Hiring status and open Jobs.
+A map of IT employers in Finland. The sync loads the Teknologiateollisuus Member list into Postgres as Companies and Locations and geocodes each Location with Digitransit. It also reads each Company's job feed, and The Hub's ads for a TheHub Company without one, so every Location shows its Hiring status and open Jobs.
 
 ## Run
 

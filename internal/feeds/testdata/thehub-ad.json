@@ -1,0 +1,29 @@
+{
+  "doc": {
+    "id": "6b0f1732919e9cc91c909738",
+    "key": "software-engineer-full-stack-developer-1",
+    "title": "Software Engineer (Full-Stack Developer)",
+    "description": "<h4><strong>About the role</strong></h4><p>Do you want to be one of the first engineers behind the next big SaaS company in ecommerce?</p><p>We’re building a platform that will change how ecommerce brands acquire customers, making customer acquisition far more efficient than anything on the market today. You’ll join before the product launches and build it from the ground up. You’ll work side by side with the founders, own key technical decisions and lay the foundation our engineering team will grow on. What you build will be used by brands around the world, because we’re building for global markets from day one.</p><p>This role suits someone who enjoys ownership and is energised by the chance to build without layers of process in the way.</p><p><br /></p><h4><strong>About us</strong></h4><p>Ventura Labs is building a SaaS platform that helps ecommerce brands acquire customers more efficiently. Our founding team runs its own eight-figure ecommerce brand, and we see firsthand where today’s tools fall short. Now we’re building the software we always wished we had.</p><p><br /></p><h4><strong>What you bring</strong></h4><ul><li><p>Several years of hands-on software engineering experience, ideally in a startup or fast-moving product team</p></li><li><p>A track record of designing and shipping products or major systems largely on your own</p></li><li><p>You work AI-native: you use AI coding tools like Claude Code, Cursor or similar daily to ship faster without lowering the quality bar</p></li><li><p>Strong full-stack skills and experience building reliable, data-intensive systems. We build with TypeScript and Node.js; experience with them is a plus, but strong engineers from any modern stack are welcome</p></li><li><p>Familiarity with advertising APIs (Meta, Google, TikTok) is a strong plus</p></li><li><p>Genuine interest in building SaaS products and in how great software drives real results for its customers</p></li></ul><p><br /></p><h4><strong>Why join us</strong></h4><ul><li><p>Founder-funded, so we can stay focused on the product without outside pressure</p></li><li><p>Direct influence on the product, the tech stack and the team culture</p></li><li><p>Work closely with founders who know the problem from the inside</p></li></ul><p><br /></p><h4><strong>What we offer</strong></h4><p>This is a permanent, full-time role at the very start of the company. You’ll join before the product launches, which means the architecture, the tooling and the way we build software will carry your fingerprints for years to come. You’ll work directly with the founders, with short decision paths and no layers of management between an idea and production. We use AI throughout how we work, and we expect it to keep changing how software gets built, so you’ll have room to try new tools and ways of working.</p><p><br /></p><ul><li><p>Salary: €5,000–€9,000 per month, based on experience</p></li><li><p>Employment type: Permanent, full-time</p></li><li><p>Location: Helsinki, on-site</p></li><li><p>Start date: Immediately or as soon as possible, by agreement</p></li></ul><p><br /></p><p>We review applications on a rolling basis and start interviews as soon as we find strong candidates.</p>",
+    "countryCode": "FI",
+    "location": {
+      "address": "Helsinki, Finland",
+      "locality": "Helsinki",
+      "country": "Finland"
+    },
+    "extraLocations": [],
+    "status": "ACTIVE",
+    "scraped": false,
+    "isRemote": false,
+    "createdAt": "2026-12-01T18:51:30.158Z",
+    "publishedAt": "2026-12-01T18:51:32.058Z",
+    "expirationDate": "2027-01-15",
+    "absoluteJobUrl": "https://thehub.io/jobs/6b0f1732919e9cc91c909738",
+    "company": {
+      "id": "6ae4f93f1a9e7e507cccca85",
+      "key": "ventura-labs-oy-1",
+      "name": "Ventura Labs",
+      "website": "http://www.venturalabs.fi"
+    }
+  },
+  "related": []
+}

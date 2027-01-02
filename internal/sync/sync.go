@@ -20,6 +20,7 @@ import (
 
 const (
 	careersRecheckAfter    = 7 * 24 * time.Hour
+	hubAdsTimeout          = 20 * time.Minute
 	requirementsWorkers    = 4
 	requirementsTimeout    = 20 * time.Minute
 	requirementsPerCompany = 50
@@ -49,6 +50,8 @@ type Report struct {
 	HubCompanies       int
 	HubSkipped         int
 	HubFailed          bool
+	HubJobsOpen        int
+	HubAdsFailed       int
 	ExpiredSessions    int
 }
 
@@ -311,6 +314,12 @@ func Run(ctx context.Context, deps Deps) (Report, error) {
 		report.ClosedToday += stats.Closed
 	}
 
+	if deps.FetchHub != nil {
+		if err := readHubAds(ctx, deps, &report); err != nil {
+			return report, err
+		}
+	}
+
 	undescribed, err := deps.Store.UndescribedJobs(ctx, string(feeds.SmartRecruiters))
 	if err != nil {
 		return report, err
@@ -341,6 +350,49 @@ func Run(ctx context.Context, deps Deps) (Report, error) {
 	}
 
 	return report, nil
+}
+
+func readHubAds(ctx context.Context, deps Deps, report *Report) error {
+	adsCtx, cancel := context.WithTimeout(ctx, hubAdsTimeout)
+	defer cancel()
+
+	ads, err := deps.Feeds.HubAds(adsCtx)
+	if err != nil {
+		report.HubAdsFailed++
+		deps.Log.Warn("fetch thehub ads failed", "error", err)
+		return nil
+	}
+
+	keys := make([]string, 0, len(ads))
+	for key := range ads {
+		keys = append(keys, key)
+	}
+	companies, err := deps.Store.HubAdCompanies(ctx, keys)
+	if err != nil {
+		return err
+	}
+	for _, company := range companies {
+		hubJobs, err := deps.Feeds.HubJobs(adsCtx, ads[company.Key])
+		if err != nil {
+			report.HubAdsFailed++
+			deps.Log.Warn("fetch thehub jobs failed", "company_id", company.ID, "company_key", company.Key, "error", err)
+			continue
+		}
+		stats, err := deps.Store.SaveJobs(ctx, company.ID, hubJobs, deps.Now)
+		if err != nil {
+			if !store.IsRejectedData(err) {
+				return err
+			}
+			report.HubAdsFailed++
+			deps.Log.Warn("save thehub jobs failed", "company_id", company.ID, "error", err)
+			continue
+		}
+		report.JobsOpen += stats.Open
+		report.OpenedToday += stats.Opened
+		report.ClosedToday += stats.Closed
+		report.HubJobsOpen += stats.Open
+	}
+	return nil
 }
 
 func readRequirements(ctx context.Context, deps Deps, report *Report) error {

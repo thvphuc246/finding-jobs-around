@@ -53,6 +53,11 @@ type FeedCompany struct {
 	Kind    string
 }
 
+type HubCompany struct {
+	ID  int64
+	Key string
+}
+
 type JobStats struct {
 	Open   int
 	Opened int
@@ -628,6 +633,36 @@ ORDER BY id`)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("list feed companies: %w", err)
+	}
+	return companies, nil
+}
+
+func (s *Store) HubAdCompanies(ctx context.Context, advertising []string) ([]HubCompany, error) {
+	rows, err := s.pool.Query(ctx, `
+SELECT id, source_key
+FROM companies c
+WHERE inactive_at IS NULL
+  AND source = 'thehub'
+  AND job_feed_url IS NULL
+  AND (careers_url IS NOT NULL OR careers_source IS DISTINCT FROM 'csv')
+  AND (source_key = ANY($1)
+       OR EXISTS (SELECT 1 FROM jobs j WHERE j.company_id = c.id AND j.closed_at IS NULL))
+ORDER BY id`, advertising)
+	if err != nil {
+		return nil, fmt.Errorf("list thehub ad companies: %w", err)
+	}
+	defer rows.Close()
+
+	var companies []HubCompany
+	for rows.Next() {
+		var company HubCompany
+		if err := rows.Scan(&company.ID, &company.Key); err != nil {
+			return nil, fmt.Errorf("read thehub ad company: %w", err)
+		}
+		companies = append(companies, company)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("list thehub ad companies: %w", err)
 	}
 	return companies, nil
 }

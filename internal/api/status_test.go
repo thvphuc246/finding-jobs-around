@@ -18,6 +18,10 @@ func TestStatus(t *testing.T) {
 		{name: "hiring", careersReadable: true, hasFeed: true, jobs: []Job{{OpenApplication: false}}, want: StatusHiring},
 		{name: "only open application", careersReadable: true, hasFeed: true, jobs: []Job{{OpenApplication: true}}, want: StatusOpenApplicationOnly},
 		{name: "hiring among open applications", careersReadable: true, hasFeed: true, jobs: []Job{{OpenApplication: true}, {OpenApplication: false}}, want: StatusHiring},
+		{name: "hiring without a feed on a readable careers page", careersReadable: true, hasFeed: false, jobs: []Job{{OpenApplication: false}}, want: StatusHiring},
+		{name: "hiring without a feed or readable careers page", careersReadable: false, hasFeed: false, jobs: []Job{{OpenApplication: false}}, want: StatusHiring},
+		{name: "only open application without a feed on a readable careers page", careersReadable: true, hasFeed: false, jobs: []Job{{OpenApplication: true}}, want: StatusOpenApplicationOnly},
+		{name: "only open application without a feed or readable careers page", careersReadable: false, hasFeed: false, jobs: []Job{{OpenApplication: true}}, want: StatusOpenApplicationOnly},
 	}
 
 	for _, test := range tests {
